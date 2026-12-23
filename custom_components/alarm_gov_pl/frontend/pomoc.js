@@ -10,7 +10,10 @@ export const HELP_CSS = `
 .help{max-width:860px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr);line-height:1.5}
 .narrow .help{padding:8px;gap:8px}
 .help p,.help ul,.help ol{margin:0 0 12px}.help ul,.help ol{padding-left:24px}.help li{margin:4px 0}
-.help details{border-top:1px solid var(--divider-color)}.help summary{padding:12px 0;font-weight:500;cursor:pointer}
+.help details{border-top:1px solid var(--divider-color)}.help summary{display:flex;justify-content:space-between;gap:12px;padding:12px 0;font-weight:500;cursor:pointer;list-style:none}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:"";flex:none;width:8px;height:8px;margin:4px 6px 0;border:solid var(--secondary-text-color);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.help details[open]>summary::after{transform:rotate(225deg);margin-top:9px}
 .help a{color:var(--primary-color)}.help b{font-weight:600}
 .help code{font-family:var(--ha-font-family-code,monospace);font-size:13px;background:var(--secondary-background-color);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
 .help pre{margin:0 0 8px;padding:12px;overflow:auto;background:var(--secondary-background-color);border-radius:8px;line-height:1.45}

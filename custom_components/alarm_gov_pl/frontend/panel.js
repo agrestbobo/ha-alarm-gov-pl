@@ -11,6 +11,7 @@ const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const schemaVersion = (text) => Number(/Wersja schematu: (\d+)/.exec(text || "")?.[1] || 0);
 const BASE = import.meta.url;
+const areaSize = (teryt) => (teryt === "PL" ? 9 : 8 - (teryt || "").length);
 const BLUEPRINT_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/";
 const HELP_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl#syrena-przy-p1";
 const LEVELS = {
@@ -419,7 +420,8 @@ class AlarmGovPlPanel extends HTMLElement {
         }
         this._help = await buildHelp({
           el, hass: this._hass, base: BASE, version: new URL(BASE).searchParams.get("v"),
-          areas: Object.values(areas).sort((a, b) => a.name.localeCompare(b.name, "pl")),
+          // Najpierw najmniejsze obszary. Cały kraj na końcu, bo rzadko o niego chodzi
+          areas: Object.values(areas).sort((a, b) => areaSize(a.teryt) - areaSize(b.teryt) || a.name.localeCompare(b.name, "pl")),
         });
         this._help.prepend(el("style", {}, HELP_CSS));
         this._root.append(this._help);
