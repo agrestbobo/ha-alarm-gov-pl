@@ -38,6 +38,7 @@ ACK_SCHEMA = vol.Schema(
     {
         vol.Optional("identyfikator"): vol.All(cv.string, vol.Length(min=1, max=120)),
         vol.Optional("kto", default="ktoś"): vol.All(cv.string, vol.Length(max=60)),
+        vol.Optional("wszystkie", default=False): cv.boolean,
     }
 )
 
@@ -69,7 +70,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         if not identifier:
             raise ServiceValidationError("Nie ma ostrzeżenia do potwierdzenia")
         acks = await async_get_acks(hass)
-        await acks.async_add(identifier, call.data["kto"])
+        await acks.async_add(identifier, call.data["kto"], call.data["wszystkie"])
         for entry in hass.config_entries.async_entries(DOMAIN):
             if entry.state is ConfigEntryState.LOADED:
                 entry.runtime_data.async_update_listeners()

@@ -339,7 +339,7 @@ class AlarmGovPlPanel extends HTMLElement {
   // Schemat trzeba raz zapisać w Home Assistancie, potem otwiera się lista schematów
   async _silence() {
     try {
-      await this._hass.callService("alarm_gov_pl", "potwierdz", { kto: this._hass.user?.name || "ktoś" });
+      await this._hass.callService("alarm_gov_pl", "potwierdz", { kto: this._hass.user?.name || "ktoś", wszystkie: true });
       this._toast("Alarm wyciszony i potwierdzony");
     } catch (err) {
       this._toast(err.message);

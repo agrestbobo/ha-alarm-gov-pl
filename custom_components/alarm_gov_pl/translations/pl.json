@@ -142,6 +142,10 @@
         "kto": {
           "name": "Kto",
           "description": "Nazwa osoby lub telefonu."
+        },
+        "wszystkie": {
+          "name": "Ucisz wszystkie telefony",
+          "description": "Wyłączone = pozostałe telefony dzwonią dalej, aż ktoś potwierdzi na nich."
         }
       }
     }

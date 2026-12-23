@@ -95,7 +95,7 @@ Syrena na głośnikach i mrugające światła. Wystarczy jedna automatyzacja na 
 - światła, efekt (pulsowanie, mruganie, świeci ciągle), kolor dla każdego poziomu, jasność i tempo,
 - warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
 
-Alarm milknie po „Potwierdzam” w telefonie, po „Wycisz alarm” w widoku Alerty, po odwołaniu ostrzeżenia albo po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, radio internetowe też. Spotify trzeba wznowić ręcznie.
+„Potwierdzam” ucisza dom i telefon, na którym je kliknięto, a „Wycisz alarm” w widoku Alerty ucisza dom i wszystkie telefony. Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, radio internetowe też. Spotify trzeba wznowić ręcznie.
 
 Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_gov_pl.potwierdz` bez podawania identyfikatora.
 

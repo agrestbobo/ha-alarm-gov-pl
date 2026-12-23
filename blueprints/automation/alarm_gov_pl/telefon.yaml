@@ -296,6 +296,12 @@ actions:
                   event_data:
                     type: cancelled
                     original_identifier: "{{ alert.identifier }}"
+                # „Wycisz alarm” w widoku Alerty
+                - trigger: event
+                  event_type: alarm_gov_pl_potwierdzono
+                  event_data:
+                    identifier: "{{ alert.identifier }}"
+                    everyone: true
               timeout:
                 seconds: !input odstep
               continue_on_timeout: true

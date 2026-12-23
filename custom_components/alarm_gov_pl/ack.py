@@ -29,18 +29,20 @@ class Acknowledgements:
         """Wczytaj zapisane potwierdzenia."""
         self.items = await self._store.async_load() or []
 
-    async def async_add(self, identifier: str, who: str) -> None:
-        """Zapisz potwierdzenie. Drugie kliknięcie tej samej osoby nic nie zmienia."""
-        if any(i["identifier"] == identifier and i["who"] == who for i in self.items):
-            return
+    async def async_add(self, identifier: str, who: str, everyone: bool) -> None:
+        """Zapisz potwierdzenie i ogłoś je. everyone = ucisz też inne telefony."""
+        known = any(
+            i["identifier"] == identifier and i["who"] == who for i in self.items
+        )
         item = {
             "identifier": identifier,
             "who": who,
             "at": dt_util.utcnow().isoformat(),
         }
-        self.items = [item, *self.items][:_KEEP]
-        await self._store.async_save(self.items)
-        self._hass.bus.async_fire(EVENT_ACK, item)
+        if not known:
+            self.items = [item, *self.items][:_KEEP]
+            await self._store.async_save(self.items)
+        self._hass.bus.async_fire(EVENT_ACK, {**item, "everyone": everyone})
 
 
 async def async_get_acks(hass: HomeAssistant) -> Acknowledgements:

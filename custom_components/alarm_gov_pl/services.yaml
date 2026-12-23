@@ -34,3 +34,7 @@ potwierdz:
     kto:
       selector:
         text:
+    wszystkie:
+      default: false
+      selector:
+        boolean:

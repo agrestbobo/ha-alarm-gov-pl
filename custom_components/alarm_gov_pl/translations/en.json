@@ -142,6 +142,10 @@
         "kto": {
           "name": "Who",
           "description": "Name of the person or phone."
+        },
+        "wszystkie": {
+          "name": "Silence all phones",
+          "description": "Off = other phones keep ringing until acknowledged on them."
         }
       }
     }
