@@ -10,7 +10,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 ## Co potrafi
 
 - **Ostrzeżenia dla Twojej okolicy:** gmina, powiat, województwo lub cały kraj, tyle obszarów, ile chcesz.
-- **Widok „Alerty”** w menu bocznym: co trwa teraz, historia z filtrami i ustawienia.
+- **Widok „Alerty”** w menu bocznym: co trwa teraz, historia z filtrami, ustawienia i [pomoc](#pomoc).
 - **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni także przy wyciszonym telefonie i powtarza się do potwierdzenia.
 - **Alarm w domu:** syrena i komunikat głosowy na głośnikach, światła w kolorze ostrzeżenia.
 - **Plansza na cały ekran** na tablecie, komputerze lub telewizorze z otwartym Home Assistantem oraz na ekranach Google Cast.
@@ -95,7 +95,14 @@ Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, p
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
 
-Przycisk **? Pomoc** otwiera instrukcje krok po kroku, porady, gdy coś nie działa, i przykłady automatyzacji z Twoimi encjami, gotowe do skopiowania.
+### Pomoc
+
+Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsze pasuje do zainstalowanej wersji. W środku:
+
+- **Pierwsze kroki:** telefon, próba, syrena, alarm w domu i plansza, krok po kroku.
+- **Co oznaczają poziomy:** P1–P4 i skąd są dane.
+- **Przykłady automatyzacji** (tylko dla administratora): wybierasz obszar, a kod od razu ma **Twoje encje**. Pod nim widać, co jeszcze zamienić na swoje, np. rolety. Potem **Kopiuj** i wklejasz w edytorze automatyzacji. Te same przykłady są w [docs/automatyzacje.md](docs/automatyzacje.md).
+- **Coś nie działa?** Telefon milczy, nie ma planszy, żarówka gaśnie, głośnik nie gra, alarm nie milknie.
 
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 

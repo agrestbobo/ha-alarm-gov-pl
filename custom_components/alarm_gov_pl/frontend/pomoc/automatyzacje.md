@@ -187,6 +187,8 @@ actions:
 
 `monitored_teryt` to kod Twojego obszaru. Znajdziesz go w atrybucie `teryt` encji „Połączenie”.
 
+Nadawca nie zawsze poda dokładny rodzaj. Ostrzeżenie pogodowe może przyjść jako `OTHER-ALARM`, dlatego do rzeczy ważnych użyj poziomu, a nie rodzaju.
+
 Inne kody: `MET-BURZA`, `MET-WIATR`, `MET-UPAL`, `HYD-POWODZ`, `FIRE-LAS`, `FIRE-BUDYNEK`, `HEALTH-EPID`, `INFRA-ENERGIA` (prąd), `INFRA-WODA` (wodociągi), `TRANSPORT-DROGA`, `SECURITY-TERROR`, `SECURITY-MIL`, `SECURITY-AIR`, `RESCUE-EWAK`, `OTHER-ALARM`.
 
 ## Na co uważać
