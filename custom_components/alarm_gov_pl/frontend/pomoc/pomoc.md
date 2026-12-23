@@ -1,0 +1,100 @@
+# Pierwsze kroki
+
+## 1. Dodaj telefon
+
+Bez tego ostrzeżenia widać tylko w tym widoku.
+
+1. W karcie **Powiadomienia** kliknij **+ Dodaj osobę**.
+2. Wybierz z listy **Ostrzeżenia dla Polski – na telefon**.
+3. Wskaż telefon i obszar („Zmiana ostrzeżenia”), potem zapisz.
+
+Dla każdej osoby zrób osobną automatyzację. Wtedy każdy ma własne poziomy, obszary i głośność.
+
+## 2. Wyślij próbę
+
+Kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
+
+Potem kliknij **Próba P1**. Telefon powinien zadzwonić także przy wyciszeniu. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
+
+## 3. Ustaw syrenę w telefonie (Android)
+
+1. Kliknij **Pobierz dźwięk** i przenieś plik do folderu `Notifications`.
+2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
+3. Aplikacja Home Assistant → **Ustawienia → Aplikacja towarzysząca → Kanały powiadomień → alarm_stream**.
+4. Dotknij **Dźwięk** i wybierz syrenę.
+5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu.
+
+Na iPhonie P1 przychodzi jako powiadomienie krytyczne, z domyślnym dźwiękiem.
+
+## 4. Dodaj alarm w domu
+
+Syrena na głośnikach, światła w kolorze ostrzeżenia i plansza na ekranach. Kliknij **+ Dodaj alarm** i wybierz **Ostrzeżenia dla Polski – alarm w domu**. Wystarczy jeden na dom.
+
+Po zapisaniu zrób próbę P1 i **popatrz na żarówki**. Niektóre zgłaszają, że świecą, choć nie świecą.
+
+## 5. Włącz planszę na tablecie
+
+W karcie **Ustawienia** zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
+
+# Co oznaczają poziomy
+
+## P1, P2, P3 i P4
+
+| Poziom | Znaczenie | Domyślnie |
+| --- | --- | --- |
+| **P1** | alarm | głośny telefon, alarm w domu |
+| **P2** | ostrzeżenie | zwykłe powiadomienie |
+| **P3** | uwaga | tylko ten widok |
+| **P4** | informacja | tylko ten widok |
+
+Poziomy zmienisz osobno dla każdego telefonu i dla domu.
+
+## Skąd są dane i jak szybko przychodzą
+
+Z publicznego serwisu alarm.gov.pl. Integracja sprawdza go raz na minutę, więc powiadomienie przychodzi zwykle do około minuty po publikacji.
+
+To uzupełnienie syren, Alertu RCB i aplikacji ALARM.SOIA, a nie ich zamiennik. Działa tylko, gdy działa internet, prąd, Home Assistant i serwer.
+
+# Coś nie działa?
+
+## Telefon milczy
+
+- W karcie **Powiadomienia** sprawdź, czy przy telefonie jest **włączone**.
+- **Zmień ustawienia** → wybierz telefon → **Dodatkowo** → **Odbieraj próby**. Bez tego próba nie przyjdzie.
+- W telefonie sprawdź, czy aplikacja Home Assistant może wysyłać powiadomienia. Integracja nie wie, że są zablokowane.
+
+## Telefon tylko pika zamiast zadzwonić
+
+Ustaw syrenę i głośność budzika według „Pierwsze kroki”, punkt 3. Sprawdź też, czy P1 jest wybrane w **Głośne poziomy**.
+
+## Nie widać planszy
+
+- Zaznacz konto, na które **naprawdę** zalogowane jest urządzenie. Kliknięcie jego nazwy w menu bocznym pokaże, które to konto.
+- Home Assistant musi być otwarty na ekranie.
+- Po instalacji i aktualizacji integracji odśwież stronę na tym urządzeniu.
+- W alarmie w domu sprawdź **Ekrany → Plansza na cały ekran**.
+
+## Żarówka gaśnie, nie pulsuje albo ma zły kolor
+
+W alarmie w domu ustaw **Światła → Efekt** na **Pulsowanie**, a jeśli to nie pomoże, na **Świeci ciągle**. Lampy bez regulacji wybierz w **Zwykłe światła na przełącznikach**.
+
+## Głośnik nie gra syreny
+
+- Sprawdź, czy ten głośnik gra cokolwiek innego z Home Assistanta.
+- Jeśli nie, głośnik zwykle nie widzi adresu Home Assistanta. Ustawisz go w **Ustawienia → System → Sieć**.
+
+## Alarm nie milknie
+
+Kliknij **Wycisz alarm** w karcie Powiadomienia. Telefon milknie po **Potwierdzam** na tym telefonie, chyba że w jego ustawieniach pozwolisz wyciszać go z tego widoku.
+
+## Przy obszarze jest „brak danych”
+
+Nie wiadomo, czy jest zagrożenie. Sprawdź internet i alarm.gov.pl. Integracja próbuje dalej sama, co minutę.
+
+## Nie widzę swojego miasta
+
+Miasta na prawach powiatu, np. Kraków czy Gdynia, są na początku listy powiatów. Pozostałe znajdziesz jako gminy, po wybraniu powiatu.
+
+## Zgłoś błąd
+
+Napisz w [Issues na GitHubie](https://github.com/agrestbobo/ha-alarm-gov-pl/issues), co się stało i jaką masz wersję Home Assistanta. Nie wklejaj haseł ani tokenów.

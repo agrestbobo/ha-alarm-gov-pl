@@ -10,6 +10,7 @@ const BLUEPRINT_NAMES = {
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const schemaVersion = (text) => Number(/Wersja schematu: (\d+)/.exec(text || "")?.[1] || 0);
+const BASE = import.meta.url;
 const BLUEPRINT_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/";
 const HELP_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl#syrena-przy-p1";
 const LEVELS = {
@@ -37,6 +38,8 @@ header{display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;backgr
 header h1{font-size:20px;font-weight:400;margin:0;flex:1}
 .menu{display:none;background:none;border:0;color:inherit;padding:8px;cursor:pointer}
 .narrow .menu{display:block}
+.help-button{font:inherit;font-size:14px;color:inherit;background:none;border:1px solid currentColor;border-radius:16px;padding:6px 14px;cursor:pointer}
+[hidden]{display:none!important}
 main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}
 .narrow main{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}
 .col{display:grid;gap:16px;min-width:0}.narrow .col{gap:8px}
@@ -171,8 +174,9 @@ class AlarmGovPlPanel extends HTMLElement {
       el("header", {},
         el("button", { className: "menu", title: "Menu", "aria-label": "Menu", onclick: () =>
           this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })) }, "☰"),
-        el("h1", {}, "Alerty")),
-      el("main", {},
+        this._title = el("h1", {}, "Alerty"),
+        this._helpButton = el("button", { className: "help-button", onclick: () => this._toggleHelp() }, "? Pomoc")),
+      this._main = el("main", {},
         el("div", { className: "col" },
           this._setup,
           el("section", { className: "card" }, el("h2", {}, "Teraz"), this._now),
@@ -393,6 +397,41 @@ class AlarmGovPlPanel extends HTMLElement {
     } catch (err) {
       target.textContent = "Nie udało się pobrać pełnej treści. Serwer mógł już usunąć ten komunikat.";
     }
+  }
+
+  // Wczytywana dopiero po kliknięciu
+  async _toggleHelp() {
+    if (this._help) {
+      this._help.remove();
+      this._help = null;
+    } else {
+      this._helpButton.disabled = true;
+      try {
+        const { buildHelp, HELP_CSS } = await import(new URL(`pomoc.js${new URL(BASE).search}`, BASE).href);
+        const areas = {};
+        for (const id of this._ids()) {
+          const { device_id: device, translation_key: key } = this._hass.entities[id];
+          if (!device || !key) continue;
+          const info = this._hass.devices[device] || {};
+          areas[device] ??= { name: (info.name_by_user || info.name || "").replace(/^Ostrzeżenia /, ""), entities: {} };
+          areas[device].entities[key] = id;
+          areas[device].teryt ??= this._hass.states[id]?.attributes.teryt;
+        }
+        this._help = await buildHelp({
+          el, hass: this._hass, base: BASE, version: new URL(BASE).searchParams.get("v"),
+          areas: Object.values(areas).sort((a, b) => a.name.localeCompare(b.name, "pl")),
+        });
+        this._help.prepend(el("style", {}, HELP_CSS));
+        this._root.append(this._help);
+      } catch (err) {
+        this._toast(`Nie udało się wczytać pomocy: ${err.message}`);
+      }
+      this._helpButton.disabled = false;
+    }
+    this._main.hidden = !!this._help;
+    this._title.textContent = this._help ? "Pomoc" : "Alerty";
+    this._helpButton.textContent = this._help ? "← Alerty" : "? Pomoc";
+    this.scrollIntoView();
   }
 
   _go(path) {

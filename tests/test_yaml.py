@@ -52,6 +52,9 @@ class YamlTest(unittest.TestCase):
             data = yaml.safe_load(example)
             self.assertTrue("triggers" in data or data.get("type") == "markdown")
 
+        bundled = ROOT / "custom_components/alarm_gov_pl/frontend/pomoc/automatyzacje.md"
+        self.assertEqual(text, bundled.read_text(encoding="utf-8"))
+
     def test_dashboard(self):
         text = (ROOT / "dashboard/alerty.yaml").read_text(encoding="utf-8")
         self.assertEqual(len(yaml.safe_load(text)["sections"]), 3)

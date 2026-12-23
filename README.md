@@ -95,6 +95,8 @@ Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, p
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
 
+Przycisk **? Pomoc** otwiera instrukcje krok po kroku, porady, gdy coś nie działa, i przykłady automatyzacji z Twoimi encjami, gotowe do skopiowania.
+
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 
 ## Powiadomienia na telefon

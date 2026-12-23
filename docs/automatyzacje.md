@@ -13,7 +13,11 @@ Powiadomienia na telefon, syrenę i światła dodasz bez pisania, z [gotowych sc
 | pokazać lub przeczytać treść | Aktywne ostrzeżenia | lista w atrybucie `alerts` |
 | wiedzieć, że czujnik działa | Połączenie | włączone |
 
-Każdy obszar ma własny komplet. W przykładach jest Kraków (`ostrzezenia_krakow`), zamień go na swój. Nazwy swoich encji znajdziesz w **Ustawienia → Urządzenia i usługi → Ostrzeżenia dla Polski**.
+Każdy obszar ma własny komplet.
+
+<!-- tylko GitHub -->
+W przykładach jest Kraków (`ostrzezenia_krakow`), zamień go na swój. Najłatwiej skopiować przykłady z Home Assistanta: **Alerty → ? Pomoc**. Tam od razu są wpisane Twoje encje.
+<!-- koniec -->
 
 ## Jak wkleić przykład
 
@@ -181,7 +185,7 @@ actions:
       entity_id: switch.rekuperacja
 ```
 
-`monitored_teryt` to kod Twojego obszaru. Zobaczysz go w atrybutach encji „Zmiana ostrzeżenia”, gdy w **Narzędziach deweloperskich → Akcje** wyślesz „Wyślij próbne ostrzeżenie” z wybranym obszarem.
+`monitored_teryt` to kod Twojego obszaru. Znajdziesz go w atrybucie `teryt` encji „Połączenie”.
 
 Inne kody: `MET-BURZA`, `MET-WIATR`, `MET-UPAL`, `HYD-POWODZ`, `FIRE-LAS`, `FIRE-BUDYNEK`, `HEALTH-EPID`, `INFRA-ENERGIA` (prąd), `INFRA-WODA` (wodociągi), `TRANSPORT-DROGA`, `SECURITY-TERROR`, `SECURITY-MIL`, `SECURITY-AIR`, `RESCUE-EWAK`, `OTHER-ALARM`.
 

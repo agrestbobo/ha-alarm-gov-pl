@@ -61,3 +61,8 @@ class ConnectionSensor(AlarmGovPlEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Stan połączenia."""
         return self.coordinator.connected
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str]:
+        """Kod obszaru, potrzebny w automatyzacjach na zdarzenie."""
+        return {"teryt": self.coordinator.teryt}
