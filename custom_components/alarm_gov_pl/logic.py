@@ -187,6 +187,32 @@ def area_codes(alert: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(code for code in codes if code != "None"))
 
 
+def area_options(counties: dict[str, str]) -> list[str]:
+    """Obszary do wyboru w schemacie, np. "Poznań (3064)". Liczy się kod w nawiasie."""
+    names = list(counties.values())
+    result = ["cała Polska (PL)"]
+    result += [f"województwo {name} ({code})" for code, name in VOIVODESHIPS.items()]
+    result += [f"{name} ({code})" for code, name in CITY_COUNTIES.items()]
+    for code, name in sorted(counties.items()):
+        # Powiaty o tej samej nazwie, np. bielski, rozróżnia województwo
+        same = names.count(name) > 1 and code[:2] in VOIVODESHIPS
+        result.append(f"{name}{f', {VOIVODESHIPS[code[:2]]}' if same else ''} ({code})")
+    return result
+
+
+def plain(text: Any) -> str:
+    """Małe litery bez polskich znaków, do porównywania wiadomości radiowych."""
+    table = str.maketrans("ąćęłńóśźż", "acelnoszz")
+    return " ".join(str(text or "").lower().translate(table).split())
+
+
+def same_warning(message: Any, headline: Any) -> bool:
+    """Czy wiadomość z radia mówi o tym samym ostrzeżeniu, a nie o odwołaniu."""
+    start = plain(headline).removeprefix("test: ")[:18].strip()
+    text = plain(message)
+    return len(start) > 5 and start in text and "odwol" not in text
+
+
 def clean_colors(colors: Any) -> dict[str, str]:
     """Kolory wszystkich poziomów. Brakujące i błędne zastępuje domyślnymi."""
     colors = colors if isinstance(colors, dict) else {}

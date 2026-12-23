@@ -23,6 +23,7 @@ jobs:
       - run: python tests/test_source.py
       - run: python tests/test_board.py
       - run: python tests/test_yaml.py
+      - run: python tests/test_meshcore.py
       - run: node --check custom_components/alarm_gov_pl/frontend/panel.js
       - run: node --check custom_components/alarm_gov_pl/frontend/plansza.js
       - run: node tests/test_plansza.js

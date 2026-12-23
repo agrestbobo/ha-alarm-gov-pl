@@ -1,13 +1,23 @@
 """Czy pliki dla użytkowników dają się wczytać."""
 
+import importlib.util
+import json
 from pathlib import Path
 import re
+import sys
 import unittest
 
 import yaml
 
 ROOT = Path(__file__).parents[1]
 BLUEPRINTS = ROOT / "blueprints/automation/alarm_gov_pl"
+
+_SPEC = importlib.util.spec_from_file_location(
+    "logic", ROOT / "custom_components/alarm_gov_pl/logic.py"
+)
+logic = importlib.util.module_from_spec(_SPEC)
+sys.modules["logic"] = logic
+_SPEC.loader.exec_module(logic)
 
 
 class Loader(yaml.SafeLoader):
@@ -27,7 +37,9 @@ def inputs(items):
 class YamlTest(unittest.TestCase):
     def test_blueprints(self):
         files = sorted(BLUEPRINTS.glob("*.yaml"))
-        self.assertEqual([file.name for file in files], ["dom.yaml", "telefon.yaml"])
+        self.assertEqual(
+            [file.name for file in files], ["dom.yaml", "meshcore.yaml", "telefon.yaml"]
+        )
         for file in files:
             with self.subTest(file.name):
                 text = file.read_text(encoding="utf-8")
@@ -44,6 +56,22 @@ class YamlTest(unittest.TestCase):
             self.assertEqual(text, (bundled / file.name).read_text(encoding="utf-8"))
             self.assertRegex(text, r"Wersja schematu: \d+")
 
+    def test_meshcore_lists(self):
+        text = (BLUEPRINTS / "meshcore.yaml").read_text(encoding="utf-8")
+        for name in ("obszary", "kanaly"):
+            self.assertEqual(
+                len(re.findall(rf"# lista: {name}\n\s*options: \[.*\]\n", text)), 1
+            )
+        fields = yaml.load(text, Loader=Loader)["blueprint"]["input"]["pary"]
+        fields = fields["selector"]["object"]["fields"]
+        counties = json.loads(
+            (ROOT / "custom_components/alarm_gov_pl/powiaty.json").read_text("utf-8")
+        )
+        self.assertEqual(
+            fields["obszar"]["selector"]["select"]["options"],
+            logic.area_options(counties),
+        )
+
     def test_examples(self):
         text = (ROOT / "docs/automatyzacje.md").read_text(encoding="utf-8")
         examples = re.findall(r"```yaml\n(.*?)```", text, re.S)
@@ -52,7 +80,9 @@ class YamlTest(unittest.TestCase):
             data = yaml.safe_load(example)
             self.assertTrue("triggers" in data or "type" in data)
 
-        bundled = ROOT / "custom_components/alarm_gov_pl/frontend/pomoc/automatyzacje.md"
+        bundled = (
+            ROOT / "custom_components/alarm_gov_pl/frontend/pomoc/automatyzacje.md"
+        )
         self.assertEqual(text, bundled.read_text(encoding="utf-8"))
 
     def test_dashboard(self):

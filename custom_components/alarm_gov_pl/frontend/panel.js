@@ -2,14 +2,28 @@
 const BLUEPRINTS = {
   telefon: "agrestbobo/telefon.yaml",
   dom: "agrestbobo/dom.yaml",
+  meshcore: "agrestbobo/meshcore.yaml",
 };
 const BLUEPRINT_NAMES = {
   telefon: "Ostrzeżenia dla Polski – na telefon",
   dom: "Ostrzeżenia dla Polski – alarm w domu",
+  meshcore: "Ostrzeżenia dla Polski – na kanały MeshCore",
 };
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const schemaVersion = (text) => Number(/Wersja schematu: (\d+)/.exec(text || "")?.[1] || 0);
+// Listy w schemacie MeshCore: linia po takim komentarzu dostaje aktualne obszary i kanały
+const fillList = (yaml, name, options) =>
+  yaml.replace(new RegExp(`(# lista: ${name}\\n\\s*options: ).*`), (_, start) => start + JSON.stringify(options));
+const nodeChannels = (states) => [...new Set(Object.entries(states)
+  .filter(([id, state]) => id.startsWith("select.") && id.includes("meshcore") && Array.isArray(state.attributes.options))
+  .flatMap(([, state]) => state.attributes.options)
+  .map((option) => /^(.+) \(\d{1,3}\)$/.exec(option)?.[1])
+  .filter((name) => name && name !== "(unused)"))];
+const listsOf = (metadata) => {
+  const fields = metadata?.input?.pary?.selector?.object?.fields || {};
+  return JSON.stringify([fields.obszar?.selector?.select?.options, fields.kanal?.selector?.select?.options]);
+};
 const BASE = import.meta.url;
 const areaSize = (teryt) => (teryt === "PL" ? 9 : 8 - (teryt || "").length);
 const BLUEPRINT_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/";
@@ -153,7 +167,7 @@ class AlarmGovPlPanel extends HTMLElement {
   _build() {
     this._now = el("div");
     this._setup = el("div", { className: "setup", hidden: true });
-    this._status = { telefon: el("div"), dom: el("div") };
+    this._status = { telefon: el("div"), dom: el("div"), meshcore: el("div") };
     this._acks = el("div");
     this._list = el("div");
     this._count = el("span", { className: "muted" });
@@ -165,7 +179,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const test = (level) =>
       el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
     const list = (kind, add) => [
-      el("button", { className: "b", onclick: () => this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS[kind])}`) }, "Zmień ustawienia"),
+      el("button", { className: "b", onclick: async () => { if (kind === "meshcore") await this._checkSetup(); this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS[kind])}`); } }, "Zmień ustawienia"),
       el("button", { className: "b", onclick: () => this._add(kind) }, add),
     ];
     const group = (title, text, status, ...buttons) =>
@@ -188,6 +202,8 @@ class AlarmGovPlPanel extends HTMLElement {
               ...list("telefon", "+ Dodaj osobę")),
             group("Dom", "Syrena na głośnikach i kolorowe światła. Jedna automatyzacja na dom.", this._status.dom,
               ...list("dom", "+ Dodaj alarm")),
+            this._hass.services?.meshcore ? group("MeshCore", "Ostrzeżenia na kanały radiowe, zawsze po pytaniu na telefonie. Na jednym kanale powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
+              ...list("meshcore", "+ Dodaj kanały")) : null,
             group("Sprawdź działanie", "Wysyła wiadomość z dopiskiem TEST. Kto ją dostaje, ustawiasz wyżej: Zmień ustawienia → próby.", null,
               test("P1"), test("P2")),
             group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
@@ -470,7 +486,12 @@ class AlarmGovPlPanel extends HTMLElement {
   async _bundled(kind) {
     const response = await fetch(`/alarm_gov_pl/schematy/${kind}.yaml`, { cache: "no-cache" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response.text();
+    const yaml = await response.text();
+    if (kind !== "meshcore") return yaml;
+    this._lists = [await this._hass.callWS({ type: "alarm_gov_pl/areas" }), nodeChannels(this._hass.states)];
+    // Węzeł offline nie podaje kanałów, wtedy zostają te z pliku
+    if (!this._lists[1].length) return fillList(yaml, "obszary", this._lists[0]);
+    return fillList(fillList(yaml, "obszary", this._lists[0]), "kanaly", this._lists[1]);
   }
 
   async _saveBlueprint(kind, yaml) {
@@ -501,6 +522,9 @@ class AlarmGovPlPanel extends HTMLElement {
         if (!saved[BLUEPRINTS[kind]]) continue;
         const yaml = await this._bundled(kind);
         if (schemaVersion(saved[BLUEPRINTS[kind]].metadata?.description) < schemaVersion(yaml)) old.push([kind, yaml]);
+        else if (kind === "meshcore" && this._lists[1].length && listsOf(saved[BLUEPRINTS[kind]].metadata) !== JSON.stringify(this._lists)) {
+          await this._saveBlueprint(kind, yaml); // ta sama wersja, tylko nowe obszary albo kanały
+        }
         const found = await this._hass.callWS({ type: "search/related", item_type: "automation_blueprint", item_id: BLUEPRINTS[kind] });
         used[kind] = found.automation || [];
       }

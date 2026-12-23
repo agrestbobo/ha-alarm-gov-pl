@@ -1,0 +1,489 @@
+blueprint:
+  name: Ostrzeżenia dla Polski – na kanały MeshCore
+  description: >-
+    ⚠️ Na jednym kanale powinna nadawać jedna osoba. Najpierw zapytaj na kanale albo
+    poobserwuj go przez jakiś czas, czy ktoś już to robi. Jeśli tak, nie uruchamiaj
+    tego schematu.
+
+
+    Wysyła ostrzeżenia z nieoficjalnej integracji „Ostrzeżenia dla Polski” na kanały
+    radiowe MeshCore. Zawsze najpierw pyta na telefonie. Wymaga integracji MeshCore.
+
+
+    Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane.
+    Prób i ćwiczeń nigdy nie nadaje.
+
+
+    Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
+
+
+    Wersja schematu: 1
+  domain: automation
+  author: agrestbobo
+  homeassistant:
+    min_version: 2025.8.0
+  input:
+    gotowe:
+      name: Sprawdziłem, nikt inny nie nadaje na moich kanałach
+      description: Bez tego schemat nic nie wyśle.
+      default: false
+      selector:
+        boolean:
+    pary:
+      name: Co na jaki kanał
+      description: >-
+        Jeden wiersz to jedna reguła: ostrzeżenia dla obszaru, o wybranych poziomach,
+        idą na podany kanał. Obszar i kanał wybierz z listy albo wpisz własne, np.
+        kod TERYT gminy. Ostrzeżenia dla całego kraju idą tylko na kanał z wiersza
+        „cała Polska”.
+      default: []
+      selector:
+        object:
+          multiple: true
+          label_field: obszar
+          description_field: kanal
+          fields:
+            obszar:
+              label: Obszar
+              selector:
+                select:
+                  mode: dropdown
+                  custom_value: true
+                  # lista: obszary
+                  options: ["cała Polska (PL)", "województwo dolnośląskie (02)", "województwo kujawsko-pomorskie (04)", "województwo lubelskie (06)", "województwo lubuskie (08)", "województwo łódzkie (10)", "województwo małopolskie (12)", "województwo mazowieckie (14)", "województwo opolskie (16)", "województwo podkarpackie (18)", "województwo podlaskie (20)", "województwo pomorskie (22)", "województwo śląskie (24)", "województwo świętokrzyskie (26)", "województwo warmińsko-mazurskie (28)", "województwo wielkopolskie (30)", "województwo zachodniopomorskie (32)", "Jelenia Góra (0261)", "Legnica (0262)", "Wrocław (0264)", "Wałbrzych (0265)", "Bydgoszcz (0461)", "Grudziądz (0462)", "Toruń (0463)", "Włocławek (0464)", "Biała Podlaska (0661)", "Chełm (0662)", "Lublin (0663)", "Zamość (0664)", "Gorzów Wielkopolski (0861)", "Zielona Góra (0862)", "Łódź (1061)", "Piotrków Trybunalski (1062)", "Skierniewice (1063)", "Kraków (1261)", "Nowy Sącz (1262)", "Tarnów (1263)", "Ostrołęka (1461)", "Płock (1462)", "Radom (1463)", "Siedlce (1464)", "Warszawa (1465)", "Opole (1661)", "Krosno (1861)", "Przemyśl (1862)", "Rzeszów (1863)", "Tarnobrzeg (1864)", "Białystok (2061)", "Łomża (2062)", "Suwałki (2063)", "Gdańsk (2261)", "Gdynia (2262)", "Słupsk (2263)", "Sopot (2264)", "Bielsko-Biała (2461)", "Bytom (2462)", "Chorzów (2463)", "Częstochowa (2464)", "Dąbrowa Górnicza (2465)", "Gliwice (2466)", "Jastrzębie-Zdrój (2467)", "Jaworzno (2468)", "Katowice (2469)", "Mysłowice (2470)", "Piekary Śląskie (2471)", "Ruda Śląska (2472)", "Rybnik (2473)", "Siemianowice Śląskie (2474)", "Sosnowiec (2475)", "Świętochłowice (2476)", "Tychy (2477)", "Zabrze (2478)", "Żory (2479)", "Kielce (2661)", "Elbląg (2861)", "Olsztyn (2862)", "Kalisz (3061)", "Konin (3062)", "Leszno (3063)", "Poznań (3064)", "Koszalin (3261)", "Szczecin (3262)", "Świnoujście (3263)", "powiat bolesławiecki (0201)", "powiat dzierżoniowski (0202)", "powiat głogowski (0203)", "powiat górowski (0204)", "powiat jaworski (0205)", "powiat karkonoski (0206)", "powiat kamiennogórski (0207)", "powiat kłodzki (0208)", "powiat legnicki (0209)", "powiat lubański (0210)", "powiat lubiński (0211)", "powiat lwówecki (0212)", "powiat milicki (0213)", "powiat oleśnicki (0214)", "powiat oławski (0215)", "powiat polkowicki (0216)", "powiat strzeliński (0217)", "powiat średzki, dolnośląskie (0218)", "powiat świdnicki, dolnośląskie (0219)", "powiat trzebnicki (0220)", "powiat wałbrzyski (0221)", "powiat wołowski (0222)", "powiat wrocławski (0223)", "powiat ząbkowicki (0224)", "powiat zgorzelecki (0225)", "powiat złotoryjski (0226)", "powiat aleksandrowski (0401)", "powiat brodnicki (0402)", "powiat bydgoski (0403)", "powiat chełmiński (0404)", "powiat golubsko-dobrzyński (0405)", "powiat grudziądzki (0406)", "powiat inowrocławski (0407)", "powiat lipnowski (0408)", "powiat mogileński (0409)", "powiat nakielski (0410)", "powiat radziejowski (0411)", "powiat rypiński (0412)", "powiat sępoleński (0413)", "powiat świecki (0414)", "powiat toruński (0415)", "powiat tucholski (0416)", "powiat wąbrzeski (0417)", "powiat włocławski (0418)", "powiat żniński (0419)", "powiat bialski (0601)", "powiat biłgorajski (0602)", "powiat chełmski (0603)", "powiat hrubieszowski (0604)", "powiat janowski (0605)", "powiat krasnostawski (0606)", "powiat kraśnicki (0607)", "powiat lubartowski (0608)", "powiat lubelski (0609)", "powiat łęczyński (0610)", "powiat łukowski (0611)", "powiat opolski, lubelskie (0612)", "powiat parczewski (0613)", "powiat puławski (0614)", "powiat radzyński (0615)", "powiat rycki (0616)", "powiat świdnicki, lubelskie (0617)", "powiat tomaszowski, lubelskie (0618)", "powiat włodawski (0619)", "powiat zamojski (0620)", "powiat gorzowski (0801)", "powiat krośnieński, lubuskie (0802)", "powiat międzyrzecki (0803)", "powiat nowosolski (0804)", "powiat słubicki (0805)", "powiat strzelecko-drezdenecki (0806)", "powiat sulęciński (0807)", "powiat świebodziński (0808)", "powiat zielonogórski (0809)", "powiat żagański (0810)", "powiat żarski (0811)", "powiat wschowski (0812)", "powiat bełchatowski (1001)", "powiat kutnowski (1002)", "powiat łaski (1003)", "powiat łęczycki (1004)", "powiat łowicki (1005)", "powiat łódzki wschodni (1006)", "powiat opoczyński (1007)", "powiat pabianicki (1008)", "powiat pajęczański (1009)", "powiat piotrkowski (1010)", "powiat poddębicki (1011)", "powiat radomszczański (1012)", "powiat rawski (1013)", "powiat sieradzki (1014)", "powiat skierniewicki (1015)", "powiat tomaszowski, łódzkie (1016)", "powiat wieluński (1017)", "powiat wieruszowski (1018)", "powiat zduńskowolski (1019)", "powiat zgierski (1020)", "powiat brzeziński (1021)", "powiat bocheński (1201)", "powiat brzeski, małopolskie (1202)", "powiat chrzanowski (1203)", "powiat dąbrowski (1204)", "powiat gorlicki (1205)", "powiat krakowski (1206)", "powiat limanowski (1207)", "powiat miechowski (1208)", "powiat myślenicki (1209)", "powiat nowosądecki (1210)", "powiat nowotarski (1211)", "powiat olkuski (1212)", "powiat oświęcimski (1213)", "powiat proszowicki (1214)", "powiat suski (1215)", "powiat tarnowski (1216)", "powiat tatrzański (1217)", "powiat wadowicki (1218)", "powiat wielicki (1219)", "powiat białobrzeski (1401)", "powiat ciechanowski (1402)", "powiat garwoliński (1403)", "powiat gostyniński (1404)", "powiat grodziski, mazowieckie (1405)", "powiat grójecki (1406)", "powiat kozienicki (1407)", "powiat legionowski (1408)", "powiat lipski (1409)", "powiat łosicki (1410)", "powiat makowski (1411)", "powiat miński (1412)", "powiat mławski (1413)", "powiat nowodworski, mazowieckie (1414)", "powiat ostrołęcki (1415)", "powiat ostrowski, mazowieckie (1416)", "powiat otwocki (1417)", "powiat piaseczyński (1418)", "powiat płocki (1419)", "powiat płoński (1420)", "powiat pruszkowski (1421)", "powiat przasnyski (1422)", "powiat przysuski (1423)", "powiat pułtuski (1424)", "powiat radomski (1425)", "powiat siedlecki (1426)", "powiat sierpecki (1427)", "powiat sochaczewski (1428)", "powiat sokołowski (1429)", "powiat szydłowiecki (1430)", "powiat warszawski zachodni (1432)", "powiat węgrowski (1433)", "powiat wołomiński (1434)", "powiat wyszkowski (1435)", "powiat zwoleński (1436)", "powiat żuromiński (1437)", "powiat żyrardowski (1438)", "powiat brzeski, opolskie (1601)", "powiat głubczycki (1602)", "powiat kędzierzyńsko-kozielski (1603)", "powiat kluczborski (1604)", "powiat krapkowicki (1605)", "powiat namysłowski (1606)", "powiat nyski (1607)", "powiat oleski (1608)", "powiat opolski, opolskie (1609)", "powiat prudnicki (1610)", "powiat strzelecki (1611)", "powiat bieszczadzki (1801)", "powiat brzozowski (1802)", "powiat dębicki (1803)", "powiat jarosławski (1804)", "powiat jasielski (1805)", "powiat kolbuszowski (1806)", "powiat krośnieński, podkarpackie (1807)", "powiat leżajski (1808)", "powiat lubaczowski (1809)", "powiat łańcucki (1810)", "powiat mielecki (1811)", "powiat niżański (1812)", "powiat przemyski (1813)", "powiat przeworski (1814)", "powiat ropczycko-sędziszowski (1815)", "powiat rzeszowski (1816)", "powiat sanocki (1817)", "powiat stalowowolski (1818)", "powiat strzyżowski (1819)", "powiat tarnobrzeski (1820)", "powiat leski (1821)", "powiat augustowski (2001)", "powiat białostocki (2002)", "powiat bielski, podlaskie (2003)", "powiat grajewski (2004)", "powiat hajnowski (2005)", "powiat kolneński (2006)", "powiat łomżyński (2007)", "powiat moniecki (2008)", "powiat sejneński (2009)", "powiat siemiatycki (2010)", "powiat sokólski (2011)", "powiat suwalski (2012)", "powiat wysokomazowiecki (2013)", "powiat zambrowski (2014)", "powiat bytowski (2201)", "powiat chojnicki (2202)", "powiat człuchowski (2203)", "powiat gdański (2204)", "powiat kartuski (2205)", "powiat kościerski (2206)", "powiat kwidzyński (2207)", "powiat lęborski (2208)", "powiat malborski (2209)", "powiat nowodworski, pomorskie (2210)", "powiat pucki (2211)", "powiat słupski (2212)", "powiat starogardzki (2213)", "powiat tczewski (2214)", "powiat wejherowski (2215)", "powiat sztumski (2216)", "powiat będziński (2401)", "powiat bielski, śląskie (2402)", "powiat cieszyński (2403)", "powiat częstochowski (2404)", "powiat gliwicki (2405)", "powiat kłobucki (2406)", "powiat lubliniecki (2407)", "powiat mikołowski (2408)", "powiat myszkowski (2409)", "powiat pszczyński (2410)", "powiat raciborski (2411)", "powiat rybnicki (2412)", "powiat tarnogórski (2413)", "powiat bieruńsko-lędziński (2414)", "powiat wodzisławski (2415)", "powiat zawierciański (2416)", "powiat żywiecki (2417)", "powiat buski (2601)", "powiat jędrzejowski (2602)", "powiat kazimierski (2603)", "powiat kielecki (2604)", "powiat konecki (2605)", "powiat opatowski (2606)", "powiat ostrowiecki (2607)", "powiat pińczowski (2608)", "powiat sandomierski (2609)", "powiat skarżyski (2610)", "powiat starachowicki (2611)", "powiat staszowski (2612)", "powiat włoszczowski (2613)", "powiat bartoszycki (2801)", "powiat braniewski (2802)", "powiat działdowski (2803)", "powiat elbląski (2804)", "powiat ełcki (2805)", "powiat giżycki (2806)", "powiat iławski (2807)", "powiat kętrzyński (2808)", "powiat lidzbarski (2809)", "powiat mrągowski (2810)", "powiat nidzicki (2811)", "powiat nowomiejski (2812)", "powiat olecki (2813)", "powiat olsztyński (2814)", "powiat ostródzki (2815)", "powiat piski (2816)", "powiat szczycieński (2817)", "powiat gołdapski (2818)", "powiat węgorzewski (2819)", "powiat chodzieski (3001)", "powiat czarnkowsko-trzcianecki (3002)", "powiat gnieźnieński (3003)", "powiat gostyński (3004)", "powiat grodziski, wielkopolskie (3005)", "powiat jarociński (3006)", "powiat kaliski (3007)", "powiat kępiński (3008)", "powiat kolski (3009)", "powiat koniński (3010)", "powiat kościański (3011)", "powiat krotoszyński (3012)", "powiat leszczyński (3013)", "powiat międzychodzki (3014)", "powiat nowotomyski (3015)", "powiat obornicki (3016)", "powiat ostrowski, wielkopolskie (3017)", "powiat ostrzeszowski (3018)", "powiat pilski (3019)", "powiat pleszewski (3020)", "powiat poznański (3021)", "powiat rawicki (3022)", "powiat słupecki (3023)", "powiat szamotulski (3024)", "powiat średzki, wielkopolskie (3025)", "powiat śremski (3026)", "powiat turecki (3027)", "powiat wągrowiecki (3028)", "powiat wolsztyński (3029)", "powiat wrzesiński (3030)", "powiat złotowski (3031)", "powiat białogardzki (3201)", "powiat choszczeński (3202)", "powiat drawski (3203)", "powiat goleniowski (3204)", "powiat gryficki (3205)", "powiat gryfiński (3206)", "powiat kamieński (3207)", "powiat kołobrzeski (3208)", "powiat koszaliński (3209)", "powiat myśliborski (3210)", "powiat policki (3211)", "powiat pyrzycki (3212)", "powiat sławieński (3213)", "powiat stargardzki (3214)", "powiat szczecinecki (3215)", "powiat świdwiński (3216)", "powiat wałecki (3217)", "powiat łobeski (3218)"]
+            kanal:
+              label: Kanał
+              selector:
+                select:
+                  mode: dropdown
+                  custom_value: true
+                  # lista: kanaly
+                  options: ["#polska"]
+            poziomy:
+              label: Poziomy
+              required: true
+              selector:
+                select:
+                  multiple: true
+                  options: [P1, P2, P3, P4]
+    telefony:
+      name: Telefony
+      description: Tu przychodzi pytanie z przyciskami i informacja, co wysłano.
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: mobile_app
+    zrodlo:
+      name: Skąd brać ostrzeżenia
+      description: >-
+        Najlepiej obszar „cała Polska”, wtedy zadziała każdy wiersz. Mniejszy obszar
+        daje tylko swoje ostrzeżenia.
+      selector:
+        entity:
+          filter:
+            - integration: alarm_gov_pl
+              domain: event
+    lista_kanalow:
+      name: Lista kanałów MeshCore
+      description: >-
+        Encja z integracji MeshCore z listą kanałów węzła, zwykle „MeshCore Channel”.
+        Z niej schemat odczytuje numery kanałów.
+      selector:
+        entity:
+          filter:
+            - integration: meshcore
+              domain: select
+    pamiec:
+      name: Pamięć wysłanych
+      description: >-
+        Pomocnik „Tekst” (najwięcej 255 znaków), tylko dla tej automatyzacji. Dzięki
+        niemu odwołanie trafi na właściwe kanały także po restarcie Home Assistanta.
+      selector:
+        entity:
+          filter:
+            - domain: input_text
+    dodatkowe:
+      name: Dodatkowo
+      icon: mdi:tune
+      collapsed: true
+      input:
+        waznosc:
+          name: Przycisk ważny przez
+          description: Bez kliknięcia w tym czasie nic nie zostanie wysłane.
+          default: 15
+          selector:
+            number:
+              min: 2
+              max: 60
+              step: 1
+              unit_of_measurement: min
+              mode: slider
+        limit:
+          name: Najwięcej ostrzeżeń na godzinę
+          description: Odwołania nie liczą się do limitu.
+          default: 3
+          selector:
+            number:
+              min: 1
+              max: 10
+              step: 1
+              mode: slider
+        proby:
+          name: Pokazuj próby na telefonie
+          description: Przychodzi to samo pytanie, ale po kliknięciu nic nie jest nadawane.
+          default: true
+          selector:
+            boolean:
+
+triggers:
+  - trigger: event
+    event_type: alarm_gov_pl_alert
+  # Zmiana kanałów w węźle: sprawdzamy, czy nasze nadal są
+  - trigger: state
+    entity_id: !input lista_kanalow
+    attribute: options
+    for: "00:02:00"
+    id: spis
+
+variables:
+  alert: "{{ dict(trigger.event.data) if trigger.platform == 'event' else {} }}"
+  lista_kanalow: !input lista_kanalow
+  zrodlo: !input zrodlo
+  gotowe: !input gotowe
+  pary: !input pary
+  pamiec: !input pamiec
+  telefony: !input telefony
+  waznosc: !input waznosc
+  limit: !input limit
+  proby: !input proby
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% set d = trigger.event.data if trigger.platform == 'event' else {} %}
+      {% if trigger.platform != 'event' %}{{ state_attr(lista_kanalow, 'options') | default([], true) | count > 0 }}
+      {% elif d.test %}{{ proby and d.type == 'new' }}
+      {% else %}{{ d.entry_id == config_entry_id(zrodlo) and not d.exercise
+        and (d.type == 'cancelled' or d.type in ['new', 'updated']) }}{% endif %}
+
+actions:
+  - variables:
+      uslugi: "{{ telefony | map('device_attr', 'name') | map('slugify') | map('regex_replace', '^', 'notify.mobile_app_') | list }}"
+      odwolanie: "{{ alert.type == 'cancelled' }}"
+      spis: "{{ state_attr(lista_kanalow, 'options') | default([], true) }}"
+      # Wpis: końcówka identyfikatora : numery kanałów : czas
+      wpisy: "{{ states(pamiec).split(';') | select('match', '^[^:]+:[0-9,]*:[0-9]+$') | list }}"
+      klucz: "{{ (alert.original_identifier if odwolanie else alert.identifier) | string | regex_replace('[^A-Za-z0-9]', '') | regex_replace('^.*(.{8})$', '\\\\1') }}x"
+      # Wiersze jako [kod, kanał, poziomy]; kod to ostatni w nawiasie albo wpisany sam
+      reguly: >-
+        {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set ns.l = ns.l + [[k[0], p.kanal | string | trim, p.poziomy | default([], true)]] %}{% endif %}{% endfor %}{{ ns.l }}
+      zle: "{{ pary | count - reguly | count }}"
+      # Reguły dla tego ostrzeżenia; po zmianie kanałów w węźle sprawdzamy wszystkie
+      pasuje: >-
+        {% if trigger.platform != 'event' %}{{ reguly }}{% elif odwolanie %}{{ [] }}{% else %}
+        {% set ns = namespace(l=[]) %}{% for r in reguly if alert.priority in r[2] %}{% if alert.scope == 'kraj' %}{% set j = r[0] == 'PL' %}{% else %}{% set j = namespace(t=false) %}{% for k in alert.teryt | default([], true) if r[0] != 'PL' and (k.startswith(r[0]) or r[0].startswith(k)) %}{% set j.t = true %}{% endfor %}{% set j = j.t %}{% endif %}{% if j %}{% set ns.l = ns.l + [r] %}{% endif %}{% endfor %}{{ ns.l }}{% endif %}
+      nazwy: "{{ pasuje | map(attribute=1) | unique | list }}"
+      brak: >-
+        {% set ns = namespace(n=[]) %}{% set jest = spis | map('regex_replace', ' \([0-9]+\)$', '') | map('lower') | list %}{% for n in nazwy if n | lower not in jest %}{% set ns.n = ns.n + [n] %}{% endfor %}{{ ns.n }}
+      numery: >-
+        {% set ns = namespace(n=[]) %}
+        {% if odwolanie %}{% for w in wpisy if w.split(':')[0] == klucz %}{% set ns.n = w.split(':')[1].split(',') | reject('eq', '') | map('int') | list %}{% endfor %}
+        {% else %}{% for n in nazwy %}{% for o in spis if o | regex_replace(' \([0-9]+\)$', '') | lower == n | lower %}{% set ns.n = ns.n + [o | regex_findall('\(([0-9]+)\)$') | first | int] %}{% endfor %}{% endfor %}{% endif %}
+        {{ ns.n | unique | list }}
+      kanaly: >-
+        {% set ns = namespace(n=[]) %}{% for i in numery %}{% set ns.n = ns.n + [spis | select('search', '\(' ~ i ~ '\)$') | map('regex_replace', ' \([0-9]+\)$', '') | first | default('kanał ' ~ i, true)] %}{% endfor %}{{ ns.n }}
+  - if:
+      - condition: template
+        value_template: "{{ brak | count > 0 or (zle > 0 and trigger.platform != 'event') }}"
+    then:
+      - repeat:
+          for_each: "{{ uslugi }}"
+          sequence:
+            - action: "{{ repeat.item }}"
+              continue_on_error: true
+              data:
+                title: "⚠️ MeshCore: {{ 'nie znam kanału ' ~ brak | join(' i ') if brak else 'popraw wiersze z obszarami' }}"
+                message: >-
+                  {% if not brak %}Bez kodu obszaru albo kanału: {{ zle }}. Wybierz obszar z listy.
+                  {% else %}{{ 'Ostrzeżenie „' ~ alert.headline ~ '” tam nie trafi.' if trigger.platform == 'event' else 'Ostrzeżenia tam nie trafią.' }}
+                  {{ 'Sprawdź nazwy kanałów w węźle i w automatyzacji.' if spis else 'Lista kanałów jest niedostępna, sprawdź integrację MeshCore.' }}{% endif %}
+                data:
+                  tag: meshcore_brak_kanalu
+                  channel: Alerty MeshCore
+                  importance: high
+                  notification_icon: mdi:radio-tower
+                  color: "#fb8c00"
+  - condition: template
+    value_template: "{{ trigger.platform == 'event' }}"
+  # Inny region, nieznany kanał albo odwołanie czegoś, czego nie wysłano
+  - condition: template
+    value_template: "{{ numery | count > 0 }}"
+  - if:
+      - condition: template
+        value_template: "{{ not gotowe and not odwolanie }}"
+    then:
+      - repeat:
+          for_each: "{{ uslugi }}"
+          sequence:
+            - action: "{{ repeat.item }}"
+              continue_on_error: true
+              data:
+                title: "⚠️ MeshCore: nadawanie jest zablokowane"
+                message: "Zapytaj na {{ kanaly | join(' i ') }} albo poobserwuj, czy ktoś już wysyła ostrzeżenia. Jeśli nikt, włącz w automatyzacji „Sprawdziłem, nikt inny nie nadaje”."
+                data:
+                  tag: meshcore_zablokowane
+                  channel: Alerty MeshCore
+                  notification_icon: mdi:radio-tower
+                  color: "#fb8c00"
+      - stop: Brak potwierdzenia, że nikt inny nie nadaje
+  - variables:
+      tekst: >-
+        {% set mapa = 'ąaćcęełlńnóośsźzżzĄAĆCĘEŁLŃNÓOŚSŹZŻZ–-„"”"' %}
+        {% macro asc(t) %}{% set ns = namespace(t=t | string) %}{% for i in range(0, mapa | length, 2) %}{% set ns.t = ns.t | replace(mapa[i], mapa[i + 1]) %}{% endfor %}{{ ns.t | regex_replace('\s+', ' ') | regex_replace('[^ -~]', '') | trim }}{% endmacro %}
+        {% set tytul = alert.original_headline if odwolanie and alert.original_headline else alert.headline %}
+        {% set tytul = tytul | string | replace('TEST: ', '') %}
+        {% set wiecej = asc(alert.short_message or alert.description or '') %}
+        {% set opis = asc(tytul) if tytul | length >= 12 or odwolanie else wiecej if wiecej | lower | regex_search('^' ~ asc(tytul) | lower) else asc(tytul ~ '. ' ~ wiecej) %}
+        {% set ile = alert.area | string | regex_findall(',') | count + 1 %}
+        {% set obszar = alert.area | string | regex_replace('\s*\(.*$', '') ~ ' (' ~ ile ~ ' pow.)' if '(' in alert.area | string and ile > 3 else alert.area %}
+        {% set w = alert.voivodeship_codes | default([], true) %}
+        {% set moj = pasuje[0][0][:2] if pasuje else '' %}
+        {% set gdzie = 'cala Polska' if alert.scope == 'kraj' else 'woj. ' ~ asc(alert.voivodeships[w.index(moj)] if moj in w else alert.voivodeships[0]) ~ ' i inne' if w | count > 1 else asc(obszar) | replace('powiat ', 'pow. ') %}
+        {% set e = as_datetime(alert.expires or '', none) %}
+        {% if odwolanie %}
+        {% set start = 'ODWOLANO ' ~ alert.priority ~ ': ' %}{% set koniec = '. ' ~ now().strftime('%H:%M') ~ '. Zrodlo alarm.gov.pl' %}
+        {% else %}
+        {% set start = ('ZMIANA ' if alert.type == 'updated' else '') ~ alert.priority ~ (' ALARM' if alert.priority == 'P1' else '') ~ ': ' %}
+        {% set koniec = ('. Do ' ~ as_local(e).strftime('%H:%M' if as_local(e).date() == now().date() else '%d.%m %H:%M') if e else '') ~ '. Zrodlo alarm.gov.pl, sprawdz oficjalnie' %}
+        {% endif %}
+        {# 130 bajtów razem z ikoną (4); najpierw skracamy obszar, najwyżej do 25 znaków, potem opis #}
+        {% set wolne = 124 - start | length - koniec | length %}
+        {% set na_opis = [wolne - [gdzie | length, 25] | min, 10] | max %}
+        {% set opis = opis if opis | length <= na_opis else opis[:na_opis - 2] | trim ~ '..' %}
+        {% set na_gdzie = wolne - opis | length %}
+        {% set gdzie = gdzie if gdzie | length <= na_gdzie else gdzie[:[na_gdzie - 2, 0] | max] | trim ~ '..' %}
+        {{ ('✅' if odwolanie else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.priority, '🔵')) ~ start ~ opis ~ '. ' ~ gdzie ~ koniec }}
+      znacznik: "{{ 'meshcore_' ~ klucz }}"
+      wyslane_godzina: "{{ wpisy | map('regex_replace', '^.*:', '') | map('int') | select('gt', now().timestamp() | int - 3600) | list | count }}"
+      dopisek: "{{ 'PRÓBA, nic nie zostanie nadane. ' if alert.test else '' }}"
+      decyzja: "{{ 'wyslij' if odwolanie else '' }}"
+      do_kiedy: "{{ now().timestamp() + waznosc * 60 }}"
+
+  # Integracja pamięta cudze wiadomości z ostatnich 30 minut
+  - action: alarm_gov_pl.sprawdz_meshcore
+    continue_on_error: true
+    data:
+      naglowek: "{{ alert.headline }}"
+      kanaly: "{{ kanaly }}"
+    response_variable: radio
+  - variables:
+      ktos: "{{ radio.kto ~ ' na ' ~ radio.kanal ~ ', ' ~ radio.tresc[:120] if radio is defined and radio.kto | default('') else '' }}"
+  - if:
+      - condition: template
+        value_template: "{{ not odwolanie }}"
+    then:
+      - repeat: &pytanie
+          for_each: "{{ uslugi }}"
+          sequence:
+            - action: "{{ repeat.item }}"
+              continue_on_error: true
+              data:
+                title: "📡 {{ 'Ktoś już wysłał podobne ostrzeżenie' if ktos else 'Wysłać ostrzeżenie w eter?' }}"
+                message: "{{ dopisek }}{{ 'Usłyszane: ' ~ ktos ~ '\n\nTwoje: ' if ktos else '' }}{{ tekst }}"
+                data:
+                  tag: "{{ znacznik }}"
+                  channel: Alerty MeshCore
+                  importance: high
+                  ttl: 0
+                  priority: high
+                  sticky: "true"
+                  timeout: "{{ [do_kiedy - now().timestamp(), 1] | max | int }}"
+                  notification_icon: mdi:radio-tower
+                  color: "{{ alert.color or '#e53935' }}"
+                  actions:
+                    - action: "{{ znacznik }}_TAK"
+                      title: "Wyślij na {{ kanaly | join(' i ') }}"
+                    - action: "{{ znacznik }}_NIE"
+                      title: Pomiń
+
+  # Czekanie na przycisk, odwołanie, cudzą wiadomość albo koniec czasu
+  - repeat:
+      while:
+        - condition: template
+          value_template: "{{ decyzja == '' }}"
+      sequence:
+        - wait_for_trigger:
+            - trigger: event
+              event_type: mobile_app_notification_action
+              event_data:
+                action: "{{ znacznik }}_TAK"
+              id: "tak"
+            - trigger: event
+              event_type: mobile_app_notification_action
+              event_data:
+                action: "{{ znacznik }}_NIE"
+              id: "nie"
+            - trigger: event
+              event_type: alarm_gov_pl_alert
+              event_data:
+                type: cancelled
+                original_identifier: "{{ alert.identifier }}"
+              id: odwolane
+            - trigger: event
+              event_type: meshcore_message
+              event_data:
+                message_type: channel
+              id: radio
+          timeout:
+            seconds: "{{ [do_kiedy - now().timestamp(), 0] | max }}"
+          continue_on_timeout: true
+        - variables:
+            decyzja: "{{ 'czas' if wait.trigger is none else {'tak': 'wyslij', 'nie': 'pomin', 'odwolane': 'odwolane'}.get(wait.trigger.id, '') }}"
+        # Wiadomość na naszym kanale: czy to to samo ostrzeżenie?
+        - if:
+            - condition: template
+              value_template: "{{ decyzja == '' and not ktos and not wait.trigger.event.data.get('outgoing', false) and wait.trigger.event.data.get('channel') in kanaly }}"
+          then:
+            - action: alarm_gov_pl.sprawdz_meshcore
+              continue_on_error: true
+              data:
+                naglowek: "{{ alert.headline }}"
+                kanaly: "{{ kanaly }}"
+              response_variable: radio
+            - variables:
+                ktos: "{{ radio.kto ~ ' na ' ~ radio.kanal ~ ', ' ~ radio.tresc[:120] if radio is defined and radio.kto | default('') else '' }}"
+            - if:
+                - condition: template
+                  value_template: "{{ ktos != '' }}"
+              then:
+                - repeat: *pytanie
+
+  - if:
+      - condition: template
+        value_template: "{{ decyzja == 'wyslij' and not odwolanie and not alert.test and wyslane_godzina >= limit }}"
+    then:
+      - variables:
+          decyzja: limit
+  - if:
+      - condition: template
+        value_template: "{{ decyzja == 'wyslij' and not alert.test }}"
+    then:
+      # Zapis przed nadaniem, żeby odwołanie nie zginęło, gdyby coś przerwało wysyłanie
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ pamiec }}"
+        data:
+          value: >-
+            {% set swieze = states(pamiec).split(';') | select('match', '^[^:]+:[0-9,]*:[0-9]+$') | list %}
+            {% if odwolanie %}{% set ns = namespace(l=[]) %}{% for w in swieze %}{% set ns.l = ns.l + ['odw::' ~ w.split(':')[2] if w.split(':')[0] == klucz else w] %}{% endfor %}{{ ns.l[-8:] | join(';') }}
+            {% else %}{{ ((swieze | reject('match', '^' ~ klucz) | list)[-7:] + [klucz ~ ':' ~ numery | join(',') ~ ':' ~ now().timestamp() | int]) | join(';') }}{% endif %}
+  - repeat:
+      for_each: "{{ uslugi }}"
+      sequence:
+        - action: "{{ repeat.item }}"
+          continue_on_error: true
+          data:
+            title: >-
+              {{ {'wyslij': '📡 ' ~ ('Próba: wysłałbym' if alert.test else 'Wysyłam odwołanie' if odwolanie else 'Wysyłam') ~ ' na ' ~ kanaly | join(' i '),
+                  'pomin': '📡 Pominięto, nic nie wysłano', 'czas': '📡 Nie wysłano, minął czas', 'odwolane': '📡 Nie wysłano, ostrzeżenie odwołane',
+                  'limit': '📡 Nie wysłano, limit ' ~ limit ~ ' na godzinę'}.get(decyzja, '📡 Nie wysłano') }}
+            message: "{{ dopisek }}{{ tekst }}"
+            data:
+              tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
+              channel: Alerty MeshCore wynik
+              importance: low
+              notification_icon: mdi:radio-tower
+              color: "{{ '#43a047' if decyzja == 'wyslij' else '#9e9e9e' }}"
+              push:
+                interruption-level: passive
+                sound: none
+  - condition: template
+    value_template: "{{ decyzja == 'wyslij' and not alert.test }}"
+  # Jedna gałąź nadaje, druga słucha, co z tego wyszło, i dopiero wtedy mówi „wysłano”
+  - parallel:
+      - sequence:
+          - delay:
+              seconds: 1
+          - repeat:
+              for_each: "{{ numery }}"
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: "{{ not repeat.first }}"
+                  then:
+                    - delay:
+                        seconds: 8
+                - action: meshcore.send_channel_message
+                  continue_on_error: true
+                  data:
+                    channel_idx: "{{ repeat.item }}"
+                    message: "{{ tekst }}"
+      - sequence:
+          - variables:
+              # numer kanału: [id wysyłki, ile powtórzeń, czy koniec liczenia, powód błędu]
+              wyniki: "{{ {} }}"
+              sluchaj_do: "{{ now().timestamp() + 8 * numery | count + 40 }}"
+          - repeat:
+              while:
+                - condition: template
+                  value_template: "{{ now().timestamp() < sluchaj_do and wyniki.values() | selectattr(2) | list | count < numery | count }}"
+              sequence:
+                - wait_for_trigger:
+                    - trigger: event
+                      event_type: meshcore_message_sent
+                      id: poszlo
+                    - trigger: event
+                      event_type: meshcore_message_send_failed
+                      id: blad
+                    - trigger: event
+                      event_type: meshcore_delivery_update
+                      id: powtorzenie
+                  timeout:
+                    seconds: "{{ [sluchaj_do - now().timestamp(), 0] | max }}"
+                  continue_on_timeout: true
+                - variables:
+                    wyniki: >-
+                      {% set w = wait.trigger %}{% if w is none %}{{ wyniki }}{% else %}{% set d = w.event.data %}
+                      {% set k = 'k' ~ d.get('channel_idx') %}
+                      {% if w.id == 'poszlo' and d.get('channel_idx') in numery and d.get('message') == tekst %}{{ dict(wyniki, **{k: [d.get('send_id'), 0, false, '']}) }}
+                      {% elif w.id == 'blad' and d.get('message_type') == 'channel' and d.get('channel_idx') in numery and k not in wyniki %}{{ dict(wyniki, **{k: ['', 0, true, d.get('reason') or 'send_failed']}) }}
+                      {% elif w.id == 'powtorzenie' and d.get('send_id') %}{% set ns = namespace(w=wyniki) %}{% for a, x in wyniki.items() if x[0] == d.get('send_id') %}{% set ns.w = dict(ns.w, **{a: [x[0], [x[1], d.get('repeater_count') or 0] | max, not d.get('progressive', false), '']}) %}{% endfor %}{{ ns.w }}
+                      {% else %}{{ wyniki }}{% endif %}{% endif %}
+          - variables:
+              bledne: >-
+                {% set ns = namespace(n=[]) %}{% for i in numery if wyniki.get('k' ~ i, ['', 0, false, ''])[3] %}{% set ns.n = ns.n + [i] %}{% endfor %}{{ ns.n }}
+              opis_wyniku: >-
+                {% set powody = {'not_connected': 'brak połączenia z węzłem', 'too_long': 'wiadomość za długa', 'traffic_policy': 'limit ruchu w integracji', 'rejected': 'węzeł odrzucił', 'send_failed': 'błąd wysyłania'} %}
+                {% set ns = namespace(l=[]) %}{% for i in numery %}{% set x = wyniki.get('k' ~ i) %}{% set n = x[1] if x else 0 %}
+                {% set ns.l = ns.l + [kanaly[loop.index0] ~ ': ' ~ ('brak potwierdzenia z węzła' if not x else 'nie wysłano, ' ~ powody.get(x[3], x[3]) if x[3] else 'wysłano, ale nie słychać powtórzeń' if n == 0 else 'usłyszał 1 przekaźnik' if n == 1 else 'usłyszały ' ~ n ~ ' przekaźniki' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else 'usłyszało ' ~ n ~ ' przekaźników')] %}{% endfor %}{{ ns.l | join('\n') }}
+          # Tam, gdzie nic nie poszło, nie wysyłamy potem odwołania
+          - if:
+              - condition: template
+                value_template: "{{ bledne | count > 0 and not odwolanie }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: "{{ pamiec }}"
+                data:
+                  value: >-
+                    {% set ns = namespace(l=[]) %}{% for w in states(pamiec).split(';') if w | trim %}{% set c = w.split(':') %}{% if c[0] != klucz %}{% set ns.l = ns.l + [w] %}{% elif bledne | count < numery | count %}{% set ns.l = ns.l + [klucz ~ ':' ~ numery | reject('in', bledne) | join(',') ~ ':' ~ c[2]] %}{% endif %}{% endfor %}{{ ns.l | join(';') }}
+          - repeat:
+              for_each: "{{ uslugi }}"
+              sequence:
+                - action: "{{ repeat.item }}"
+                  continue_on_error: true
+                  data:
+                    title: >-
+                      {{ '📡 ' ~ ('Odwołanie wysłane' if odwolanie else 'Wysłano') ~ ' na ' ~ kanaly | join(' i ') if bledne | count == 0 and wyniki | count == numery | count
+                        else '⚠️ ' ~ ('Odwołanie' if odwolanie else 'Ostrzeżenie') ~ (' nie wyszło' if bledne | count == numery | count else ' nie wszędzie wyszło' if bledne else ': brak potwierdzenia') }}
+                    message: "{{ opis_wyniku }}\n\n{{ tekst }}"
+                    data:
+                      tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
+                      channel: "{{ 'Alerty MeshCore' if bledne or wyniki | count < numery | count else 'Alerty MeshCore wynik' }}"
+                      importance: "{{ 'high' if bledne or wyniki | count < numery | count else 'low' }}"
+                      notification_icon: mdi:radio-tower
+                      color: "{{ '#fb8c00' if bledne or wyniki | count < numery | count else '#43a047' }}"
+
+mode: parallel
+max: 10

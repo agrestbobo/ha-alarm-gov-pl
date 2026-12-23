@@ -171,7 +171,9 @@ class LogicTest(unittest.TestCase):
     def test_colors(self):
         default = logic.clean_colors(None)
         self.assertEqual(default, logic.DEFAULT_COLORS)
-        self.assertEqual(logic.event_colors("P1", default)["light_color"], [255, 16, 16])
+        self.assertEqual(
+            logic.event_colors("P1", default)["light_color"], [255, 16, 16]
+        )
         own = logic.clean_colors({"P2": "#00FF10", "P3": "zielony", "X": "#000000"})
         self.assertEqual(own, {**default, "P2": "#00ff10"})
         self.assertEqual(logic.event_colors("P2", own)["light_color"], [16, 255, 16])
@@ -192,6 +194,33 @@ class LogicTest(unittest.TestCase):
             self.assertEqual(logic.covers(codes("14", code), "3064"), expected)
         self.assertTrue(logic.covers({}, "3064"))
         self.assertTrue(logic.covers(codes("14"), "PL"))
+
+    def test_area_options(self):
+        options = logic.area_options(
+            {
+                "2003": "powiat bielski",
+                "2402": "powiat bielski",
+                "1206": "powiat krakowski",
+            }
+        )
+        self.assertEqual(options[0], "cała Polska (PL)")
+        self.assertIn("województwo małopolskie (12)", options)
+        self.assertIn("Kraków (1261)", options)
+        self.assertIn("powiat krakowski (1206)", options)
+        self.assertIn("powiat bielski, podlaskie (2003)", options)
+        self.assertEqual(len(options), len(set(options)))
+
+    def test_same_warning_on_radio(self):
+        headline = "Zagrożenie atakiem z powietrza"
+        for message, expected in (
+            ("🔴P1 ALARM: Zagrozenie atakiem z powietrza. woj. lubelskie", True),
+            ("UWAGA zagrożenie  atakiem z powietrza!", True),
+            ("✅ODWOLANO P1: Zagrozenie atakiem z powietrza", False),
+            ("Cześć, jak zasięg?", False),
+        ):
+            self.assertEqual(logic.same_warning(message, headline), expected)
+        self.assertTrue(logic.same_warning("silny wiatr dzis", "TEST: Silny wiatr"))
+        self.assertFalse(logic.same_warning("burza", "Burza"))
 
     def test_old_entries_are_forgotten(self):
         _, _, seen = run([ALARM])

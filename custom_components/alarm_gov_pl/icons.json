@@ -29,6 +29,9 @@
     },
     "potwierdz": {
       "service": "mdi:check"
+    },
+    "sprawdz_meshcore": {
+      "service": "mdi:radio-handheld"
     }
   }
 }

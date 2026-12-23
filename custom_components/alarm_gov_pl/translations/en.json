@@ -162,6 +162,20 @@
           "description": "The board disappears earlier when acknowledged or cancelled."
         }
       }
+    },
+    "sprawdz_meshcore": {
+      "name": "Check MeshCore channels",
+      "description": "Says whether someone else has already sent the same warning on a MeshCore channel in the last 30 minutes.",
+      "fields": {
+        "naglowek": {
+          "name": "Headline",
+          "description": "The headline field from the event."
+        },
+        "kanaly": {
+          "name": "Channels",
+          "description": "Channel names as in the node, for example #polska."
+        }
+      }
     }
   },
   "selector": {

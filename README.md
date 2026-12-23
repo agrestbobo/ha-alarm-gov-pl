@@ -182,6 +182,33 @@ Zasłania cały ekran treścią ostrzeżenia, z przyciskami „Potwierdzam” i 
 
 „Pokaż próbną planszę” sprawdza ją bez syreny. Po instalacji i aktualizacji odśwież stronę na tablecie.
 
+## Kanały MeshCore
+
+[![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Fmeshcore.yaml)
+
+> **Na jednym kanale powinna nadawać jedna osoba.** Najpierw zapytaj na kanale albo poobserwuj go przez jakiś czas, czy ktoś już to robi. Jeśli tak, nie uruchamiaj tego schematu.
+
+Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajesz na telefon pytanie z gotową, krótką treścią i dopiero przycisk „Wyślij” nadaje ją w eter. Bez kliknięcia nic nie idzie.
+
+1. Dodaj w integracji obszar **cała Polska**, wtedy zadziała każda reguła.
+2. Utwórz pomocnik **Tekst** z limitem 255 znaków. Schemat zapisuje w nim, co i gdzie wysłano.
+3. W widoku Alerty, w części **MeshCore**, kliknij **+ Dodaj kanały**.
+4. Dodaj wiersze: obszar, kanał, poziomy, na przykład:
+
+| Obszar | Kanał | Poziomy |
+| --- | --- | --- |
+| województwo małopolskie | #malopolska | P1, P2 |
+| Kraków | #krakow | P1 |
+| cała Polska | #polska | P1 |
+
+Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pochodzi z Twojego węzła, a obszarów ze słownika alarm.gov.pl. Obie odświeżają się po otwarciu widoku Alerty.
+
+- Ostrzeżenie dla całego kraju idzie tylko na kanał z wiersza „cała Polska”.
+- Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane.
+- Gdy ktoś inny nadał to samo w ostatnich 30 minutach, pytanie o tym powie.
+- Po wysłaniu widzisz wynik: ile przekaźników powtórzyło wiadomość albo dlaczego nie wyszła.
+- Prób i ćwiczeń schemat nigdy nie nadaje. Domyślny limit to 3 ostrzeżenia na godzinę.
+
 ## Co jeszcze można zrobić
 
 Pola „Dodatkowe akcje” w schematach przyjmują dowolne akcje Home Assistanta. Przykłady:
@@ -239,6 +266,7 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 
 ## Czego jeszcze nie sprawdzono
 
+- nadania prawdziwego ostrzeżenia na MeshCore (sprawdzone na udawanych),
 - odwołania prawdziwego alarmu (testowane na zapisanych komunikatach),
 - iPhone’a,
 - planszy na różnych modelach ekranów Google Cast.

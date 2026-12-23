@@ -162,6 +162,20 @@
           "description": "Plansza znika wcześniej po potwierdzeniu lub odwołaniu."
         }
       }
+    },
+    "sprawdz_meshcore": {
+      "name": "Sprawdź kanały MeshCore",
+      "description": "Mówi, czy ktoś inny nadał już to samo ostrzeżenie na kanale MeshCore w ostatnich 30 minutach.",
+      "fields": {
+        "naglowek": {
+          "name": "Nagłówek",
+          "description": "Pole headline ze zdarzenia."
+        },
+        "kanaly": {
+          "name": "Kanały",
+          "description": "Nazwy kanałów takie jak w węźle, np. #polska."
+        }
+      }
     }
   },
   "selector": {

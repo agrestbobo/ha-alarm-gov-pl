@@ -16,6 +16,7 @@ from .api import AlarmGovPlError
 from .colors import async_get_colors
 from .const import CONF_PANEL, DOMAIN, PANEL_URL, VERSION
 from .logic import LEVELS
+from .obszary import async_get_areas
 from .source import async_get_source
 
 _REGISTERED = f"{DOMAIN}_panel"
@@ -32,6 +33,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, _ws_details)
     websocket_api.async_register_command(hass, _ws_colors)
     websocket_api.async_register_command(hass, _ws_set_colors)
+    websocket_api.async_register_command(hass, _ws_areas)
 
 
 def panel_wanted(hass: HomeAssistant, removed: str | None = None) -> bool:
@@ -109,6 +111,17 @@ async def _ws_details(
             )
         },
     )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/areas"})
+@websocket_api.async_response
+async def _ws_areas(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Obszary do wyboru w schemacie MeshCore."""
+    connection.send_result(msg["id"], (await async_get_areas(hass)).async_options())
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/colors"})

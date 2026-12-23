@@ -50,3 +50,14 @@ pokaz_plansze:
           min: 1
           max: 120
           unit_of_measurement: min
+sprawdz_meshcore:
+  fields:
+    naglowek:
+      required: true
+      selector:
+        text:
+    kanaly:
+      required: true
+      selector:
+        text:
+          multiple: true

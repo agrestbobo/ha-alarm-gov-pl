@@ -6,7 +6,12 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.start import async_at_started
@@ -22,11 +27,13 @@ from .const import (
     DOMAIN,
     SERVICE_ACK,
     SERVICE_BOARD,
+    SERVICE_RADIO,
     SERVICE_TEST,
 )
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
 from .panel import async_setup_panel, async_update_panel
+from .radio import async_get_radio
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
@@ -57,6 +64,13 @@ BOARD_SCHEMA = vol.Schema(
         vol.Optional("minuty", default=30): vol.All(
             vol.Coerce(int), vol.Range(min=1, max=120)
         ),
+    }
+)
+
+RADIO_SCHEMA = vol.Schema(
+    {
+        vol.Required("naglowek"): cv.string,
+        vol.Required("kanaly"): vol.All(cv.ensure_list, [cv.string]),
     }
 )
 
@@ -110,6 +124,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         boards.async_show(identifier, call.data["minuty"] * 60)
 
     hass.services.async_register(DOMAIN, SERVICE_BOARD, show_board, schema=BOARD_SCHEMA)
+
+    radio = async_get_radio(hass)
+
+    async def check_radio(call: ServiceCall) -> ServiceResponse:
+        return radio.async_find(call.data["naglowek"], call.data["kanaly"])
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RADIO,
+        check_radio,
+        schema=RADIO_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
     await async_get_acks(hass)
     await async_setup_boards(hass)
     await async_setup_panel(hass)
