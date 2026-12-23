@@ -27,6 +27,7 @@ from .const import (
     CONF_MAX_AGE,
     CONF_MIN_LEVEL,
     CONF_TERYT,
+    DATA_LAST,
     DEFAULT_EXERCISES,
     DEFAULT_HISTORY_DAYS,
     DEFAULT_HISTORY_MAX,
@@ -41,6 +42,8 @@ from .const import (
 )
 from .logic import (
     TYPE_CANCELLED,
+    TYPE_NEW,
+    TYPE_UPDATED,
     AlertEvent,
     active_alerts,
     area_codes,
@@ -275,6 +278,8 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "test": test,
         }
         self.latest = data
+        if event.type in (TYPE_NEW, TYPE_UPDATED):
+            self.hass.data[DATA_LAST] = full["identifier"]
         self.new_events.append(data)
         self.hass.bus.async_fire(
             EVENT_ALERT,

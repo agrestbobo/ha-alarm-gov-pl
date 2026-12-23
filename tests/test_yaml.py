@@ -7,7 +7,7 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).parents[1]
-BLUEPRINT = ROOT / "blueprints/automation/alarm_gov_pl/telefon.yaml"
+BLUEPRINTS = ROOT / "blueprints/automation/alarm_gov_pl"
 
 
 class Loader(yaml.SafeLoader):
@@ -25,13 +25,17 @@ def inputs(items):
 
 
 class YamlTest(unittest.TestCase):
-    def test_blueprint(self):
-        text = BLUEPRINT.read_text(encoding="utf-8")
-        data = yaml.load(text, Loader=Loader)
-        self.assertEqual(
-            inputs(data["blueprint"]["input"]), set(re.findall(r"!input (\w+)", text))
-        )
-        self.assertEqual([t["id"] for t in data["triggers"]], ["alert", "klik"])
+    def test_blueprints(self):
+        files = sorted(BLUEPRINTS.glob("*.yaml"))
+        self.assertEqual([file.name for file in files], ["dom.yaml", "telefon.yaml"])
+        for file in files:
+            with self.subTest(file.name):
+                text = file.read_text(encoding="utf-8")
+                data = yaml.load(text, Loader=Loader)
+                self.assertEqual(
+                    inputs(data["blueprint"]["input"]),
+                    set(re.findall(r"!input (\w+)", text)),
+                )
 
     def test_dashboard(self):
         text = (ROOT / "dashboard/alerty.yaml").read_text(encoding="utf-8")

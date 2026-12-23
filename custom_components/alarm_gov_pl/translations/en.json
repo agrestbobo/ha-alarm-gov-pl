@@ -137,7 +137,7 @@
       "fields": {
         "identyfikator": {
           "name": "Identifier",
-          "description": "The identifier field from the event."
+          "description": "The identifier field from the event. Empty = the last reported warning."
         },
         "kto": {
           "name": "Who",

@@ -137,7 +137,7 @@
       "fields": {
         "identyfikator": {
           "name": "Identyfikator",
-          "description": "Pole identifier ze zdarzenia."
+          "description": "Pole identifier ze zdarzenia. Puste = ostatnio zgłoszone ostrzeżenie."
         },
         "kto": {
           "name": "Kto",

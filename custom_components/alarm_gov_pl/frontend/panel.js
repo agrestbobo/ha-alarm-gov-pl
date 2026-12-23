@@ -1,7 +1,9 @@
 // Widok „Alerty” nieoficjalnej integracji alarm.gov.pl. Bez zewnętrznych bibliotek.
-const BLUEPRINT = "agrestbobo/telefon.yaml";
-const BLUEPRINT_URL =
-  "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml";
+const BLUEPRINTS = {
+  telefon: "agrestbobo/telefon.yaml",
+  dom: "agrestbobo/dom.yaml",
+};
+const BLUEPRINT_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/";
 const HELP_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl#syrena-przy-p1";
 const LEVELS = {
   P1: ["alarm", "#e53935"],
@@ -145,6 +147,10 @@ class AlarmGovPlPanel extends HTMLElement {
     const admin = this._hass.user?.is_admin;
     const test = (level) =>
       el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
+    const list = (kind, name) => [
+      el("button", { className: "b", onclick: () => this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS[kind])}`) }, name),
+      el("button", { className: "b", "aria-label": `Dodaj: ${name}`, onclick: () => this._add(kind) }, "+ Dodaj"),
+    ];
     this._root = el("div", { className: this._narrow ? "narrow" : "" },
       el("header", {},
         el("button", { className: "menu", title: "Menu", "aria-label": "Menu", onclick: () =>
@@ -155,10 +161,11 @@ class AlarmGovPlPanel extends HTMLElement {
           el("section", { className: "card" }, el("h2", {}, "Teraz"), this._now),
           admin ? el("section", { className: "card" }, el("h2", {}, "Powiadomienia"),
             el("div", { className: "btns" },
-              el("button", { className: "b", onclick: () => this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINT)}`) }, "Moje powiadomienia"),
-              el("button", { className: "b", onclick: () => this._newNotification() }, "Dodaj powiadomienie"),
+              ...list("telefon", "Na telefon"), ...list("dom", "Alarm w domu"),
+              el("button", { className: "b wide", onclick: () => this._silence() }, "Wycisz alarm"),
               test("P1"), test("P2"),
-              el("a", { className: "b wide", href: HELP_URL, target: "_blank", rel: "noopener" }, "Jak ustawić syrenę przy P1")),
+              el("a", { className: "b wide", href: HELP_URL, target: "_blank", rel: "noopener" }, "Jak ustawić syrenę w telefonie"),
+              el("a", { className: "b wide", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk syreny")),
             this._acks) : null,
           admin ? el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
@@ -321,13 +328,24 @@ class AlarmGovPlPanel extends HTMLElement {
   }
 
   // Schemat trzeba raz zapisać w Home Assistancie, potem otwiera się lista schematów
-  async _newNotification() {
+  async _silence() {
+    try {
+      await this._hass.callService("alarm_gov_pl", "potwierdz", { kto: this._hass.user?.name || "ktoś" });
+      this._toast("Alarm wyciszony i potwierdzony");
+    } catch (err) {
+      this._toast(err.message);
+    }
+  }
+
+  async _add(kind) {
+    const path = BLUEPRINTS[kind];
+    const url = `${BLUEPRINT_URL}${kind}.yaml`;
     try {
       const saved = await this._hass.callWS({ type: "blueprint/list", domain: "automation" });
-      if (!saved[BLUEPRINT]) {
-        const data = await this._hass.callWS({ type: "blueprint/import", url: BLUEPRINT_URL });
-        await this._hass.callWS({ type: "blueprint/save", domain: "automation", path: BLUEPRINT, yaml: data.raw_data, source_url: BLUEPRINT_URL });
-        this._toast("Dodano schemat powiadomień");
+      if (!saved[path]) {
+        const data = await this._hass.callWS({ type: "blueprint/import", url });
+        await this._hass.callWS({ type: "blueprint/save", domain: "automation", path, yaml: data.raw_data, source_url: url });
+        this._toast("Dodano schemat. Wybierz go z listy, żeby utworzyć automatyzację.");
       }
       this._go("/config/blueprint/dashboard");
     } catch (err) {

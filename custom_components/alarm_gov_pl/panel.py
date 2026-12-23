@@ -20,10 +20,10 @@ _REGISTERED = f"{DOMAIN}_panel"
 
 
 async def async_setup_panel(hass: HomeAssistant) -> None:
-    """Udostępnij plik widoku i polecenie pobierające pełną treść."""
-    path = Path(__file__).parent / "frontend" / "panel.js"
+    """Udostępnij widok, dźwięki i polecenie pobierające pełną treść."""
+    path = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(f"/{DOMAIN}/panel.js", str(path), False)]
+        [StaticPathConfig(f"/{DOMAIN}", str(path), False)]
     )
     websocket_api.async_register_command(hass, _ws_details)
 

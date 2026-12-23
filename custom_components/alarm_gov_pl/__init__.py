@@ -14,7 +14,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .ack import async_get_acks
-from .const import DOMAIN, SERVICE_ACK, SERVICE_TEST
+from .const import DATA_LAST, DOMAIN, SERVICE_ACK, SERVICE_TEST
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
 from .panel import async_setup_panel, async_update_panel
@@ -36,7 +36,7 @@ TEST_SCHEMA = vol.Schema(
 
 ACK_SCHEMA = vol.Schema(
     {
-        vol.Required("identyfikator"): vol.All(cv.string, vol.Length(min=1, max=120)),
+        vol.Optional("identyfikator"): vol.All(cv.string, vol.Length(min=1, max=120)),
         vol.Optional("kto", default="ktoś"): vol.All(cv.string, vol.Length(max=60)),
     }
 )
@@ -65,8 +65,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(DOMAIN, SERVICE_TEST, send_test, schema=TEST_SCHEMA)
 
     async def acknowledge(call: ServiceCall) -> None:
+        identifier = call.data.get("identyfikator") or hass.data.get(DATA_LAST)
+        if not identifier:
+            raise ServiceValidationError("Nie ma ostrzeżenia do potwierdzenia")
         acks = await async_get_acks(hass)
-        await acks.async_add(call.data["identyfikator"], call.data["kto"])
+        await acks.async_add(identifier, call.data["kto"])
         for entry in hass.config_entries.async_entries(DOMAIN):
             if entry.state is ConfigEntryState.LOADED:
                 entry.runtime_data.async_update_listeners()

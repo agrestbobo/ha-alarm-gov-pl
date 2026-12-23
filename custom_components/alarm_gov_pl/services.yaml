@@ -29,7 +29,6 @@ wyslij_probne:
 potwierdz:
   fields:
     identyfikator:
-      required: true
       selector:
         text:
     kto:

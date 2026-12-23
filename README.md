@@ -5,7 +5,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 > **To projekt prywatny, niezwiązany z MSWiA, RCB ani PSP.**
 > Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Działa tylko, gdy działa internet, prąd, Home Assistant i serwer alarm.gov.pl. Nie opieraj na niej bezpieczeństwa swojego ani innych.
 
-**Wersja testowa (0.3).** Portal alarm.gov.pl działa od grudnia 2026 i jego API może się zmieniać.
+**Wersja testowa (0.4).** Portal alarm.gov.pl działa od grudnia 2026 i jego API może się zmieniać.
 
 ## Instalacja
 
@@ -54,7 +54,7 @@ Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, p
 
 - **Teraz:** stan każdego obszaru i treść obowiązujących ostrzeżeń.
 - **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
-- **Powiadomienia:** Twoje automatyzacje z gotowego schematu, dodanie nowej, próby i ostatnie potwierdzenia.
+- **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon i dom), dodawanie nowych, wyciszenie alarmu, próby i ostatnie potwierdzenia.
 
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 
@@ -74,7 +74,7 @@ W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0�
 
 **Android.** Home Assistant nie może wskazać dźwięku, wybiera się go raz w telefonie:
 
-1. Wgraj plik z syreną (MP3 lub OGG) do folderu `Notifications` w pamięci telefonu.
+1. Pobierz na telefon dźwięk z widoku Alerty („Pobierz dźwięk syreny”) albo użyj własnego pliku MP3 lub OGG. Przenieś go do folderu `Notifications`.
 2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
 3. Aplikacja Home Assistant → **Ustawienia** → **Aplikacja towarzysząca** → **Kanały powiadomień** → `alarm_stream`.
 4. Dotknij **Dźwięk** i wybierz syrenę.
@@ -83,6 +83,21 @@ W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0�
 Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, one również dostaną ten dźwięk. Nazwy w menu mogą się trochę różnić między wersjami.
 
 **iPhone.** P1 przychodzi jako powiadomienie krytyczne, z domyślnym dźwiękiem. Przy pierwszym telefon zapyta o zgodę.
+
+## Alarm w domu
+
+[![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Fdom.yaml)
+
+Syrena na głośnikach i mrugające światła. Wystarczy jedna automatyzacja na dom. Wybierasz:
+
+- obszary, poziomy (domyślnie tylko P1) i najdłuższy czas (10–600 s),
+- głośniki, głośność, dźwięk (syrena, gong, własny plik) i czytanie treści głosem,
+- światła, kolor, jasność, tempo mrugania i co ma się stać po alarmie,
+- warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
+
+Alarm milknie po „Potwierdzam” w telefonie, po „Wycisz alarm” w widoku Alerty, po odwołaniu ostrzeżenia albo po ustawionym czasie. Głośność i światła wracają do poprzedniego stanu.
+
+Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_gov_pl.potwierdz` bez podawania identyfikatora.
 
 ## Próba
 
