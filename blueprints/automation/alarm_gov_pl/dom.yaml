@@ -113,12 +113,17 @@ blueprint:
                 - domain: light
         efekt:
           name: Efekt
+          description: >-
+            Płynne pulsowanie wybieraj tylko po próbie. Część żarówek Zigbee gaśnie
+            przy nim albo świeci stale.
           default: pulsuje
           selector:
             select:
               options:
-                - label: Pulsowanie (płynnie jaśniej i ciemniej)
+                - label: Pulsowanie (jaśniej i ciemniej)
                   value: pulsuje
+                - label: Płynne pulsowanie (nie na każdych żarówkach)
+                  value: plynnie
                 - label: Mruganie (włącz i wyłącz)
                   value: mruga
                 - label: Świeci ciągle
@@ -428,13 +433,13 @@ actions:
           then:
             - if:
                 - condition: template
-                  value_template: "{{ swieci or efekt == 'pulsuje' }}"
+                  value_template: "{{ swieci or efekt in ['pulsuje', 'plynnie'] }}"
               then:
-                # Kolor razem z płynnym przejściem gubi część żarówek Zigbee, dlatego przy
-                # pulsowaniu kolor wysyłamy raz, a potem zmieniamy samą jasność
+                # Kolor wysyłamy raz, potem zmieniamy samą jasność. Bez jawnego zera
+                # żarówka użyłaby własnego, powolnego przejścia i nie nadążała.
                 - if:
                     - condition: template
-                      value_template: "{{ repeat.first or efekt != 'pulsuje' }}"
+                      value_template: "{{ repeat.first or efekt not in ['pulsuje', 'plynnie'] }}"
                   then:
                     - action: light.turn_on
                       continue_on_error: true
@@ -450,7 +455,7 @@ actions:
                         entity_id: "{{ swiatla }}"
                       data:
                         brightness_pct: "{{ jasnosc if swieci else [jasnosc * 0.15, 5] | max | int }}"
-                        transition: "{{ tempo * 0.8 }}"
+                        transition: "{{ tempo * 0.8 if efekt == 'plynnie' else 0 }}"
               else:
                 - action: light.turn_off
                   continue_on_error: true
