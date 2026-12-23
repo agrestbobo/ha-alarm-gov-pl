@@ -181,14 +181,14 @@ actions:
       entity_id: switch.rekuperacja
 ```
 
-`monitored_teryt` to kod Twojego obszaru. Zobaczysz go w atrybutach encji „Ostatni komunikat” po wysłaniu próby.
+`monitored_teryt` to kod Twojego obszaru. Zobaczysz go w atrybutach encji „Zmiana ostrzeżenia”, gdy w **Narzędziach deweloperskich → Akcje** wyślesz „Wyślij próbne ostrzeżenie” z wybranym obszarem.
 
 Inne kody: `MET-BURZA`, `MET-WIATR`, `MET-UPAL`, `HYD-POWODZ`, `FIRE-LAS`, `FIRE-BUDYNEK`, `HEALTH-EPID`, `INFRA-ENERGIA` (prąd), `INFRA-WODA` (wodociągi), `TRANSPORT-DROGA`, `SECURITY-TERROR`, `SECURITY-MIL`, `SECURITY-AIR`, `RESCUE-EWAK`, `OTHER-ALARM`.
 
 ## Na co uważać
 
 - **„Niedostępny” to nie „bezpiecznie”.** Czujnik jest niedostępny, gdy nie ma danych. Nie rób z tego sygnału do odwołania alarmu.
-- **Próby.** Czujniki i lista ostrzeżeń na próby nie reagują, zdarzenie tak. Dlatego przykład 8 pomija `test` i `exercise`.
+- **Próby.** Czujniki i lista ostrzeżeń na próby nie reagują. Reaguje zdarzenie i encja „Zmiana ostrzeżenia”. Dlatego przykład 8 pomija `test` i `exercise`.
 - **Kilka obszarów.** To samo ostrzeżenie przyjdzie jako osobne zdarzenie dla każdego z nich, dlatego przykład 8 podaje kod obszaru.
 - **Zamki i bramy.** Automatyczne otwieranie jest ryzykowne, lepiej wysłać powiadomienie z pytaniem.
 
