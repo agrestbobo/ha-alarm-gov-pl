@@ -8,6 +8,7 @@ const BLUEPRINT_NAMES = {
   dom: "Ostrzeżenia dla Polski – alarm w domu",
 };
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
+const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const schemaVersion = (text) => Number(/Wersja schematu: (\d+)/.exec(text || "")?.[1] || 0);
 const BLUEPRINT_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/";
 const HELP_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl#syrena-przy-p1";
@@ -50,7 +51,7 @@ h2{font-size:16px;font-weight:500;margin:0 0 12px}
 button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 button.b:hover,a.b:hover{border-color:var(--primary-color)}
 .wide{grid-column:1/-1}
-.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}.card>.btns+.group{border-top:0}.setup:not([hidden]){display:grid;gap:16px}.notice{border:2px solid var(--warning-color,#ffa600)}.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.colors label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.colors input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--primary-color)}.colors input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--divider-color);border-radius:8px;background:none;cursor:pointer;flex:none}
+.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}.card>.btns+.group{border-top:0}.status{display:flex;align-items:flex-start;gap:8px;width:100%;padding:6px 0;font:inherit;font-size:14px;text-align:left;color:var(--primary-text-color);background:none;border:0;cursor:pointer}.status b{font-weight:600}.status .dot{margin-top:4px;flex:none}.setup:not([hidden]){display:grid;gap:16px}.notice{border:2px solid var(--warning-color,#ffa600)}.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.colors label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.colors input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--primary-color)}.colors input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--divider-color);border-radius:8px;background:none;cursor:pointer;flex:none}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
 .filters label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color);min-width:0}
 select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
@@ -110,6 +111,7 @@ class AlarmGovPlPanel extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    if (this._used && this._setupState() !== this._shownState) this._renderSetup();
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
@@ -147,6 +149,7 @@ class AlarmGovPlPanel extends HTMLElement {
   _build() {
     this._now = el("div");
     this._setup = el("div", { className: "setup", hidden: true });
+    this._status = { telefon: el("div"), dom: el("div") };
     this._acks = el("div");
     this._list = el("div");
     this._count = el("span", { className: "muted" });
@@ -161,8 +164,8 @@ class AlarmGovPlPanel extends HTMLElement {
       el("button", { className: "b", onclick: () => this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS[kind])}`) }, "Zmień ustawienia"),
       el("button", { className: "b", onclick: () => this._add(kind) }, add),
     ];
-    const group = (title, text, ...buttons) =>
-      el("div", { className: "group" }, el("b", {}, title), el("div", { className: "muted" }, text),
+    const group = (title, text, status, ...buttons) =>
+      el("div", { className: "group" }, el("b", {}, title), el("div", { className: "muted" }, text), status,
         el("div", { className: "btns" }, ...buttons));
     this._root = el("div", { className: this._narrow ? "narrow" : "" },
       el("header", {},
@@ -174,15 +177,15 @@ class AlarmGovPlPanel extends HTMLElement {
           this._setup,
           el("section", { className: "card" }, el("h2", {}, "Teraz"), this._now),
           admin ? el("section", { className: "card" }, el("h2", {}, "Powiadomienia"),
-            group("W trakcie alarmu", "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.",
+            group("W trakcie alarmu", "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.", null,
               el("button", { className: "b wide", onclick: () => this._silence() }, "Wycisz alarm")),
-            group("Telefony", "Kto dostaje ostrzeżenia, o jakich poziomach i jak głośno. Jedna automatyzacja na osobę.",
+            group("Telefony", "Kto dostaje ostrzeżenia, o jakich poziomach i jak głośno. Jedna automatyzacja na osobę.", this._status.telefon,
               ...list("telefon", "+ Dodaj osobę")),
-            group("Dom", "Syrena na głośnikach i kolorowe światła. Jedna automatyzacja na dom.",
+            group("Dom", "Syrena na głośnikach i kolorowe światła. Jedna automatyzacja na dom.", this._status.dom,
               ...list("dom", "+ Dodaj alarm")),
-            group("Sprawdź działanie", "Wysyła wiadomość z dopiskiem TEST. Kto ją dostaje, ustawiasz wyżej: Zmień ustawienia → próby.",
+            group("Sprawdź działanie", "Wysyła wiadomość z dopiskiem TEST. Kto ją dostaje, ustawiasz wyżej: Zmień ustawienia → próby.", null,
               test("P1"), test("P2")),
-            group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.",
+            group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
               el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
               el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
             this._acks) : null,
@@ -444,59 +447,104 @@ class AlarmGovPlPanel extends HTMLElement {
     }
   }
 
-  // Podpowiedzi na górze: nikt nie dostaje powiadomień albo schematy są stare
+  // Które automatyzacje korzystają ze schematów i czy schematy są aktualne
   async _checkSetup() {
     if (!this._hass.user?.is_admin) return;
     try {
       const saved = await this._hass.callWS({ type: "blueprint/list", domain: "automation" });
       const old = [];
-      let phones = [];
+      const used = {};
       for (const kind of Object.keys(BLUEPRINTS)) {
+        used[kind] = [];
         if (!saved[BLUEPRINTS[kind]]) continue;
         const yaml = await this._bundled(kind);
         if (schemaVersion(saved[BLUEPRINTS[kind]].metadata?.description) < schemaVersion(yaml)) old.push([kind, yaml]);
-        if (kind === "telefon") {
-          const used = await this._hass.callWS({ type: "search/related", item_type: "automation_blueprint", item_id: BLUEPRINTS[kind] });
-          phones = used.automation || [];
-        }
+        const found = await this._hass.callWS({ type: "search/related", item_type: "automation_blueprint", item_id: BLUEPRINTS[kind] });
+        used[kind] = found.automation || [];
       }
-      let own = false;
-      try { own = localStorage.getItem(OWN_STORE) === "1"; } catch (err) { /* tryb prywatny */ }
-      const cards = [];
-      if (!own && !phones.some((id) => this._hass.states[id]?.state === "on")) {
-        cards.push(el("section", { className: "card notice" }, el("h2", {}, "Nikt nie dostaje jeszcze powiadomień"),
-          el("div", { className: "muted" }, phones.length
-            ? "Automatyzacje dla telefonów są wyłączone. Ostrzeżenia widać tylko tutaj."
-            : `Ostrzeżenia widać na razie tylko tutaj. Kliknij „Dodaj telefon”, wybierz z listy „${BLUEPRINT_NAMES.telefon}”, wskaż telefon i obszar, potem zapisz.`),
-          el("div", { className: "btns", style: "margin-top:12px" },
-            phones.length
-              ? el("button", { className: "b", onclick: () => this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS.telefon)}`) }, "Pokaż automatyzacje")
-              : el("button", { className: "b", onclick: () => this._add("telefon") }, "Dodaj telefon"),
-            el("button", { className: "b", onclick: () => {
-              try { localStorage.setItem(OWN_STORE, "1"); } catch (err) { /* tryb prywatny */ }
-              this._checkSetup();
-            } }, "Mam własną automatyzację"))));
-      }
-      if (old.length) {
-        const button = el("button", { className: "b wide", onclick: async () => {
-          button.disabled = true;
-          try {
-            for (const [kind, yaml] of old) await this._saveBlueprint(kind, yaml);
-            this._toast("Schematy zaktualizowane, Twoje ustawienia zostały bez zmian");
-          } catch (err) {
-            this._toast(`Nie udało się zaktualizować schematów: ${err.message}`);
-          }
-          this._checkSetup();
-        } }, "Zaktualizuj schematy");
-        cards.push(el("section", { className: "card notice" }, el("h2", {}, "Jest nowsza wersja schematów"),
-          el("div", { className: "muted" }, `Dotyczy: ${old.map(([kind]) => BLUEPRINT_NAMES[kind]).join(", ")}. Wybrane przez Ciebie ustawienia zostaną.`),
-          el("div", { className: "btns", style: "margin-top:12px" }, button)));
-      }
-      this._setup.replaceChildren(...cards);
-      this._setup.hidden = !cards.length;
+      this._old = old;
+      this._used = used;
+      this._renderSetup();
     } catch (err) {
       this._setup.hidden = true; // same podpowiedzi, reszta widoku działa bez nich
     }
+  }
+
+  _setupState() {
+    return Object.values(this._used || {}).flat().map((id) => `${id}=${this._hass.states[id]?.state}`).join();
+  }
+
+  _remembered(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (err) { return null; }
+  }
+
+  _remember(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* tryb prywatny */ }
+    this._renderSetup();
+  }
+
+  // Podpowiedzi na górze i stan automatyzacji przy telefonach i domu
+  _renderSetup() {
+    this._shownState = this._setupState();
+    const name = (id) => this._hass.states[id]?.attributes.friendly_name || id;
+    const on = (id) => this._hass.states[id]?.state === "on";
+    for (const [kind, ids] of Object.entries(this._used)) {
+      this._status[kind].replaceChildren(...ids.map((id) => {
+        const state = this._hass.states[id];
+        const [tint, text] = on(id) ? ["#43a047", "włączone"]
+          : state?.state === "off" ? ["#fb8c00", "wyłączone"] : ["#e53935", "nie działa, sprawdź ustawienia"];
+        return el("button", { className: "status", title: "Otwórz ustawienia", onclick: () => this._go(`/config/automation/edit/${state?.attributes.id}`) },
+          el("span", { className: "dot", style: `background:${tint}` }), el("span", {}, `${name(id)}: `, el("b", {}, text)));
+      }));
+    }
+
+    const cards = [];
+    const notice = (title, text, ...buttons) => cards.push(el("section", { className: "card notice" },
+      el("h2", {}, title), el("div", { className: "muted" }, text),
+      el("div", { className: "btns", style: "margin-top:12px" }, ...buttons)));
+    const phones = this._used.telefon;
+    if (!phones.length && !this._remembered(OWN_STORE)) {
+      notice("Nikt nie dostaje jeszcze powiadomień",
+        `Ostrzeżenia widać na razie tylko tutaj. Kliknij „Dodaj telefon”, wybierz z listy „${BLUEPRINT_NAMES.telefon}”, wskaż telefon i obszar, potem zapisz.`,
+        el("button", { className: "b", onclick: () => this._add("telefon") }, "Dodaj telefon"),
+        el("button", { className: "b", onclick: () => this._remember(OWN_STORE, 1) }, "Mam własną automatyzację"));
+    }
+    // Celowo wyłączone nie przypominają się, dopóki ktoś ich nie włączy i znów nie wyłączy
+    const all = Object.values(this._used).flat();
+    const accepted = (this._remembered(OFF_STORE) || []).filter((id) => all.includes(id) && !on(id));
+    if (accepted.length !== (this._remembered(OFF_STORE) || []).length) {
+      try { localStorage.setItem(OFF_STORE, JSON.stringify(accepted)); } catch (err) { /* tryb prywatny */ }
+    }
+    const off = all.filter((id) => !on(id) && !accepted.includes(id));
+    if (off.length) {
+      notice(phones.length && !phones.some(on) ? "Żaden telefon nie dostaje powiadomień" : "Część powiadomień jest wyłączona",
+        `Nie zadziała: ${off.map(name).join(", ")}.`,
+        el("button", { className: "b", onclick: async () => {
+          try {
+            await this._hass.callService("automation", "turn_on", {}, { entity_id: off });
+            this._toast("Włączone");
+          } catch (err) {
+            this._toast(`Nie udało się włączyć: ${err.message}`);
+          }
+        } }, "Włącz"),
+        el("button", { className: "b", onclick: () => this._remember(OFF_STORE, [...accepted, ...off]) }, "To celowe"));
+    }
+    if (this._old.length) {
+      const button = el("button", { className: "b wide", onclick: async () => {
+        button.disabled = true;
+        try {
+          for (const [kind, yaml] of this._old) await this._saveBlueprint(kind, yaml);
+          this._toast("Schematy zaktualizowane, Twoje ustawienia zostały bez zmian");
+        } catch (err) {
+          this._toast(`Nie udało się zaktualizować schematów: ${err.message}`);
+        }
+        this._checkSetup();
+      } }, "Zaktualizuj schematy");
+      notice("Jest nowsza wersja schematów",
+        `Dotyczy: ${this._old.map(([kind]) => BLUEPRINT_NAMES[kind]).join(", ")}. Wybrane przez Ciebie ustawienia zostaną.`, button);
+    }
+    this._setup.replaceChildren(...cards);
+    this._setup.hidden = !cards.length;
   }
 }
 

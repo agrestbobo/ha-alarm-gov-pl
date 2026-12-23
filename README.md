@@ -91,7 +91,7 @@ Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, p
 
 - **Teraz:** stan każdego obszaru i treść obowiązujących ostrzeżeń.
 - **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
-- **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon i dom), dodawanie nowych, wyciszenie alarmu, próby i ostatnie potwierdzenia.
+- **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon i dom), ich stan (włączone, wyłączone, nie działa), dodawanie nowych, wyciszenie alarmu, próby i ostatnie potwierdzenia.
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
 
