@@ -76,7 +76,33 @@ actions:
       message: Od 15 minut nie ma danych. Sprawdź internet i alarm.gov.pl.
 ```
 
-## 4. Karta widoczna tylko podczas zagrożenia
+## 4. Mały kafelek na dashboard
+
+Widać go zawsze. **Zielony:** brak ostrzeżeń. **Pomarańczowy, czerwony lub niebieski:** poziom, tytuł, obszar i do kiedy. Pokazuje też, gdy nie ma danych.
+
+Na dashboardzie wybierz **Edytuj → Dodaj kartę → Ręcznie** i wklej:
+
+```yaml
+type: markdown
+content: >-
+  {% set s = 'sensor.ostrzezenia_krakow_aktywne_ostrzezenia' %}
+  {% set typ = {'P1': 'error', 'P2': 'warning', 'P3': 'warning', 'P4': 'info'} %}
+  {% if not has_value(s) %}
+
+  <ha-alert alert-type="warning">Brak danych o ostrzeżeniach</ha-alert>
+
+  {% elif states(s) | int == 0 %}
+
+  <ha-alert alert-type="success">Brak ostrzeżeń</ha-alert>
+
+  {% else %}{% for a in state_attr(s, 'alerts')[:3] %}
+
+  <ha-alert alert-type="{{ typ.get(a.priority, 'error') }}" title="{{ a.priority }}: {{ a.headline | e }}">{{ a.area | truncate(80) | e }}{% if a.expires %}, do {{ as_local(as_datetime(a.expires)).strftime('%d.%m %H:%M') }}{% endif %}</ha-alert>
+
+  {% endfor %}{% endif %}
+```
+
+## 5. Karta widoczna tylko podczas zagrożenia
 
 Na dashboardzie dodaj kartę **Ręcznie** i wklej:
 
@@ -98,7 +124,7 @@ visibility:
 
 Na co dzień karty nie ma. Podczas ostrzeżenia pokazuje tytuł i instrukcję.
 
-## 5. Ostrzeżenia dla domku tylko, gdy ktoś tam jest
+## 6. Ostrzeżenia dla domku tylko, gdy ktoś tam jest
 
 **Gdy** w powiecie domku pojawi się P1 lub P2 **i jesteś na miejscu**, **zrób:** powiadom.
 
@@ -122,7 +148,7 @@ actions:
 
 `Domek` to nazwa strefy z **Ustawienia → Obszary, etykiety i strefy**.
 
-## 6. Przeczytaj rano, czy coś obowiązuje
+## 7. Przeczytaj rano, czy coś obowiązuje
 
 **Gdy** jest 7:00, **zrób:** głośnik mówi, jaka jest sytuacja.
 
@@ -144,7 +170,7 @@ actions:
         {% else %}Obowiązuje: {{ state_attr(s, 'alerts') | map(attribute='headline') | join('. ') }}.{% endif %}
 ```
 
-## 7. Zapytaj asystenta
+## 8. Zapytaj asystenta
 
 **Gdy** powiesz „czy są ostrzeżenia”, **zrób:** odpowiedz. Działa w Asystencie Home Assistanta.
 
@@ -162,7 +188,7 @@ actions:
       {% else %}Obowiązuje: {{ state_attr(s, 'alerts') | map(attribute='headline') | join('. ') }}.{% endif %}
 ```
 
-## 8. Wyłącz wentylację przy skażeniu powietrza
+## 9. Wyłącz wentylację przy skażeniu powietrza
 
 Czujnik nie mówi, **jakie** to zagrożenie. Do tego służy zdarzenie, które integracja wysyła przy każdej zmianie.
 
@@ -194,8 +220,8 @@ Inne kody: `MET-BURZA`, `MET-WIATR`, `MET-UPAL`, `HYD-POWODZ`, `FIRE-LAS`, `FIRE
 ## Na co uważać
 
 - **„Niedostępny” to nie „bezpiecznie”.** Czujnik jest niedostępny, gdy nie ma danych. Nie rób z tego sygnału do odwołania alarmu.
-- **Próby.** Czujniki i lista ostrzeżeń na próby nie reagują. Reaguje zdarzenie i encja „Zmiana ostrzeżenia”. Dlatego przykład 8 pomija `test` i `exercise`.
-- **Kilka obszarów.** To samo ostrzeżenie przyjdzie jako osobne zdarzenie dla każdego z nich, dlatego przykład 8 podaje kod obszaru.
+- **Próby.** Czujniki i lista ostrzeżeń na próby nie reagują. Reaguje zdarzenie i encja „Zmiana ostrzeżenia”. Dlatego przykład 9 pomija `test` i `exercise`.
+- **Kilka obszarów.** To samo ostrzeżenie przyjdzie jako osobne zdarzenie dla każdego z nich, dlatego przykład 9 podaje kod obszaru.
 - **Zamki i bramy.** Automatyczne otwieranie jest ryzykowne, lepiej wysłać powiadomienie z pytaniem.
 
 Wszystkie pola zdarzenia są w [README](../README.md#automatyzacja).

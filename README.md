@@ -191,7 +191,7 @@ Akcja **Wyślij próbne ostrzeżenie** (`alarm_gov_pl.wyslij_probne`) wysyła zd
 
 ## Automatyzacja
 
-**Gotowe przykłady do wklejenia: [docs/automatyzacje.md](docs/automatyzacje.md)**: rolety, przycisk wyciszający, brak danych, karta na dashboard, komunikat głosowy, asystent, wentylacja.
+**Gotowe przykłady do wklejenia: [docs/automatyzacje.md](docs/automatyzacje.md)**: rolety, przycisk wyciszający, brak danych, kafelek i karta na dashboard, komunikat głosowy, asystent, wentylacja.
 
 Poniżej szczegóły dla zaawansowanych.
 

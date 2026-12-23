@@ -47,7 +47,7 @@ class YamlTest(unittest.TestCase):
     def test_examples(self):
         text = (ROOT / "docs/automatyzacje.md").read_text(encoding="utf-8")
         examples = re.findall(r"```yaml\n(.*?)```", text, re.S)
-        self.assertEqual(len(examples), 8)
+        self.assertEqual(len(examples), 9)
         for example in examples:
             data = yaml.safe_load(example)
             self.assertTrue("triggers" in data or data.get("type") == "markdown")
