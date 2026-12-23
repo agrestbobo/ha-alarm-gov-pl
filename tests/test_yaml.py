@@ -44,6 +44,14 @@ class YamlTest(unittest.TestCase):
             self.assertEqual(text, (bundled / file.name).read_text(encoding="utf-8"))
             self.assertRegex(text, r"Wersja schematu: \d+")
 
+    def test_examples(self):
+        text = (ROOT / "docs/automatyzacje.md").read_text(encoding="utf-8")
+        examples = re.findall(r"```yaml\n(.*?)```", text, re.S)
+        self.assertEqual(len(examples), 8)
+        for example in examples:
+            data = yaml.safe_load(example)
+            self.assertTrue("triggers" in data or data.get("type") == "markdown")
+
     def test_dashboard(self):
         text = (ROOT / "dashboard/alerty.yaml").read_text(encoding="utf-8")
         self.assertEqual(len(yaml.safe_load(text)["sections"]), 3)
