@@ -27,6 +27,7 @@ jobs:
       - run: node --check custom_components/alarm_gov_pl/frontend/plansza.js
       - run: node tests/test_plansza.js
       - run: node tests/test_pomoc.mjs
+      - run: node tests/test_karta.mjs
 
   hassfest:
     runs-on: ubuntu-latest

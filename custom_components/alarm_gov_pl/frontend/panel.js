@@ -202,7 +202,7 @@ class AlarmGovPlPanel extends HTMLElement {
               this._screens,
               el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._sampleBoard() }, "Pokaż próbną planszę (bez syreny)"))),
             el("div", { className: "group" }, el("b", {}, "Kolory poziomów"),
-              el("div", { className: "muted" }, "Dla tego widoku i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne."),
+              el("div", { className: "muted" }, "Dla tego widoku, karty na dashboardzie i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne."),
               this._colors,
               el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne")))) : null,
           el("section", { className: "card muted" },
@@ -293,6 +293,7 @@ class AlarmGovPlPanel extends HTMLElement {
   async _saveColors(colors) {
     try {
       this._useColors(await this._hass.callWS({ type: "alarm_gov_pl/set_colors", colors }));
+      window.dispatchEvent(new CustomEvent("alarm-gov-pl-kolory"));
       this._toast("Kolory zapisane");
     } catch (err) {
       this._renderColors();

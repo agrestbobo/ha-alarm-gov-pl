@@ -36,6 +36,12 @@ Po zapisaniu zrób próbę P1 i **popatrz na żarówki**. Niektóre zgłaszają,
 
 W karcie **Ustawienia** zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
 
+## 6. Dodaj kartę na dashboard
+
+Na dowolnym dashboardzie wybierz **Edytuj → Dodaj kartę → Ostrzeżenia dla Polski**, zaznacz obszary i zapisz. Na tablecie na ścianie wyłącz **Dotknięcie otwiera widok Alerty**.
+
+Nazwę obszaru, np. na „Dom”, zmienisz w **Ustawienia → Urządzenia i usługi → Ostrzeżenia dla Polski** → urządzenie → ołówek.
+
 # Co oznaczają poziomy
 
 ## P1, P2, P3 i P4
@@ -73,6 +79,10 @@ Ustaw syrenę i głośność budzika według „Pierwsze kroki”, punkt 3. Spra
 - Home Assistant musi być otwarty na ekranie.
 - Po instalacji i aktualizacji integracji odśwież stronę na tym urządzeniu.
 - W alarmie w domu sprawdź **Ekrany → Plansza na cały ekran**.
+
+## Nie ma karty na liście
+
+Po instalacji lub aktualizacji odśwież stronę. W aplikacji na telefonie zamknij ją i otwórz ponownie.
 
 ## Żarówka gaśnie, nie pulsuje albo ma zły kolor
 

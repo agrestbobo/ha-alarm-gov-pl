@@ -13,6 +13,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 - **Widok „Alerty”** w menu bocznym: co trwa teraz, historia z filtrami, ustawienia i [pomoc](#pomoc).
 - **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni także przy wyciszonym telefonie i powtarza się do potwierdzenia.
 - **Alarm w domu:** syrena i komunikat głosowy na głośnikach, światła w kolorze ostrzeżenia.
+- **Karta na dashboard**, dodawana z listy, bez kodu.
 - **Plansza na cały ekran** na tablecie, komputerze lub telewizorze z otwartym Home Assistantem oraz na ekranach Google Cast.
 - **Odwołania:** gdy zagrożenie minie, alarm milknie i dostajesz informację.
 - **Próby:** każdy element sprawdzisz bez czekania na prawdziwy alarm.
@@ -104,6 +105,17 @@ Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsz
 - **Przykłady automatyzacji** (tylko dla administratora): wybierasz obszar, a kod od razu ma **Twoje encje**. Pod nim widać, co jeszcze zamienić na swoje, np. rolety. Potem **Kopiuj** i wklejasz w edytorze automatyzacji. Te same przykłady są w [docs/automatyzacje.md](docs/automatyzacje.md).
 - **Coś nie działa?** Telefon milczy, nie ma planszy, żarówka gaśnie, głośnik nie gra, alarm nie milknie.
 
+### Karta na dashboard
+
+**Edytuj dashboard → Dodaj kartę → Ostrzeżenia dla Polski.** Bez kodu, wszystko z list:
+
+- jeden lub kilka obszarów, razem bez powtórzeń,
+- poziomy i liczba ostrzeżeń naraz, opcjonalnie z instrukcją, co robić,
+- ukrywanie, gdy nie ma ostrzeżeń; przy braku danych karta i tak się pokaże,
+- dotknięcie otwiera widok Alerty, na tablecie na ścianie można to wyłączyć.
+
+Kolory są te same co w widoku Alerty. Nazwy obszarów pochodzą z urządzeń integracji, więc zmienisz je w ustawieniach urządzenia, np. na „Dom”. Jeśli karty nie ma na liście, odśwież stronę.
+
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 
 ## Powiadomienia na telefon
@@ -191,7 +203,7 @@ Akcja **Wyślij próbne ostrzeżenie** (`alarm_gov_pl.wyslij_probne`) wysyła zd
 
 ## Automatyzacja
 
-**Gotowe przykłady do wklejenia: [docs/automatyzacje.md](docs/automatyzacje.md)**: rolety, przycisk wyciszający, brak danych, kafelek i karta na dashboard, komunikat głosowy, asystent, wentylacja.
+**Gotowe przykłady do wklejenia: [docs/automatyzacje.md](docs/automatyzacje.md)**: rolety, przycisk wyciszający, brak danych, karta na dashboard, komunikat głosowy, asystent, wentylacja.
 
 Poniżej szczegóły dla zaawansowanych.
 

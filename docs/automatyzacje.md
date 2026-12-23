@@ -76,33 +76,19 @@ actions:
       message: Od 15 minut nie ma danych. Sprawdź internet i alarm.gov.pl.
 ```
 
-## 4. Mały kafelek na dashboard
+## 4. Kafelek na dashboard, bez kodu
 
-Widać go zawsze. **Zielony:** brak ostrzeżeń. **Pomarańczowy, czerwony lub niebieski:** poziom, tytuł, obszar i do kiedy. Pokazuje też, gdy nie ma danych.
+Na dashboardzie wybierz **Edytuj → Dodaj kartę** i wyszukaj **Ostrzeżenia dla Polski**. Obszary, poziomy i wygląd wybierasz z list. Kolory są te same co w widoku Alerty.
 
-Na dashboardzie wybierz **Edytuj → Dodaj kartę → Ręcznie** i wklej:
+Karta działa od razu także po wklejeniu samego typu. Pokazuje wtedy wszystkie Twoje obszary:
 
 ```yaml
-type: markdown
-content: >-
-  {% set s = 'sensor.ostrzezenia_krakow_aktywne_ostrzezenia' %}
-  {% set typ = {'P1': 'error', 'P2': 'warning', 'P3': 'warning', 'P4': 'info'} %}
-  {% if not has_value(s) %}
-
-  <ha-alert alert-type="warning">Brak danych o ostrzeżeniach</ha-alert>
-
-  {% elif states(s) | int == 0 %}
-
-  <ha-alert alert-type="success">Brak ostrzeżeń</ha-alert>
-
-  {% else %}{% for a in state_attr(s, 'alerts')[:3] %}
-
-  <ha-alert alert-type="{{ typ.get(a.priority, 'error') }}" title="{{ a.priority }}: {{ a.headline | e }}">{{ a.area | truncate(80) | e }}{% if a.expires %}, do {{ as_local(as_datetime(a.expires)).strftime('%d.%m %H:%M') }}{% endif %}</ha-alert>
-
-  {% endfor %}{% endif %}
+type: custom:alarm-gov-pl-card
 ```
 
-## 5. Karta widoczna tylko podczas zagrożenia
+## 5. Własna karta widoczna tylko podczas zagrożenia
+
+Gotowa karta z przykładu 4 też to potrafi: włącz w niej **Ukryj, gdy nie ma ostrzeżeń**. Ten przykład jest dla tych, którzy chcą własnego układu.
 
 Na dashboardzie dodaj kartę **Ręcznie** i wklej:
 

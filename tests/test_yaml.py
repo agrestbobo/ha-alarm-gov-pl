@@ -50,7 +50,7 @@ class YamlTest(unittest.TestCase):
         self.assertEqual(len(examples), 9)
         for example in examples:
             data = yaml.safe_load(example)
-            self.assertTrue("triggers" in data or data.get("type") == "markdown")
+            self.assertTrue("triggers" in data or "type" in data)
 
         bundled = ROOT / "custom_components/alarm_gov_pl/frontend/pomoc/automatyzacje.md"
         self.assertEqual(text, bundled.read_text(encoding="utf-8"))
