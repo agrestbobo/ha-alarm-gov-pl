@@ -16,7 +16,7 @@
   const close = () => { host?.remove(); host = null; };
 
   const button = (text, ink, back, action) => {
-    const node = el("button", `font:600 clamp(18px,3vmin,30px)/1.2 inherit;font-family:inherit;padding:.7em 1.4em;border-radius:14px;border:3px solid ${ink};background:${back};cursor:pointer`, text);
+    const node = el("button", `font-family:inherit;font-weight:700;line-height:1.2;font-size:clamp(20px,4vmin,38px);padding:.7em 1.4em;border-radius:14px;border:3px solid ${ink};background:${back};cursor:pointer`, text);
     node.style.color = back === "transparent" ? ink : ink === "#ffffff" ? "#000000" : "#ffffff";
     node.addEventListener("click", action);
     return node;
