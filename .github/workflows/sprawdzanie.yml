@@ -25,6 +25,7 @@ jobs:
       - run: python tests/test_yaml.py
       - run: node --check custom_components/alarm_gov_pl/frontend/panel.js
       - run: node --check custom_components/alarm_gov_pl/frontend/plansza.js
+      - run: node tests/test_plansza.js
 
   hassfest:
     runs-on: ubuntu-latest

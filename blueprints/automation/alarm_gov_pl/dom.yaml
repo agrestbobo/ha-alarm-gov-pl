@@ -12,7 +12,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 3
+    Wersja schematu: 4
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -430,14 +430,27 @@ actions:
                 - condition: template
                   value_template: "{{ swieci or efekt == 'pulsuje' }}"
               then:
-                - action: light.turn_on
-                  continue_on_error: true
-                  target:
-                    entity_id: "{{ swiatla }}"
-                  data:
-                    rgb_color: "{{ kolor }}"
-                    brightness_pct: "{{ jasnosc if swieci else [jasnosc * 0.15, 5] | max | int }}"
-                    transition: "{{ tempo * 0.8 if efekt == 'pulsuje' and not repeat.first else 0 }}"
+                # Kolor razem z płynnym przejściem gubi część żarówek Zigbee, dlatego przy
+                # pulsowaniu kolor wysyłamy raz, a potem zmieniamy samą jasność
+                - if:
+                    - condition: template
+                      value_template: "{{ repeat.first or efekt != 'pulsuje' }}"
+                  then:
+                    - action: light.turn_on
+                      continue_on_error: true
+                      target:
+                        entity_id: "{{ swiatla }}"
+                      data:
+                        rgb_color: "{{ kolor }}"
+                        brightness_pct: "{{ jasnosc }}"
+                  else:
+                    - action: light.turn_on
+                      continue_on_error: true
+                      target:
+                        entity_id: "{{ swiatla }}"
+                      data:
+                        brightness_pct: "{{ jasnosc if swieci else [jasnosc * 0.15, 5] | max | int }}"
+                        transition: "{{ tempo * 0.8 }}"
               else:
                 - action: light.turn_off
                   continue_on_error: true

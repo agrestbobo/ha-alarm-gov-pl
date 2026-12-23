@@ -68,14 +68,19 @@
     for (let i = 0; i < 120 && !window.hassConnection; i++) await new Promise((next) => setTimeout(next, 500));
     if (!window.hassConnection) return;
     ({ conn } = await window.hassConnection);
-    const subscribe = async () => {
+    // Po restarcie HA strona łączy się, zanim integracja wstanie. Samo wznowienie
+    // subskrypcji wtedy przepada, więc po każdym połączeniu próbujemy do skutku.
+    let attempt = 0;
+    const subscribe = async (mine) => {
+      if (mine !== attempt) return;
       try {
-        await conn.subscribeMessage(update, { type: "alarm_gov_pl/board" });
+        await conn.subscribeMessage(update, { type: "alarm_gov_pl/board" }, { resubscribe: false });
       } catch (err) {
-        setTimeout(subscribe, 30000); // integracja jeszcze się uruchamia
+        setTimeout(() => subscribe(mine), 5000);
       }
     };
-    subscribe();
+    conn.addEventListener("ready", () => subscribe(++attempt));
+    subscribe(attempt);
   };
   start();
 })();
