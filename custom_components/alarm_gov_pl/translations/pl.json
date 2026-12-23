@@ -144,8 +144,8 @@
           "description": "Nazwa osoby lub telefonu."
         },
         "wszystkie": {
-          "name": "Ucisz wszystkie telefony",
-          "description": "Wyłączone = pozostałe telefony dzwonią dalej, aż ktoś potwierdzi na nich."
+          "name": "Ucisz też telefony",
+          "description": "Dotyczy telefonów, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty”."
         }
       }
     }

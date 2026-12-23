@@ -99,6 +99,14 @@ blueprint:
               step: 5
               unit_of_measurement: s
               mode: slider
+        wyciszanie:
+          name: Pozwól wyciszyć ten telefon z widoku Alerty
+          description: >-
+            Wyłączone = „Wycisz alarm” ucisza tylko dom, a telefon dzwoni, dopóki
+            nie klikniesz na nim „Potwierdzam”. Tak jest bezpieczniej, gdy jesteś poza domem.
+          default: false
+          selector:
+            boolean:
         czytaj:
           name: Czytaj głośne na głos (Android)
           description: Telefon przeczyta treść z głośnością budzika.
@@ -296,8 +304,9 @@ actions:
                   event_data:
                     type: cancelled
                     original_identifier: "{{ alert.identifier }}"
-                # „Wycisz alarm” w widoku Alerty
+                # „Wycisz alarm” w widoku Alerty, jeśli ten telefon na to pozwala
                 - trigger: event
+                  enabled: !input wyciszanie
                   event_type: alarm_gov_pl_potwierdzono
                   event_data:
                     identifier: "{{ alert.identifier }}"
