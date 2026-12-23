@@ -266,7 +266,7 @@ actions:
         {{ ('✅' if odwolanie else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.priority, '🔵')) ~ start ~ opis ~ '. ' ~ gdzie ~ koniec }}
       znacznik: "{{ 'meshcore_' ~ klucz }}"
       wyslane_godzina: "{{ wpisy | map('regex_replace', '^.*:', '') | map('int') | select('gt', now().timestamp() | int - 3600) | list | count }}"
-      dopisek: "{{ 'PRÓBA, nic nie zostanie nadane. ' if alert.test else '' }}"
+      dopisek: "{{ 'PRÓBA, nic nie zostanie nadane.' if alert.test else '' }}"
       decyzja: "{{ 'wyslij' if odwolanie else '' }}"
       do_kiedy: "{{ now().timestamp() + waznosc * 60 }}"
 
@@ -290,7 +290,7 @@ actions:
               continue_on_error: true
               data:
                 title: "📡 {{ 'Ktoś już wysłał podobne ostrzeżenie' if ktos else 'Wysłać ostrzeżenie w eter?' }}"
-                message: "{{ dopisek }}{{ 'Usłyszane: ' ~ ktos ~ '\n\nTwoje: ' if ktos else '' }}{{ tekst }}"
+                message: "{{ dopisek ~ ' ' if dopisek }}{{ 'Usłyszane: ' ~ ktos ~ '\n\nTwoje: ' if ktos else '' }}{{ tekst }}"
                 data:
                   tag: "{{ znacznik }}"
                   channel: Alerty MeshCore
@@ -388,7 +388,7 @@ actions:
               {{ {'wyslij': '📡 ' ~ ('Próba: wysłałbym' if alert.test else 'Wysyłam odwołanie' if odwolanie else 'Wysyłam') ~ ' na ' ~ kanaly | join(' i '),
                   'pomin': '📡 Pominięto, nic nie wysłano', 'czas': '📡 Nie wysłano, minął czas', 'odwolane': '📡 Nie wysłano, ostrzeżenie odwołane',
                   'limit': '📡 Nie wysłano, limit ' ~ limit ~ ' na godzinę'}.get(decyzja, '📡 Nie wysłano') }}
-            message: "{{ dopisek }}{{ tekst }}"
+            message: "{{ dopisek ~ ' ' if dopisek }}{{ tekst }}"
             data:
               tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
               channel: Alerty MeshCore wynik
