@@ -330,7 +330,9 @@ actions:
       plik: "{{ wlasne if wlasne else '' if nagranie == 'brak' else '/alarm_gov_pl/' ~ nagranie ~ '.mp3' }}"
       # Co ile sekund zaczyna się nagranie; z czytaniem robimy miejsce na głos
       cykl: "{{ 26 if glos and plik else 14 }}"
-      kolor: "{{ alert.light_color if kolory == 'widok' and alert.light_color is defined else {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1) }}"
+      # Czysta czerwień leży na krawędzi skali barw (x + y = 1) i część żarówek
+      # Zigbee przy niej gaśnie. Odrobina pozostałych barw to omija, a jest niewidoczna.
+      kolor: "{{ (alert.light_color if kolory == 'widok' and alert.light_color is defined else {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1)) | map('int') | map('string') | map('regex_replace', '^([0-9]|1[0-5])$', '16') | map('int') | list }}"
       z_obrazem: "{{ glosniki | select('in', integration_entities('cast')) | list if alert.image else [] }}"
       bez_obrazu: "{{ glosniki | reject('in', integration_entities('cast')) | list if alert.image else glosniki }}"
       # Głośność i to, co grało. Radio wróci samo, Spotify trzeba wznowić ręcznie.

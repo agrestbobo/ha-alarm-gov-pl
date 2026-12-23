@@ -207,7 +207,8 @@ def event_colors(priority: Any, colors: dict[str, str]) -> dict[str, Any]:
         light = _LIGHT_COLORS[level]
     else:
         light = [int(value[i : i + 2], 16) for i in (1, 3, 5)]
-    return {"color": value, "light_color": list(light)}
+    # Przy czystej czerwieni (x + y = 1) część żarówek Zigbee gaśnie
+    return {"color": value, "light_color": [max(16, part) for part in light]}
 
 
 def text_color(background: str) -> str:

@@ -147,6 +147,8 @@ Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_go
 | Białe ściemnialne | to samo, ale samą jasnością | Światła |
 | Zwykłe na przekaźniku, gniazdku lub przełączniku ściennym (Zigbee, Wi-Fi, Z-Wave) | zapalają się i świecą, opcjonalnie wolno mrugają | Zwykłe światła na przełącznikach |
 
+Po ustawieniu zrób próbę i **popatrz na żarówki**. Niektóre modele zgłaszają, że świecą, choć nie świecą, więc Home Assistant tego nie zauważy. Jeśli któraś zawodzi, wybierz efekt „Świeci ciągle” i daj znać w Issues, jaki to model.
+
 Jeśli przełącznik odcina prąd inteligentnej żarówce, wybierz żarówkę, a nie przełącznik. Mruganie przekaźnikiem jest głośne i zużywa jego styki, dlatego domyślnie zwykłe światła tylko świecą.
 
 ### Plansza na ekranach
