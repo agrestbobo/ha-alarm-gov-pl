@@ -1,7 +1,7 @@
 blueprint:
   name: Ostrzeżenia dla Polski – na kanały MeshCore
   description: >-
-    ⚠️ Na jednym kanale powinna nadawać jedna osoba. Najpierw zapytaj na kanale albo
+    ⚠️ Na jednym kanale publicznym powinna nadawać jedna osoba. Najpierw zapytaj na kanale albo
     poobserwuj go przez jakiś czas, czy ktoś już to robi. Jeśli tak, nie uruchamiaj
     tego schematu.
 
@@ -18,7 +18,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 1
+    Wersja schematu: 2
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -26,7 +26,7 @@ blueprint:
   input:
     gotowe:
       name: Sprawdziłem, nikt inny nie nadaje na moich kanałach
-      description: Bez tego schemat nic nie wyśle na kanały publiczne (z # i Public).
+      description: "Bez tego schemat nic nie wyśle na kanały publiczne (z # i Public)."
       default: false
       selector:
         boolean:

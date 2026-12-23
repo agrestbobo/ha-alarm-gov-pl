@@ -43,6 +43,8 @@ class YamlTest(unittest.TestCase):
         for file in files:
             with self.subTest(file.name):
                 text = file.read_text(encoding="utf-8")
+                # " #" bez cudzysłowu ucina opis
+                self.assertNotRegex(text, r"(name|description|label): [^\"'>\n]* #")
                 data = yaml.load(text, Loader=Loader)
                 self.assertEqual(
                     inputs(data["blueprint"]["input"]),
