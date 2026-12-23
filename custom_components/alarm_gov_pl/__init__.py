@@ -14,7 +14,14 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .ack import async_get_acks
-from .const import DATA_LAST, DOMAIN, SERVICE_ACK, SERVICE_TEST
+from .const import (
+    CONF_INTERVAL,
+    DATA_LAST,
+    DEFAULT_INTERVAL,
+    DOMAIN,
+    SERVICE_ACK,
+    SERVICE_TEST,
+)
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
 from .panel import async_setup_panel, async_update_panel
@@ -86,6 +93,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) -
     coordinator = AlarmGovPlCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    entry.async_on_unload(
+        coordinator.source.async_add_area(
+            coordinator.async_refresh,
+            entry.options.get(CONF_INTERVAL, DEFAULT_INTERVAL),
+        )
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(async_at_started(hass, coordinator.async_start_events))
     entry.async_on_unload(entry.add_update_listener(_async_reload))

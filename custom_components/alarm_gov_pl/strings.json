@@ -52,7 +52,7 @@
         },
         "data_description": {
           "cwiczenia": "Exercises look like real alarms. Enable for testing only.",
-          "odpytywanie": "60 s recommended. The portal asks not to refresh more than once a minute.",
+          "odpytywanie": "60 s recommended. One request serves all areas. If values differ, the shortest applies.",
           "brak_danych_po": "After this time without a connection the entities become unavailable.",
           "zagrozenia": "Empty = all. Unknown types always pass so nothing is lost.",
           "historia_dni": "The server returns up to 200 recent messages; older ones stay only in your history.",

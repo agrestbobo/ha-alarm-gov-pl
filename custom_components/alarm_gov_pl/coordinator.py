@@ -9,13 +9,12 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .ack import Acknowledgements, async_get_acks
-from .api import AlarmGovPlClient, AlarmGovPlError
+from .api import AlarmGovPlError
 from .const import (
     CONF_AREA,
     CONF_EXERCISES,
@@ -23,7 +22,6 @@ from .const import (
     CONF_HISTORY_DAYS,
     CONF_HISTORY_EXERCISES,
     CONF_HISTORY_MAX,
-    CONF_INTERVAL,
     CONF_MAX_AGE,
     CONF_MIN_LEVEL,
     CONF_TERYT,
@@ -31,13 +29,11 @@ from .const import (
     DEFAULT_EXERCISES,
     DEFAULT_HISTORY_DAYS,
     DEFAULT_HISTORY_MAX,
-    DEFAULT_INTERVAL,
     DEFAULT_MAX_AGE,
     DEFAULT_MIN_LEVEL,
     DOMAIN,
     EVENT_ALERT,
     HISTORY_INTERVAL,
-    MIN_INTERVAL,
     PORTAL_URL,
 )
 from .logic import (
@@ -54,6 +50,7 @@ from .logic import (
     merge_history,
     rank,
 )
+from .source import async_get_source
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,13 +90,9 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} {entry.data[CONF_AREA]}",
-            update_interval=timedelta(
-                seconds=max(
-                    MIN_INTERVAL, entry.options.get(CONF_INTERVAL, DEFAULT_INTERVAL)
-                )
-            ),
+            update_interval=None,  # odświeża wspólne źródło, patrz source.py
         )
-        self.client = AlarmGovPlClient(async_get_clientsession(hass))
+        self.source = async_get_source(hass)
         self.teryt: str = entry.data[CONF_TERYT]
         self.connected = False
         self.last_success: datetime | None = None
@@ -142,7 +135,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         now = dt_util.utcnow()
         self.new_events = []
         try:
-            self._raw = await self.client.alerts(self.teryt)
+            self._raw = await self.source.alerts(self.teryt)
         except AlarmGovPlError as err:
             self.connected = False
             if self.last_success is None or now - self.last_success > self._max_age:
@@ -184,7 +177,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         if not (due or changed):
             return False
         try:
-            alerts = await self.client.recent(self.teryt)
+            alerts = await self.source.client.recent(self.teryt)
         except AlarmGovPlError as err:
             _LOGGER.debug("Historia bez zmian: %s", err)
             return False
@@ -240,7 +233,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
 
         async def load(key: str) -> dict[str, Any]:
             async with limit:
-                return await self.client.details(key)
+                return await self.source.details(key)
 
         results = await asyncio.gather(
             *(load(key) for key in missing), return_exceptions=True

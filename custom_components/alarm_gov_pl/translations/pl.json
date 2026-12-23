@@ -52,7 +52,7 @@
         },
         "data_description": {
           "cwiczenia": "Ćwiczenia wyglądają jak prawdziwe alarmy. Włączaj tylko do prób.",
-          "odpytywanie": "Zalecane 60 s. Portal prosi, by nie odświeżać częściej niż raz na minutę.",
+          "odpytywanie": "Zalecane 60 s. Jedno zapytanie obsługuje wszystkie obszary. Przy różnych wartościach obowiązuje najkrótsza.",
           "brak_danych_po": "Po tym czasie bez połączenia encje stają się niedostępne.",
           "zagrozenia": "Puste pole = wszystkie. Nieznany rodzaj zawsze przechodzi, żeby nic nie zginęło.",
           "historia_dni": "Serwer oddaje najwyżej 200 ostatnich komunikatów, starsze zostają tylko w Twojej historii.",

@@ -42,12 +42,12 @@ class AlarmGovPlClient:
         except (ClientError, asyncio.TimeoutError, ValueError) as err:
             raise AlarmGovPlError(f"{type(err).__name__} dla {path}") from err
 
-    async def alerts(self, teryt: str) -> list[dict[str, Any]]:
-        """Obowiązujące komunikaty dla obszaru, razem z odwołaniami."""
-        if teryt == WHOLE_COUNTRY:
-            data = await self._get("feed.json")
-        else:
-            data = await self._get("alerts", {"active": "true", "teryt": teryt})
+    async def active(self, teryt: str = WHOLE_COUNTRY) -> list[dict[str, Any]]:
+        """Obowiązujące komunikaty, razem z odwołaniami."""
+        params = {"active": "true"}
+        if teryt != WHOLE_COUNTRY:
+            params["teryt"] = teryt
+        data = await self._get("alerts", params)
         alerts = data.get("alerts") if isinstance(data, dict) else None
         if not isinstance(alerts, list):
             raise AlarmGovPlError("Odpowiedź bez listy alerts")

@@ -176,6 +176,20 @@ def area_codes(alert: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(code for code in codes if code != "None"))
 
 
+def covers(alert: dict[str, Any], teryt: str) -> bool:
+    """Czy komunikat dotyczy obszaru. Dopasowuje w obie strony, jak serwer.
+
+    Powiat dostaje ostrzeżenia dla swojego województwa i dla swoich gmin.
+    Komunikat bez obszaru dotyczy wszystkich, żeby go nie zgubić.
+    """
+    codes = area_codes(alert)
+    return (
+        teryt == "PL"
+        or not codes
+        or any(c == "PL" or c.startswith(teryt) or teryt.startswith(c) for c in codes)
+    )
+
+
 def coverage(codes: list[str]) -> dict[str, Any]:
     """Zasięg ostrzeżenia, żeby łatwo rozdzielać je na kanały i odbiorców.
 

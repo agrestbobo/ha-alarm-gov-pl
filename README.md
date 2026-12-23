@@ -46,6 +46,8 @@ Każdy obszar ma własne (⚙️ przy obszarze):
 | Sprawdzaj co | 60–300 s | 60 s |
 | Uznaj brak danych po | 2–30 min | 5 min |
 
+Wszystkie obszary korzystają z **jednego wspólnego zapytania**, więc liczba obszarów nie zwiększa ruchu. Przy różnych wartościach „Sprawdzaj co” obowiązuje najkrótsza. Osobno pobierana jest pełna treść nowego komunikatu (raz) i historia (co godzinę oraz po zmianie).
+
 Historia uzupełnia się z serwera (do 200 ostatnich komunikatów), więc od razu widać też te sprzed instalacji.
 
 ## Widok „Alerty”

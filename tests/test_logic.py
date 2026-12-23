@@ -168,6 +168,22 @@ class LogicTest(unittest.TestCase):
         many = [{**ALARM, "identifier": f"X{i}"} for i in range(30)]
         self.assertEqual(len(logic.merge_history([], many, NOW, 30, 10)), 10)
 
+    def test_covers_both_ways(self):
+        def codes(*values):
+            return {"geocodes": [{"value": value} for value in values]}
+
+        for code, expected in (
+            ("30", True),
+            ("3064", True),
+            ("3064011", True),
+            ("PL", True),
+            ("3021", False),
+            ("14", False),
+        ):
+            self.assertEqual(logic.covers(codes("14", code), "3064"), expected)
+        self.assertTrue(logic.covers({}, "3064"))
+        self.assertTrue(logic.covers(codes("14"), "PL"))
+
     def test_old_entries_are_forgotten(self):
         _, _, seen = run([ALARM])
         self.assertEqual(run([], seen, now=NOW + timedelta(days=8))[2], {})

@@ -11,10 +11,10 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import AlarmGovPlClient, AlarmGovPlError
+from .api import AlarmGovPlError
 from .const import CONF_PANEL, DOMAIN, PANEL_URL, VERSION
+from .source import async_get_source
 
 _REGISTERED = f"{DOMAIN}_panel"
 
@@ -83,9 +83,8 @@ async def _ws_details(
     msg: dict[str, Any],
 ) -> None:
     """Pełna treść komunikatu z historii."""
-    client = AlarmGovPlClient(async_get_clientsession(hass))
     try:
-        data = await client.details(msg["identifier"])
+        data = await async_get_source(hass).details(msg["identifier"])
     except AlarmGovPlError as err:
         connection.send_error(msg["id"], "unavailable", str(err))
         return
