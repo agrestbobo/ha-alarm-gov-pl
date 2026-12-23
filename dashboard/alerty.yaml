@@ -50,8 +50,8 @@ sections:
           {% set stany = {'active': '**trwa**', 'cancelled': 'odwołane', 'updated': 'zmienione', 'expired': 'zakończone'} %}
           {% set ns = namespace(h=[]) %}
           {% for e in integration_entities('alarm_gov_pl') %}{% for x in state_attr(e, 'history') or [] %}{% if x.identifier not in ns.h | map(attribute='identifier') | list %}{% set ns.h = ns.h + [x] %}{% endif %}{% endfor %}{% endfor %}
-          {% for x in (ns.h | sort(attribute='sent', reverse=true))[:15] %}{% set t = as_local(as_datetime(x.sent)) %}
-          - {{ t.strftime('%H:%M' if t.date() == now().date() else '%d.%m %H:%M') }} {{ ikony.get(x.priority, '🔴') }} **{{ x.headline }}**{{ ' (ćwiczenie)' if x.exercise and 'WICZENIE' not in x.headline else '' }} – {{ x.area }}, {{ stany.get(x.status, x.status) }}{% else %}
+          {% for x in (ns.h | sort(attribute='sent', reverse=true))[:15] %}{% set t = as_local(as_datetime(x.sent)) %}{% set a = x.area or '' %}{% set a = a.split(' (')[0] ~ ' (obszary: ' ~ (a.count(',') + 1) ~ ')' if a | length > 60 and ' (' in a else a %}
+          - {{ t.strftime('%H:%M' if t.date() == now().date() else '%d.%m %H:%M') }} {{ ikony.get(x.priority, '🔴') }} **{{ x.headline }}**{{ ' (ćwiczenie)' if x.exercise and 'WICZENIE' not in x.headline else '' }}{{ ' – ' ~ a if a not in x.headline else '' }} – {{ stany.get(x.status, x.status) }}{% else %}
           Brak komunikatów w wybranym okresie.{% endfor %}
   - type: grid
     cards:
