@@ -26,3 +26,12 @@ wyslij_probne:
     naglowek:
       selector:
         text:
+potwierdz:
+  fields:
+    identyfikator:
+      required: true
+      selector:
+        text:
+    kto:
+      selector:
+        text:

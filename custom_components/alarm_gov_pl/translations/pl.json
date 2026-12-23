@@ -21,6 +21,13 @@
         "data": {
           "gmina": "Gmina"
         }
+      },
+      "widok": {
+        "title": "Widok „Alerty”",
+        "description": "Gotowy widok w menu bocznym: obowiązujące ostrzeżenia, cała historia z filtrami, próby i skróty do ustawień.",
+        "data": {
+          "widok": "Dodaj widok do menu bocznego"
+        }
       }
     },
     "abort": {
@@ -40,14 +47,16 @@
           "zagrozenia": "Tylko wybrane zagrożenia",
           "historia_dni": "Trzymaj historię przez",
           "historia_wpisy": "Najwięcej wpisów w historii",
-          "historia_cwiczenia": "Ćwiczenia i testy w historii"
+          "historia_cwiczenia": "Ćwiczenia i testy w historii",
+          "widok": "Widok „Alerty” w menu bocznym"
         },
         "data_description": {
           "cwiczenia": "Ćwiczenia wyglądają jak prawdziwe alarmy. Włączaj tylko do prób.",
           "odpytywanie": "Zalecane 60 s. Portal prosi, by nie odświeżać częściej niż raz na minutę.",
           "brak_danych_po": "Po tym czasie bez połączenia encje stają się niedostępne.",
           "zagrozenia": "Puste pole = wszystkie. Nieznany rodzaj zawsze przechodzi, żeby nic nie zginęło.",
-          "historia_dni": "Serwer oddaje najwyżej 200 ostatnich komunikatów, starsze zostają tylko w Twojej historii."
+          "historia_dni": "Serwer oddaje najwyżej 200 ostatnich komunikatów, starsze zostają tylko w Twojej historii.",
+          "widok": "Jeden wspólny widok dla wszystkich obszarów."
         }
       }
     }
@@ -119,6 +128,20 @@
         "naglowek": {
           "name": "Nagłówek",
           "description": "Zawsze poprzedzony słowem TEST."
+        }
+      }
+    },
+    "potwierdz": {
+      "name": "Potwierdź ostrzeżenie",
+      "description": "Zapisuje, kto i kiedy przeczytał ostrzeżenie. Wywołuje to przycisk „Potwierdzam” w powiadomieniu.",
+      "fields": {
+        "identyfikator": {
+          "name": "Identyfikator",
+          "description": "Pole identifier ze zdarzenia."
+        },
+        "kto": {
+          "name": "Kto",
+          "description": "Nazwa osoby lub telefonu."
         }
       }
     }

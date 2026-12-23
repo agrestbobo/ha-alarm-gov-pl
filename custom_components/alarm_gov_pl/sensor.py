@@ -91,7 +91,7 @@ class LatestSensor(AlarmGovPlEntity, SensorEntity):
 class HistorySensor(AlarmGovPlEntity, SensorEntity):
     """Liczba komunikatów w historii, w atrybucie ich lista."""
 
-    _unrecorded_attributes = frozenset({"history"})
+    _unrecorded_attributes = frozenset({"history", "acknowledgements"})
 
     def __init__(self, coordinator: AlarmGovPlCoordinator) -> None:
         """Utwórz czujnik."""
@@ -105,4 +105,8 @@ class HistorySensor(AlarmGovPlEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Komunikaty od najnowszego."""
-        return {"history": self.coordinator.history}
+        acks = self.coordinator.acks
+        return {
+            "history": self.coordinator.history,
+            "acknowledgements": acks.items[:20] if acks else [],
+        }

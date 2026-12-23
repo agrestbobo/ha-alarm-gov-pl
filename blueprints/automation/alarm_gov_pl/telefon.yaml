@@ -18,6 +18,12 @@ blueprint:
   homeassistant:
     min_version: 2025.8.0
   input:
+    kto:
+      name: Imię
+      description: Pokaże się przy potwierdzeniu, np. „potwierdził: Robert”.
+      default: telefon
+      selector:
+        text:
     telefony:
       name: Telefony
       description: Telefony z aplikacją Home Assistant.
@@ -131,9 +137,15 @@ blueprint:
 triggers:
   - trigger: event
     event_type: alarm_gov_pl_alert
+    id: alert
+  # Przycisk „Potwierdzam”, także długo po ostatnim dzwonku
+  - trigger: event
+    event_type: mobile_app_notification_action
+    id: klik
 
 variables:
   alert: "{{ dict(trigger.event.data) }}"
+  kto: !input kto
   telefony: !input telefony
   obszary: !input obszary
   poziomy: !input poziomy
@@ -145,14 +157,17 @@ variables:
   odwolania: !input odwolania
   cwiczenia: !input cwiczenia
   proby: !input proby
-  koniec: "{{ trigger.event.data.type in ['cancelled', 'all_clear'] }}"
+  koniec: "{{ trigger.event.data.get('type') in ['cancelled', 'all_clear'] }}"
+  # Każda automatyzacja ma własny przycisk, żeby nie potwierdzać za innych
+  przycisk: "{{ 'ALARM_GOV_PL_' ~ (telefony | sort | join | md5)[:8] ~ '_' }}"
 
 conditions:
   - condition: template
     value_template: >-
       {% set d = trigger.event.data %}
       {% set moje = obszary | map('config_entry_id') | list %}
-      {% if d.test %}{{ proby }}{% else %}
+      {% if trigger.id == 'klik' %}{{ (d.get('action') or '').startswith(przycisk) }}
+      {% elif d.test %}{{ proby }}{% else %}
       {{ d.entry_id in moje
          and not (d.reported_by | select('in', moje) | list)
          and (d.priority in poziomy or d.priority not in ['P1', 'P2', 'P3', 'P4'])
@@ -165,8 +180,39 @@ actions:
         {{ telefony | map('device_attr', 'name') | map('slugify') | map('regex_replace', '^', 'notify.mobile_app_') | list }}
       android: >-
         {% set ns = namespace(l=[]) %}{% for t in telefony %}{% if device_attr(t, 'manufacturer') != 'Apple' %}{% set ns.l = ns.l + ['notify.mobile_app_' ~ device_attr(t, 'name') | slugify] %}{% endif %}{% endfor %}{{ ns.l }}
-      glosny: "{{ not koniec and (alert.priority in glosne or alert.priority not in ['P1', 'P2', 'P3', 'P4']) }}"
-      potwierdz: "{{ 'ALARM_GOV_PL_' ~ alert.identifier }}"
+  - if:
+      - condition: trigger
+        id: klik
+    then:
+      - variables:
+          identyfikator: "{{ trigger.event.data.action[przycisk | length:] }}"
+      - action: alarm_gov_pl.potwierdz
+        continue_on_error: true
+        data:
+          identyfikator: "{{ identyfikator }}"
+          kto: "{{ kto or 'telefon' }}"
+      - repeat:
+          for_each: "{{ uslugi }}"
+          sequence:
+            - action: "{{ repeat.item }}"
+              continue_on_error: true
+              data:
+                title: "✅ Potwierdzono o {{ now().strftime('%H:%M') }}"
+                message: Telefon nie będzie już dzwonić w sprawie tego alertu.
+                data:
+                  tag: "{{ identyfikator }}"
+                  channel: Alerty potwierdzenia
+                  importance: low
+                  timeout: 20
+                  notification_icon: mdi:check
+                  color: "#43a047"
+                  push:
+                    interruption-level: passive
+                    sound: none
+      - stop: Potwierdzone
+  - variables:
+      glosny: "{{ trigger.id == 'alert' and not koniec and (alert.priority in glosne or alert.priority not in ['P1', 'P2', 'P3', 'P4']) }}"
+      potwierdz: "{{ przycisk ~ alert.identifier }}"
       tytul: >-
         {{ '✅' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') }}
         {{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ ('Odwołane: ' ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ ': ' ~ alert.headline }}

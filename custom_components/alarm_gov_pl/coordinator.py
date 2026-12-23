@@ -14,6 +14,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .ack import Acknowledgements, async_get_acks
 from .api import AlarmGovPlClient, AlarmGovPlError
 from .const import (
     CONF_AREA,
@@ -119,9 +120,11 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self._details: dict[str, dict[str, Any]] = {}
         self._raw: list[dict[str, Any]] = []
         self._started = False
+        self.acks: Acknowledgements | None = None
 
     async def _async_setup(self) -> None:
         """Wczytaj, co zgłoszono przed restartem."""
+        self.acks = await async_get_acks(self.hass)
         stored = await self._store.async_load() or {}
         self._seen = stored.get("seen", {})
         self.latest = stored.get("latest")
@@ -183,11 +186,25 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             _LOGGER.debug("Historia bez zmian: %s", err)
             return False
         self._history_at = now
+        # Rodzaj zagrożenia jest tylko w pełnej treści, potrzebny do filtrowania
+        codes = {e["identifier"]: e.get("event_code") for e in self._history}
+        recent = [
+            alert
+            for alert in alerts
+            if alert.get("msgType") != "Cancel"
+            and (self._history_exercises or not is_exercise(alert))
+        ][: self._history_max]
+        kept = self._details
+        await self._load_details(
+            self._raw + [a for a in recent if not codes.get(a["identifier"])]
+        )
+        alerts = [self._full(alert) for alert in alerts]
+        self._details = kept | self._details
         history = merge_history(
             self._history,
             [
                 alert
-                for alert in map(self._full, alerts)
+                for alert in alerts
                 if self._history_exercises or not is_exercise(alert)
             ],
             now,

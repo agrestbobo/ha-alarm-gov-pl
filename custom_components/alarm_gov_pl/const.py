@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 DOMAIN = "alarm_gov_pl"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 API_URL = "https://alarm.gov.pl/api/public"
 PORTAL_URL = "https://alarm.gov.pl/"
@@ -24,6 +24,7 @@ CONF_HAZARDS = "zagrozenia"
 CONF_HISTORY_DAYS = "historia_dni"
 CONF_HISTORY_MAX = "historia_wpisy"
 CONF_HISTORY_EXERCISES = "historia_cwiczenia"
+CONF_PANEL = "widok"
 
 DEFAULT_MIN_LEVEL = "P4"
 DEFAULT_EXERCISES = False
@@ -38,7 +39,10 @@ WHOLE_COUNTRY = "PL"
 # Zdarzenie na magistrali HA; typ w polu "type"
 EVENT_ALERT = "alarm_gov_pl_alert"
 
+EVENT_ACK = "alarm_gov_pl_potwierdzono"
 SERVICE_TEST = "wyslij_probne"
+SERVICE_ACK = "potwierdz"
+PANEL_URL = "alarm-gov-pl"
 
 # Historię z serwera pobieramy po każdej zmianie i co tyle czasu
 HISTORY_INTERVAL = timedelta(hours=1)

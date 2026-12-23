@@ -53,6 +53,15 @@ sections:
           {% for x in (ns.h | sort(attribute='sent', reverse=true))[:15] %}{% set t = as_local(as_datetime(x.sent)) %}{% set a = x.area or '' %}{% set a = a.split(' (')[0] ~ ' (obszary: ' ~ (a.count(',') + 1) ~ ')' if a | length > 60 and ' (' in a else a %}
           - {{ t.strftime('%H:%M' if t.date() == now().date() else '%d.%m %H:%M') }} {{ ikony.get(x.priority, '🔴') }} **{{ x.headline }}**{{ ' (ćwiczenie)' if x.exercise and 'WICZENIE' not in x.headline else '' }}{{ ' – ' ~ a if a not in x.headline else '' }} – {{ stany.get(x.status, x.status) }}{% else %}
           Brak komunikatów w wybranym okresie.{% endfor %}
+      - type: button
+        name: Cała historia i filtry
+        icon: mdi:filter
+        grid_options:
+          columns: 12
+          rows: 1
+        tap_action:
+          action: navigate
+          navigation_path: /alarm-gov-pl
   - type: grid
     cards:
       - type: heading
@@ -101,4 +110,4 @@ sections:
           rows: 2
         tap_action:
           action: navigate
-          navigation_path: /config/automation/dashboard
+          navigation_path: /config/automation/dashboard?blueprint=agrestbobo%2Ftelefon.yaml

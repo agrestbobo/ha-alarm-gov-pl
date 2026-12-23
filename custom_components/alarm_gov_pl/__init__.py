@@ -13,9 +13,11 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, SERVICE_TEST
+from .ack import async_get_acks
+from .const import DOMAIN, SERVICE_ACK, SERVICE_TEST
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
+from .panel import async_setup_panel, async_update_panel
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
@@ -29,6 +31,13 @@ TEST_SCHEMA = vol.Schema(
         vol.Optional("naglowek", default="próba powiadomienia"): vol.All(
             cv.string, vol.Length(max=120)
         ),
+    }
+)
+
+ACK_SCHEMA = vol.Schema(
+    {
+        vol.Required("identyfikator"): vol.All(cv.string, vol.Length(min=1, max=120)),
+        vol.Optional("kto", default="ktoś"): vol.All(cv.string, vol.Length(max=60)),
     }
 )
 
@@ -54,6 +63,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         )
 
     hass.services.async_register(DOMAIN, SERVICE_TEST, send_test, schema=TEST_SCHEMA)
+
+    async def acknowledge(call: ServiceCall) -> None:
+        acks = await async_get_acks(hass)
+        await acks.async_add(call.data["identyfikator"], call.data["kto"])
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            if entry.state is ConfigEntryState.LOADED:
+                entry.runtime_data.async_update_listeners()
+
+    hass.services.async_register(DOMAIN, SERVICE_ACK, acknowledge, schema=ACK_SCHEMA)
+    await async_get_acks(hass)
+    await async_setup_panel(hass)
     return True
 
 
@@ -65,6 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) -
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(async_at_started(hass, coordinator.async_start_events))
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    await async_update_panel(hass)
     return True
 
 
@@ -76,6 +97,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) 
 async def async_remove_entry(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) -> None:
     """Usuń zapamiętane komunikaty."""
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
+    await async_update_panel(hass, removed=entry.entry_id)
 
 
 async def _async_reload(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) -> None:

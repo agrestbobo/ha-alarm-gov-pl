@@ -36,6 +36,7 @@ from .const import (
     CONF_INTERVAL,
     CONF_MAX_AGE,
     CONF_MIN_LEVEL,
+    CONF_PANEL,
     CONF_TERYT,
     DEFAULT_EXERCISES,
     DEFAULT_HISTORY_DAYS,
@@ -48,6 +49,7 @@ from .const import (
     WHOLE_COUNTRY,
 )
 from .logic import CITY_COUNTIES, HAZARDS
+from .panel import async_sync_option, panel_wanted
 
 CONF_VOIVODESHIP = "wojewodztwo"
 CONF_COUNTY = "powiat"
@@ -101,6 +103,7 @@ class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
         self._voivodeships: dict[str, str] = {}
         self._counties: dict[str, str] = {}
         self._voivodeship = ""
+        self._area: dict[str, str] = {}
         self._county = ""
         self._communes: dict[str, str] = {}
 
@@ -113,8 +116,29 @@ class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _finish(self, teryt: str, area: str) -> ConfigFlowResult:
         await self.async_set_unique_id(teryt)
         self._abort_if_unique_id_configured()
+        self._area = {CONF_TERYT: teryt, CONF_AREA: area}
+        # O widok pytamy raz, przy pierwszym obszarze
+        if not self._async_current_entries():
+            return await self.async_step_widok()
         return self.async_create_entry(
-            title=area, data={CONF_TERYT: teryt, CONF_AREA: area}
+            title=area,
+            data=self._area,
+            options={CONF_PANEL: panel_wanted(self.hass)},
+        )
+
+    async def async_step_widok(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Czy dodać gotowy widok do menu bocznego."""
+        if user_input is not None:
+            return self.async_create_entry(
+                title=self._area[CONF_AREA], data=self._area, options=user_input
+            )
+        return self.async_show_form(
+            step_id="widok",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_PANEL, default=True): BooleanSelector()}
+            ),
         )
 
     async def async_step_user(
@@ -212,6 +236,7 @@ class AlarmGovPlOptionsFlow(OptionsFlow):
                 CONF_HISTORY_MAX,
             ):
                 user_input[key] = int(user_input[key])
+            async_sync_option(self.hass, self.config_entry, user_input[CONF_PANEL])
             return self.async_create_entry(data=user_input)
 
         options = self.config_entry.options
@@ -257,6 +282,9 @@ class AlarmGovPlOptionsFlow(OptionsFlow):
                         CONF_MAX_AGE,
                         default=options.get(CONF_MAX_AGE, DEFAULT_MAX_AGE),
                     ): _slider(2, 30, 1, "min"),
+                    vol.Required(
+                        CONF_PANEL, default=options.get(CONF_PANEL, False)
+                    ): BooleanSelector(),
                 }
             ),
         )

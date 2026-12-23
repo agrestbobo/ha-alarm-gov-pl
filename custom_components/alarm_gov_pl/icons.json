@@ -26,6 +26,9 @@
   "services": {
     "wyslij_probne": {
       "service": "mdi:bullhorn-outline"
+    },
+    "potwierdz": {
+      "service": "mdi:check"
     }
   }
 }

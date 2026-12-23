@@ -1,0 +1,339 @@
+// Widok „Alerty” nieoficjalnej integracji alarm.gov.pl. Bez zewnętrznych bibliotek.
+const BLUEPRINT = "agrestbobo/telefon.yaml";
+const BLUEPRINT_URL =
+  "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml";
+const HELP_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl#syrena-przy-p1";
+const LEVELS = {
+  P1: ["alarm", "#e53935"],
+  P2: ["ostrzeżenie", "#fb8c00"],
+  P3: ["uwaga", "#fbc02d"],
+  P4: ["informacja", "#1e88e5"],
+};
+const STATUS = { active: "trwa", cancelled: "odwołane", updated: "zmienione", expired: "zakończone" };
+const HAZARDS = {
+  "MET-BURZA": "burza", "MET-WIATR": "silny wiatr", "MET-UPAL": "upał", "HYD-POWODZ": "powódź",
+  "FIRE-LAS": "pożar lasu", "FIRE-BUDYNEK": "pożar obiektu", "CBRNE-CHEM": "zagrożenie chemiczne",
+  "CBRNE-RAD": "zagrożenie radiacyjne", "HEALTH-EPID": "zagrożenie epidemiczne",
+  "ENV-POWIETRZE": "zanieczyszczenie powietrza", "INFRA-ENERGIA": "awaria energetyczna",
+  "INFRA-WODA": "awaria wodociągów", "TRANSPORT-DROGA": "utrudnienia na drogach",
+  "SECURITY-TERROR": "zagrożenie terrorystyczne", "SECURITY-MIL": "zagrożenie militarne",
+  "SECURITY-AIR": "zagrożenie z powietrza", "RESCUE-EWAK": "ewakuacja", "OTHER-ALARM": "inne",
+};
+const STORE = "alarm-gov-pl-filtry";
+const DEFAULTS = { text: "", levels: ["P1", "P2", "P3", "P4"], status: "", area: "", hazard: "", days: "", exercises: true };
+
+const CSS = `
+:host{display:block;min-height:100vh;background:var(--primary-background-color);color:var(--primary-text-color);font-family:var(--ha-font-family-body,Roboto,sans-serif)}
+header{display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);position:sticky;top:0;z-index:2}
+header h1{font-size:20px;font-weight:400;margin:0;flex:1}
+.menu{display:none;background:none;border:0;color:inherit;padding:8px;cursor:pointer}
+.narrow .menu{display:block}
+main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}
+.narrow main{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}
+.col{display:grid;gap:16px;min-width:0}.narrow .col{gap:8px}
+.card{background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,12px);border:1px solid var(--ha-card-border-color,var(--divider-color));padding:16px;min-width:0}
+h2{font-size:16px;font-weight:500;margin:0 0 12px}
+.row{display:flex;align-items:baseline;gap:10px;padding:6px 0;line-height:1.35}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;align-self:flex-start;margin-top:4px}
+.muted{color:var(--secondary-text-color);font-size:14px}
+.alert{border-left:5px solid;padding:10px 12px;margin:10px 0;background:var(--secondary-background-color);border-radius:6px;white-space:pre-line;line-height:1.4}
+.alert b,.item b{font-weight:500}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
+button.b:hover,a.b:hover{border-color:var(--primary-color)}
+.wide{grid-column:1/-1}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.filters label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color);min-width:0}
+select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
+option{background:var(--card-background-color);color:var(--primary-text-color)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.chip{font:inherit;font-size:14px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);border-radius:16px;padding:6px 12px;cursor:pointer}
+.chip[aria-pressed=true]{color:var(--primary-text-color);background:var(--secondary-background-color);border-color:currentColor}
+details.item{border-top:1px solid var(--divider-color);padding:10px 0}
+summary{cursor:pointer;list-style:none;display:flex;gap:10px;line-height:1.4}
+summary::-webkit-details-marker{display:none}
+.full{white-space:pre-line;padding:10px 0 4px 22px;line-height:1.45}
+:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}`;
+
+const el = (tag, props = {}, ...children) => {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key === "style" || key.startsWith("aria-")) node.setAttribute(key, value);
+    else node[key] = value;
+  }
+  node.append(...children.filter((child) => child !== null && child !== undefined));
+  return node;
+};
+const color = (level) => (LEVELS[level] || [0, "#e53935"])[1];
+const when = (iso) => {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" });
+  return date.toDateString() === new Date().toDateString()
+    ? time
+    : `${date.toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })} ${time}`;
+};
+const shortArea = (area = "") => {
+  const cut = area.indexOf(" (");
+  if (area.length <= 60 || cut < 0) return area;
+  return `${area.slice(0, cut)} (obszary: ${area.split(",").length})`;
+};
+
+class AlarmGovPlPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._limit = 30;
+    this._details = {};
+    this._open = new Set();
+    try {
+      this._filter = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
+    } catch (err) {
+      this._filter = { ...DEFAULTS };
+    }
+  }
+
+  set narrow(value) {
+    this._narrow = value;
+    this._root?.classList.toggle("narrow", !!value);
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    const states = this._ids().map((id) => hass.states[id]);
+    if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
+    this._last = states;
+    if (first) this._build();
+    this._renderNow();
+    this._renderAreas();
+    this._renderHistory();
+  }
+
+  _ids() {
+    return Object.values(this._hass.entities)
+      .filter((entity) => entity.platform === "alarm_gov_pl")
+      .map((entity) => entity.entity_id);
+  }
+
+  // Każde urządzenie to jeden obszar; encje rozpoznajemy po atrybutach, nie po nazwach
+  _areas() {
+    const areas = {};
+    for (const id of this._ids()) {
+      const device = this._hass.entities[id].device_id;
+      if (!device) continue;
+      const info = this._hass.devices[device] || {};
+      areas[device] ??= {
+        name: (info.name_by_user || info.name || "").replace(/^Ostrzeżenia /, ""),
+        alerts: null, history: [], acks: [],
+      };
+      const attrs = this._hass.states[id]?.attributes || {};
+      if (attrs.alerts) areas[device].alerts = attrs.alerts;
+      if (attrs.history) areas[device].history = attrs.history;
+      if (attrs.acknowledgements) areas[device].acks = attrs.acknowledgements;
+    }
+    return Object.values(areas).sort((a, b) => a.name.localeCompare(b.name, "pl"));
+  }
+
+  _build() {
+    this._now = el("div");
+    this._acks = el("div");
+    this._list = el("div");
+    this._count = el("span", { className: "muted" });
+    this._filters = el("div", { className: "filters" });
+    this._chips = el("div", { className: "chips" });
+    const admin = this._hass.user?.is_admin;
+    const test = (level) =>
+      el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
+    this._root = el("div", { className: this._narrow ? "narrow" : "" },
+      el("header", {},
+        el("button", { className: "menu", title: "Menu", "aria-label": "Menu", onclick: () =>
+          this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })) }, "☰"),
+        el("h1", {}, "Alerty")),
+      el("main", {},
+        el("div", { className: "col" },
+          el("section", { className: "card" }, el("h2", {}, "Teraz"), this._now),
+          admin ? el("section", { className: "card" }, el("h2", {}, "Powiadomienia"),
+            el("div", { className: "btns" },
+              el("button", { className: "b", onclick: () => this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINT)}`) }, "Moje powiadomienia"),
+              el("button", { className: "b", onclick: () => this._newNotification() }, "Dodaj powiadomienie"),
+              test("P1"), test("P2"),
+              el("a", { className: "b wide", href: HELP_URL, target: "_blank", rel: "noopener" }, "Jak ustawić syrenę przy P1")),
+            this._acks) : null,
+          admin ? el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
+            el("div", { className: "btns" },
+              el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje"))) : null,
+          el("section", { className: "card muted" },
+            "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
+            el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))),
+        el("div", { className: "col" },
+          el("section", { className: "card" }, el("h2", {}, "Historia"), this._chips, this._filters, this._count, this._list))));
+    this.shadowRoot.append(el("style", {}, CSS), this._root);
+    this._renderFilters();
+  }
+
+  _renderFilters() {
+    const f = this._filter;
+    const change = (key, value) => {
+      f[key] = value;
+      this._limit = 30;
+      try { localStorage.setItem(STORE, JSON.stringify(f)); } catch (err) { /* tryb prywatny */ }
+      this._renderHistory();
+    };
+    const select = (key, label, options) => {
+      const node = el("select", { onchange: (ev) => change(key, ev.target.value) },
+        ...options.map(([value, text]) => el("option", { value }, text)));
+      node.value = f[key];
+      if (node.value !== f[key]) node.value = "";
+      return [el("label", {}, label, node), node];
+    };
+    this._chips.replaceChildren(
+      ...Object.entries(LEVELS).map(([level, [name, tint]]) => {
+        const chip = el("button", { className: "chip", "aria-pressed": String(f.levels.includes(level)), onclick: () => {
+          const next = f.levels.includes(level) ? f.levels.filter((l) => l !== level) : [...f.levels, level];
+          chip.setAttribute("aria-pressed", String(next.includes(level)));
+          change("levels", next);
+        } }, el("span", { className: "dot", style: `display:inline-block;background:${tint};margin:0 6px -1px 0` }), `${level} ${name}`);
+        return chip;
+      }),
+      el("button", { className: "chip", onclick: () => {
+        this._filter = { ...DEFAULTS };
+        try { localStorage.removeItem(STORE); } catch (err) { /* tryb prywatny */ }
+        this._renderFilters(); this._renderAreas(); this._renderHistory();
+      } }, "Wyczyść filtry"));
+    const search = el("input", { type: "search", value: f.text, placeholder: "np. powódź", oninput: (ev) => change("text", ev.target.value) });
+    const [area, areaSelect] = select("area", "Mój obszar", [["", "wszystkie"]]);
+    this._areaSelect = areaSelect;
+    this._filters.replaceChildren(
+      el("label", {}, "Szukaj", search), area,
+      select("hazard", "Zagrożenie", [["", "wszystkie"], ...Object.entries(HAZARDS)])[0],
+      select("status", "Stan", [["", "wszystkie"], ...Object.entries(STATUS)])[0],
+      select("days", "Okres", [["", "cała historia"], ["1", "ostatnia doba"], ["7", "7 dni"], ["30", "30 dni"]])[0]);
+  }
+
+  _renderAreas() {
+    const names = this._areas().map((area) => area.name);
+    this._areaSelect.replaceChildren(
+      el("option", { value: "" }, "wszystkie"),
+      ...names.map((name) => el("option", { value: name }, name)));
+    this._areaSelect.value = names.includes(this._filter.area) ? this._filter.area : "";
+  }
+
+  _renderNow() {
+    const areas = this._areas();
+    const active = new Map();
+    const rows = areas.map((area) => {
+      (area.alerts || []).forEach((alert) => active.set(alert.identifier, alert));
+      const top = area.alerts?.[0];
+      const [tint, text] = !area.alerts ? ["#9e9e9e", "brak danych, sprawdź alarm.gov.pl"]
+        : top ? [color(top.priority), `aktywne: ${area.alerts.length}`] : ["#43a047", "brak ostrzeżeń"];
+      return el("div", { className: "row" }, el("span", { className: "dot", style: `background:${tint}` }),
+        el("span", {}, el("b", {}, area.name), `: ${text}`));
+    });
+    if (!rows.length) rows.push(el("div", { className: "muted" }, "Dodaj pierwszy obszar w ustawieniach integracji."));
+    const cards = [...active.values()].sort((a, b) => a.priority.localeCompare(b.priority)).slice(0, 20).map((alert) =>
+      el("div", { className: "alert", style: `border-color:${color(alert.priority)}` },
+        el("b", {}, `${alert.priority}: ${alert.headline}`),
+        `\n${shortArea(alert.area)}\n${alert.instruction || ""}\n`,
+        el("span", { className: "muted" }, `${alert.expires ? `do ${when(alert.expires)}` : "do odwołania"} · ${alert.sender || "alarm.gov.pl"}`)));
+    this._now.replaceChildren(...rows, ...cards);
+
+    const acks = areas[0]?.acks || [];
+    this._acks.replaceChildren(...(acks.length ? [el("h2", { style: "margin-top:16px" }, "Ostatnie potwierdzenia")] : []),
+      ...acks.slice(0, 5).map((ack) => el("div", { className: "row muted" },
+        `✅ ${when(ack.at)} ${ack.who}${ack.identifier.startsWith("TEST") ? " (próba)" : ""}`)));
+  }
+
+  _renderHistory() {
+    const f = this._filter;
+    const areas = this._areas();
+    const items = new Map();
+    for (const area of areas) {
+      if (f.area && area.name !== f.area && areas.some((a) => a.name === f.area)) continue;
+      for (const entry of area.history) items.set(entry.identifier, entry);
+    }
+    const acks = areas[0]?.acks || [];
+    const since = f.days ? Date.now() - Number(f.days) * 864e5 : 0;
+    const text = f.text.trim().toLowerCase();
+    const all = [...items.values()].sort((a, b) => String(b.sent).localeCompare(String(a.sent)));
+    const found = all.filter((entry) =>
+      (f.levels.includes(entry.priority) || !LEVELS[entry.priority]) &&
+      (!f.status || entry.status === f.status) &&
+      (!f.hazard || entry.event_code === f.hazard) &&
+      (!since || new Date(entry.sent) >= since) &&
+      (!text || `${entry.headline} ${entry.area}`.toLowerCase().includes(text)));
+    this._count.textContent = `Pokazano ${Math.min(found.length, this._limit)} z ${found.length}${found.length === all.length ? "" : ` (wszystkich: ${all.length})`}`;
+    const nodes = found.slice(0, this._limit).map((entry) => {
+      const area = shortArea(entry.area);
+      const who = acks.filter((ack) => ack.identifier === entry.identifier).map((ack) => ack.who).join(", ");
+      const full = el("div", { className: "full" });
+      const node = el("details", { className: "item", open: this._open.has(entry.identifier), ontoggle: () => {
+        if (!node.open) { this._open.delete(entry.identifier); return; }
+        this._open.add(entry.identifier);
+        this._loadDetails(entry, full);
+      } },
+      el("summary", {}, el("span", { className: "dot", style: `background:${color(entry.priority)}` }),
+        el("span", {}, el("b", {}, `${entry.priority} ${entry.headline}`),
+          el("br"), el("span", { className: "muted" },
+            [when(entry.sent), entry.headline.includes(area) ? "" : area, STATUS[entry.status] || entry.status,
+              entry.exercise ? "ćwiczenie" : "", who ? `potwierdził: ${who}` : ""].filter(Boolean).join(" · ")))),
+      full);
+      return node;
+    });
+    if (!nodes.length) nodes.push(el("p", { className: "muted" }, all.length ? "Nic nie pasuje do filtrów." : "Brak komunikatów w historii."));
+    if (found.length > this._limit) nodes.push(el("button", { className: "b", style: "width:100%;margin-top:12px", onclick: () => { this._limit += 30; this._renderHistory(); } }, "Pokaż więcej"));
+    this._list.replaceChildren(...nodes);
+  }
+
+  async _loadDetails(entry, target) {
+    const show = (data) => target.replaceChildren(
+      ...[data.description, data.instruction ? `\n${data.instruction}` : ""].filter(Boolean),
+      el("div", { className: "muted" }, `\nWażne: ${when(data.effectiveAt || entry.sent)} – ${data.expiresAt ? when(data.expiresAt) : "do odwołania"}\n${data.senderName || ""}`));
+    if (this._details[entry.identifier]) { show(this._details[entry.identifier]); return; }
+    target.textContent = "Wczytuję…";
+    try {
+      const data = await this._hass.callWS({ type: "alarm_gov_pl/details", identifier: entry.identifier });
+      this._details[entry.identifier] = data;
+      show(data);
+    } catch (err) {
+      target.textContent = "Nie udało się pobrać pełnej treści. Serwer mógł już usunąć ten komunikat.";
+    }
+  }
+
+  _go(path) {
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  _toast(message) {
+    this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true }));
+  }
+
+  async _test(level) {
+    if (level === "P1" && !confirm("Wysłać próbny alarm P1? Telefony z powiadomieniami mogą głośno zadzwonić.")) return;
+    try {
+      await this._hass.callService("alarm_gov_pl", "wyslij_probne", {
+        poziom: level, naglowek: level === "P1" ? "próba alarmu" : "próba ostrzeżenia" });
+      this._toast(`Próba ${level} wysłana`);
+    } catch (err) {
+      this._toast(`Nie udało się wysłać próby: ${err.message}`);
+    }
+  }
+
+  // Schemat trzeba raz zapisać w Home Assistancie, potem otwiera się lista schematów
+  async _newNotification() {
+    try {
+      const saved = await this._hass.callWS({ type: "blueprint/list", domain: "automation" });
+      if (!saved[BLUEPRINT]) {
+        const data = await this._hass.callWS({ type: "blueprint/import", url: BLUEPRINT_URL });
+        await this._hass.callWS({ type: "blueprint/save", domain: "automation", path: BLUEPRINT, yaml: data.raw_data, source_url: BLUEPRINT_URL });
+        this._toast("Dodano schemat powiadomień");
+      }
+      this._go("/config/blueprint/dashboard");
+    } catch (err) {
+      this._toast(`Nie udało się pobrać schematu: ${err.message}`);
+    }
+  }
+}
+
+if (!customElements.get("alarm-gov-pl-panel")) customElements.define("alarm-gov-pl-panel", AlarmGovPlPanel);

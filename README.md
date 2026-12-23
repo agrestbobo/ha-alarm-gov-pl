@@ -5,7 +5,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 > **To projekt prywatny, niezwiązany z MSWiA, RCB ani PSP.**
 > Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Działa tylko, gdy działa internet, prąd, Home Assistant i serwer alarm.gov.pl. Nie opieraj na niej bezpieczeństwa swojego ani innych.
 
-**Wersja testowa (0.2).** Portal alarm.gov.pl działa od grudnia 2026 i jego API może się zmieniać.
+**Wersja testowa (0.3).** Portal alarm.gov.pl działa od grudnia 2026 i jego API może się zmieniać.
 
 ## Instalacja
 
@@ -13,7 +13,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 2. Zainstaluj i uruchom ponownie Home Assistanta.
 3. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia alarm.gov.pl**.
 4. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo.
-5. Dodaj [gotową zakładkę](#gotowa-zakładka) i [powiadomienia na telefon](#powiadomienia-na-telefon).
+5. Zgódź się na dodanie widoku „Alerty” do menu bocznego i dodaj [powiadomienia na telefon](#powiadomienia-na-telefon).
 
 Nie trzeba konta ani klucza. Do serwera trafia tylko kod TERYT wybranego obszaru.
 
@@ -48,9 +48,15 @@ Każdy obszar ma własne (⚙️ przy obszarze):
 
 Historia uzupełnia się z serwera (do 200 ostatnich komunikatów), więc od razu widać też te sprzed instalacji.
 
-## Gotowa zakładka
+## Widok „Alerty”
 
-Skopiuj [dashboard/alerty.yaml](dashboard/alerty.yaml) i wklej jako nowy widok w YAML. Używa tylko wbudowanych kart i sama znajduje dodane obszary.
+Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, później zmienisz to w opcjach obszaru („Widok Alerty w menu bocznym”).
+
+- **Teraz:** stan każdego obszaru i treść obowiązujących ostrzeżeń.
+- **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
+- **Powiadomienia:** Twoje automatyzacje z gotowego schematu, dodanie nowej, próby i ostatnie potwierdzenia.
+
+Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 
 ## Powiadomienia na telefon
 
@@ -58,7 +64,25 @@ Skopiuj [dashboard/alerty.yaml](dashboard/alerty.yaml) i wklej jako nowy widok w
 
 Wszystko wybierasz z list i suwaków: telefony, obszary, poziomy, głośne poziomy, powtarzanie do potwierdzenia, czytanie na głos i dodatkowe akcje. Dla każdej osoby zrób osobną automatyzację.
 
-**Syrena jako dźwięk (Android).** Home Assistant nie może wskazać dźwięku, ustawia się go w telefonie: wyślij próbę P1, a potem otwórz aplikację Home Assistant → Ustawienia → Aplikacja towarzysząca → Kanały powiadomień → `alarm_stream` i wybierz dźwięk.
+Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „Potwierdzono o…” i zapisuje w widoku, kto przeczytał ostrzeżenie. Możesz też wywołać akcję `alarm_gov_pl.potwierdz` z własnej automatyzacji.
+
+### Ile razy ma dzwonić
+
+W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–30 razy) i **Powtarzaj co** (10–120 s). Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
+
+### Syrena przy P1
+
+**Android.** Home Assistant nie może wskazać dźwięku, wybiera się go raz w telefonie:
+
+1. Wgraj plik z syreną (MP3 lub OGG) do folderu `Notifications` w pamięci telefonu.
+2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
+3. Aplikacja Home Assistant → **Ustawienia** → **Aplikacja towarzysząca** → **Kanały powiadomień** → `alarm_stream`.
+4. Dotknij **Dźwięk** i wybierz syrenę.
+5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu, i wyślij próbę jeszcze raz.
+
+Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, one również dostaną ten dźwięk. Nazwy w menu mogą się trochę różnić między wersjami.
+
+**iPhone.** P1 przychodzi jako powiadomienie krytyczne, z domyślnym dźwiękiem. Przy pierwszym telefon zapyta o zgodę.
 
 ## Próba
 

@@ -21,6 +21,13 @@
         "data": {
           "gmina": "Commune"
         }
+      },
+      "widok": {
+        "title": "“Alerty” view",
+        "description": "A ready-made sidebar view: active warnings, full history with filters, tests and shortcuts to settings.",
+        "data": {
+          "widok": "Add the view to the sidebar"
+        }
       }
     },
     "abort": {
@@ -40,14 +47,16 @@
           "zagrozenia": "Only selected hazards",
           "historia_dni": "Keep history for",
           "historia_wpisy": "Maximum history entries",
-          "historia_cwiczenia": "Exercises and tests in history"
+          "historia_cwiczenia": "Exercises and tests in history",
+          "widok": "“Alerty” view in the sidebar"
         },
         "data_description": {
           "cwiczenia": "Exercises look like real alarms. Enable for testing only.",
           "odpytywanie": "60 s recommended. The portal asks not to refresh more than once a minute.",
           "brak_danych_po": "After this time without a connection the entities become unavailable.",
           "zagrozenia": "Empty = all. Unknown types always pass so nothing is lost.",
-          "historia_dni": "The server returns up to 200 recent messages; older ones stay only in your history."
+          "historia_dni": "The server returns up to 200 recent messages; older ones stay only in your history.",
+          "widok": "One shared view for all areas."
         }
       }
     }
@@ -119,6 +128,20 @@
         "naglowek": {
           "name": "Headline",
           "description": "Always prefixed with TEST."
+        }
+      }
+    },
+    "potwierdz": {
+      "name": "Acknowledge a warning",
+      "description": "Records who read the warning and when. Called by the notification button.",
+      "fields": {
+        "identyfikator": {
+          "name": "Identifier",
+          "description": "The identifier field from the event."
+        },
+        "kto": {
+          "name": "Who",
+          "description": "Name of the person or phone."
         }
       }
     }
