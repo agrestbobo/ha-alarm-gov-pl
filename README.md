@@ -5,7 +5,38 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 > **To projekt prywatny, niezwiązany z MSWiA, RCB ani PSP.**
 > Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Działa tylko, gdy działa internet, prąd, Home Assistant i serwer alarm.gov.pl. Nie opieraj na niej bezpieczeństwa swojego ani innych.
 
-**Wersja testowa (0.4).** Portal alarm.gov.pl działa od grudnia 2026 i jego API może się zmieniać.
+**Wersja testowa.** Portal alarm.gov.pl działa od grudnia 2026 i jego API może się zmieniać. Uwagi i błędy: [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
+
+## Co potrafi
+
+- **Ostrzeżenia dla Twojej okolicy:** gmina, powiat, województwo lub cały kraj, tyle obszarów, ile chcesz.
+- **Widok „Alerty”** w menu bocznym: co trwa teraz, historia z filtrami i ustawienia.
+- **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni także przy wyciszonym telefonie i powtarza się do potwierdzenia.
+- **Alarm w domu:** syrena i komunikat głosowy na głośnikach, światła w kolorze ostrzeżenia.
+- **Plansza na cały ekran** na tablecie, komputerze lub telewizorze z otwartym Home Assistantem oraz na ekranach Google Cast.
+- **Odwołania:** gdy zagrożenie minie, alarm milknie i dostajesz informację.
+- **Próby:** każdy element sprawdzisz bez czekania na prawdziwy alarm.
+- **Własne automatyzacje:** rolety, radio, komunikator, sieć LoRa i co tylko wymyślisz.
+
+Nic poza integracją nie jest potrzebne: żadnych kart, dodatków, konta ani klucza. Wszystko ustawiasz z list i suwaków.
+
+### Poziomy
+
+| Poziom | Znaczenie | Domyślnie |
+| --- | --- | --- |
+| 🔴 P1 | alarm | głośny telefon, alarm w domu, widok |
+| 🟠 P2 | ostrzeżenie | zwykłe powiadomienie, widok |
+| 🟡 P3 | uwaga | tylko widok |
+| 🔵 P4 | informacja | tylko widok |
+
+## Jak to działa
+
+1. Raz na minutę integracja pobiera listę obowiązujących ostrzeżeń i wybiera te dla Twoich obszarów.
+2. Nowe, zmienione lub odwołane ostrzeżenie zgłasza raz jako zdarzenie w Home Assistancie.
+3. Na zdarzenie reagują automatyzacje z gotowych schematów: **telefon** (jedna na osobę) i **alarm w domu** (jedna na dom). Możesz mieć obie, jedną albo żadną.
+4. „Potwierdzam” zatrzymuje alarm i zapisuje, kto i kiedy je kliknął.
+
+Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syren i Alertu RCB, nie ich zamiennik.
 
 ## Instalacja
 
@@ -15,7 +46,9 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 4. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo.
 5. Zgódź się na dodanie widoku „Alerty” do menu bocznego i dodaj [powiadomienia na telefon](#powiadomienia-na-telefon).
 
-Nie trzeba konta ani klucza. Do serwera trafia tylko kod TERYT wybranego obszaru.
+Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wybranego obszaru (przy konfiguracji i pobieraniu historii).
+
+**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta, odśwież stronę na tabletach i zaimportuj ponownie używane schematy (Ustawienia → Automatyzacje i sceny → Schematy → ⋮ → Importuj ponownie). Ustawienia zostają.
 
 ## Encje
 
@@ -57,7 +90,7 @@ Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, p
 - **Teraz:** stan każdego obszaru i treść obowiązujących ostrzeżeń.
 - **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
 - **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon i dom), dodawanie nowych, wyciszenie alarmu, próby i ostatnie potwierdzenia.
-- **Plansza na ekranach:** wybierasz konta (np. tablet na ścianie), na których alarm w domu zasłoni cały ekran treścią ostrzeżenia i przyciskiem „Potwierdzam”. Nie wymaga dodatków. Głośniki Google Cast z ekranem (np. Nest Hub) pokazują planszę razem z syreną. Po instalacji i aktualizacji odśwież stronę na tablecie.
+- **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
 
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
@@ -92,18 +125,54 @@ Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, o
 
 [![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Fdom.yaml)
 
-Syrena na głośnikach i mrugające światła. Wystarczy jedna automatyzacja na dom. Wybierasz:
+Syrena na głośnikach, światła i plansza. Wystarczy jedna automatyzacja na dom. Wybierasz:
 
 - obszary, poziomy (domyślnie tylko P1) i najdłuższy czas (10–600 s),
 - głośniki, głośność, dźwięk (syrena, gong, własny plik) i czytanie treści głosem,
-- światła, efekt (pulsowanie, mruganie, świeci ciągle), kolory (z widoku Alerty albo własne dla każdego poziomu), jasność i tempo,
+- światła, efekt, kolory (z widoku Alerty albo własne dla każdego poziomu), jasność i tempo,
+- planszę na ekranach i jak długo zostaje,
 - warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
 
 „Potwierdzam” ucisza dom i telefon, na którym je kliknięto, a „Wycisz alarm” w widoku Alerty ucisza dom oraz te telefony, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty” (domyślnie wyłączone). Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, radio internetowe też. Spotify trzeba wznowić ręcznie.
 
 Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_gov_pl.potwierdz` bez podawania identyfikatora. Wycisza wtedy wszystkie ostrzeżenia z ostatniej godziny.
 
+### Jakie światła
+
+| Rodzaj | Co robi podczas alarmu | Gdzie wybrać |
+| --- | --- | --- |
+| Kolorowe | kolor ostrzeżenia: pulsują, mrugają albo świecą ciągle | Światła |
+| Białe ściemnialne | to samo, ale samą jasnością | Światła |
+| Zwykłe na przekaźniku, gniazdku lub przełączniku ściennym (Zigbee, Wi-Fi, Z-Wave) | zapalają się i świecą, opcjonalnie wolno mrugają | Zwykłe światła na przełącznikach |
+
+Jeśli przełącznik odcina prąd inteligentnej żarówce, wybierz żarówkę, a nie przełącznik. Mruganie przekaźnikiem jest głośne i zużywa jego styki, dlatego domyślnie zwykłe światła tylko świecą.
+
+### Plansza na ekranach
+
+Zasłania cały ekran treścią ostrzeżenia, z przyciskami „Potwierdzam” i „Ukryj tylko tutaj”. Znika po potwierdzeniu, odwołaniu albo ustawionym czasie (1–120 min).
+
+- **Tablet na ścianie, komputer, telefon, telewizor z przeglądarką:** działa wszędzie, gdzie otwarty jest Home Assistant, w przeglądarce, w aplikacji i w programach typu kiosk. W widoku Alerty → **Ustawienia → Plansza na ekranach** zaznacz konto, na które zalogowane jest urządzenie. Najlepiej, żeby tablet miał własne konto bez uprawnień administratora, inaczej plansza pokaże się na wszystkich urządzeniach z tym kontem.
+- **Nest Hub i inne ekrany Google Cast:** wybierz je jako głośnik w alarmie w domu. Pokażą planszę podczas syreny.
+- **Wygaszony ekran** trzeba włączyć samemu: dodaj to w „Dodatkowe akcje na początku”.
+
+„Pokaż próbną planszę” sprawdza ją bez syreny. Po instalacji i aktualizacji odśwież stronę na tablecie.
+
+## Co jeszcze można zrobić
+
+Pola „Dodatkowe akcje” w schematach przyjmują dowolne akcje Home Assistanta. Przykłady:
+
+- opuść rolety i zamknij bramę przy zagrożeniu z powietrza,
+- wyłącz rekuperację lub wentylację przy zagrożeniu chemicznym albo smogu,
+- włącz radio z komunikatami po syrenie,
+- uruchamiaj alarm tylko, gdy ktoś jest w domu („Tylko gdy”),
+- obserwuj powiat rodziców i powiadamiaj o nim tylko siebie,
+- wyciszaj alarm przyciskiem przy łóżku,
+- przekazuj ostrzeżenia do komunikatora lub sieci LoRa, osobno dla każdego [zasięgu](#rozdzielanie-według-zasięgu).
+
 ## Próba
+
+Najprościej: **Próba P1** i **Próba P2** w widoku Alerty. Reagują automatyzacje, które mają włączone próby.
+
 
 Akcja **Wyślij próbne ostrzeżenie** (`alarm_gov_pl.wyslij_probne`) wysyła zdarzenie z polami `test: true` i `exercise: true` oraz nagłówkiem zaczynającym się od TEST. Lista obowiązujących ostrzeżeń się nie zmienia.
 
@@ -138,6 +207,14 @@ conditions:
 ```
 
 Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz kilka obszarów, to samo ostrzeżenie przyjdzie dla każdego z nich. Pole `reported_by` zawiera obszary, które zgłosiły je wcześniej, więc puste oznacza pierwsze zgłoszenie.
+
+## Czego jeszcze nie sprawdzono
+
+- odwołania prawdziwego alarmu (testowane na zapisanych komunikatach),
+- iPhone’a,
+- planszy na różnych modelach ekranów Google Cast.
+
+Jeśli masz takie urządzenie, napisz w [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues), jak poszło.
 
 ## English
 

@@ -99,7 +99,9 @@ blueprint:
       input:
         swiatla:
           name: Światła
-          description: Mogą być pojedyncze żarówki i grupy.
+          description: >-
+            Pojedyncze żarówki i grupy. Kolorowe świecą kolorem ostrzeżenia, białe
+            ściemnialne pulsują jasnością. Zwykłe włącz/wyłącz wybierz niżej.
           default: []
           selector:
             entity:
@@ -166,6 +168,39 @@ blueprint:
             number:
               min: 1
               max: 5
+              step: 1
+              unit_of_measurement: s
+              mode: slider
+        zwykle:
+          name: Zwykłe światła na przełącznikach
+          description: >-
+            Lampy bez regulacji, sterowane przekaźnikiem, gniazdkiem lub przełącznikiem
+            ściennym (Zigbee, Wi-Fi, Z-Wave). Nie wybieraj przełączników, które odcinają
+            prąd inteligentnym żarówkom, ani takich, do których podłączone jest coś innego niż lampa.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: [switch, light]
+        zwykle_efekt:
+          name: Zwykłe światła – efekt
+          description: Mruganie zużywa styki przekaźników i słychać je w ścianie, dlatego zalecane jest ciągłe świecenie.
+          default: ciagle
+          selector:
+            select:
+              options:
+                - label: Świecą ciągle
+                  value: ciagle
+                - label: Mrugają
+                  value: mruga
+        zwykle_co:
+          name: Zwykłe światła – mrugaj co
+          default: 5
+          selector:
+            number:
+              min: 3
+              max: 15
               step: 1
               unit_of_measurement: s
               mode: slider
@@ -259,6 +294,9 @@ variables:
   kolor_p4: !input kolor_p4
   jasnosc: !input jasnosc
   tempo: !input tempo
+  zwykle: !input zwykle
+  zwykle_efekt: !input zwykle_efekt
+  zwykle_co: !input zwykle_co
   po_alarmie: !input po_alarmie
   plansza: !input plansza
   plansza_czas: !input plansza_czas
@@ -302,14 +340,14 @@ actions:
           minuty: "{{ plansza_czas }}"
   - if:
       - condition: template
-        value_template: "{{ swiatla | count > 0 }}"
+        value_template: "{{ (swiatla + zwykle) | count > 0 }}"
     then:
       - action: scene.create
         continue_on_error: true
         data:
           scene_id: alarm_gov_pl_przed_alarmem
           # Każda żarówka z grupy osobno, bo mogą świecić różnie
-          snapshot_entities: "{{ expand(swiatla) | map(attribute='entity_id') | list or swiatla }}"
+          snapshot_entities: "{{ expand(swiatla + zwykle) | map(attribute='entity_id') | list or swiatla + zwykle }}"
   - if:
       - condition: template
         value_template: "{{ glosniki | count > 0 }}"
@@ -402,6 +440,19 @@ actions:
                   continue_on_error: true
                   target:
                     entity_id: "{{ swiatla }}"
+        # Zwykłe światła mają własne, wolniejsze tempo
+        - if:
+            - condition: template
+              value_template: >-
+                {% set co = [(zwykle_co / tempo) | round(0, 'ceil') | int, 1] | max %}
+                {{ zwykle | count > 0 and (repeat.first or (zwykle_efekt == 'mruga' and (repeat.index - 1) % co == 0)) }}
+          then:
+            - action: >-
+                {% set co = [(zwykle_co / tempo) | round(0, 'ceil') | int, 1] | max %}
+                {{ 'homeassistant.turn_on' if ((repeat.index - 1) // co) % 2 == 0 else 'homeassistant.turn_off' }}
+              continue_on_error: true
+              target:
+                entity_id: "{{ zwykle }}"
         - delay:
             seconds: !input tempo
   - if:
@@ -438,7 +489,7 @@ actions:
                     media_content_type: "{{ repeat.item.t }}"
   - if:
       - condition: template
-        value_template: "{{ swiatla | count > 0 }}"
+        value_template: "{{ (swiatla + zwykle) | count > 0 }}"
     then:
       - if:
           - condition: template
@@ -449,13 +500,25 @@ actions:
             target:
               entity_id: scene.alarm_gov_pl_przed_alarmem
         else:
-          - action: light.turn_on
-            continue_on_error: true
-            target:
-              entity_id: "{{ swiatla }}"
-            data:
-              color_temp_kelvin: 4000
-              brightness_pct: "{{ jasnosc }}"
+          - if:
+              - condition: template
+                value_template: "{{ swiatla | count > 0 }}"
+            then:
+              - action: light.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ swiatla }}"
+                data:
+                  color_temp_kelvin: 4000
+                  brightness_pct: "{{ jasnosc }}"
+          - if:
+              - condition: template
+                value_template: "{{ zwykle | count > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ zwykle }}"
   - choose: []
     default: !input na_koniec
 
