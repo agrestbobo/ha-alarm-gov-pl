@@ -14,6 +14,13 @@
         "data": {
           "powiat": "Powiat"
         }
+      },
+      "gmina": {
+        "title": "Gmina",
+        "description": "Zostaw cały powiat, jeśli nie chcesz zawężać. Ostrzeżenia dla powiatu, województwa i kraju przyjdą w obu przypadkach.",
+        "data": {
+          "gmina": "Gmina"
+        }
       }
     },
     "abort": {
@@ -29,12 +36,18 @@
           "najnizszy_poziom": "Uwzględniaj poziomy",
           "cwiczenia": "Uwzględniaj ćwiczenia i testy",
           "odpytywanie": "Sprawdzaj co",
-          "brak_danych_po": "Uznaj brak danych po"
+          "brak_danych_po": "Uznaj brak danych po",
+          "zagrozenia": "Tylko wybrane zagrożenia",
+          "historia_dni": "Trzymaj historię przez",
+          "historia_wpisy": "Najwięcej wpisów w historii",
+          "historia_cwiczenia": "Ćwiczenia i testy w historii"
         },
         "data_description": {
           "cwiczenia": "Ćwiczenia wyglądają jak prawdziwe alarmy. Włączaj tylko do prób.",
-          "odpytywanie": "Zalecane 60 s. Częściej nie przyspiesza ostrzeżeń, bo serwer trzyma kopię do minuty.",
-          "brak_danych_po": "Po tym czasie bez połączenia encje stają się niedostępne."
+          "odpytywanie": "Zalecane 60 s. Portal prosi, by nie odświeżać częściej niż raz na minutę.",
+          "brak_danych_po": "Po tym czasie bez połączenia encje stają się niedostępne.",
+          "zagrozenia": "Puste pole = wszystkie. Nieznany rodzaj zawsze przechodzi, żeby nic nie zginęło.",
+          "historia_dni": "Serwer oddaje najwyżej 200 ostatnich komunikatów, starsze zostają tylko w Twojej historii."
         }
       }
     }
@@ -57,6 +70,9 @@
       },
       "latest": {
         "name": "Ostatni komunikat"
+      },
+      "history": {
+        "name": "Historia"
       }
     },
     "binary_sensor": {
@@ -90,7 +106,7 @@
       "fields": {
         "obszar": {
           "name": "Obszar",
-          "description": "Obszar, w którego imieniu wysłać próbę."
+          "description": "Obszar, w którego imieniu wysłać próbę. Puste pole = pierwszy dodany."
         },
         "typ": {
           "name": "Rodzaj",

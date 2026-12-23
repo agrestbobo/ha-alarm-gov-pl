@@ -18,16 +18,24 @@ from .api import AlarmGovPlClient, AlarmGovPlError
 from .const import (
     CONF_AREA,
     CONF_EXERCISES,
+    CONF_HAZARDS,
+    CONF_HISTORY_DAYS,
+    CONF_HISTORY_EXERCISES,
+    CONF_HISTORY_MAX,
     CONF_INTERVAL,
     CONF_MAX_AGE,
     CONF_MIN_LEVEL,
     CONF_TERYT,
     DEFAULT_EXERCISES,
+    DEFAULT_HISTORY_DAYS,
+    DEFAULT_HISTORY_MAX,
     DEFAULT_INTERVAL,
     DEFAULT_MAX_AGE,
     DEFAULT_MIN_LEVEL,
     DOMAIN,
     EVENT_ALERT,
+    HISTORY_INTERVAL,
+    MIN_INTERVAL,
     PORTAL_URL,
 )
 from .logic import (
@@ -37,7 +45,10 @@ from .logic import (
     area_codes,
     coverage,
     find_events,
+    history_status,
     is_exercise,
+    merge_history,
+    rank,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -79,7 +90,9 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             config_entry=entry,
             name=f"{DOMAIN} {entry.data[CONF_AREA]}",
             update_interval=timedelta(
-                seconds=entry.options.get(CONF_INTERVAL, DEFAULT_INTERVAL)
+                seconds=max(
+                    MIN_INTERVAL, entry.options.get(CONF_INTERVAL, DEFAULT_INTERVAL)
+                )
             ),
         )
         self.client = AlarmGovPlClient(async_get_clientsession(hass))
@@ -93,6 +106,12 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self._max_age = timedelta(
             minutes=entry.options.get(CONF_MAX_AGE, DEFAULT_MAX_AGE)
         )
+        self._hazards: list[str] = entry.options.get(CONF_HAZARDS, [])
+        self._history_days = entry.options.get(CONF_HISTORY_DAYS, DEFAULT_HISTORY_DAYS)
+        self._history_max = entry.options.get(CONF_HISTORY_MAX, DEFAULT_HISTORY_MAX)
+        self._history_exercises = entry.options.get(CONF_HISTORY_EXERCISES, False)
+        self._history: list[dict[str, Any]] = []
+        self._history_at: datetime | None = None
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}"
         )
@@ -106,6 +125,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         stored = await self._store.async_load() or {}
         self._seen = stored.get("seen", {})
         self.latest = stored.get("latest")
+        self._history = stored.get("history", [])
 
     async def async_start_events(self, _hass: HomeAssistant) -> None:
         """Zgłaszaj zdarzenia dopiero, gdy HA i automatyzacje już działają."""
@@ -126,30 +146,84 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             self.connected = True
             self.last_success = now
 
-        active = active_alerts(self._raw, now, self._exercises, self._min_level)
+        # Rodzaj zagrożenia i wskazanie odwołanego alertu są tylko w pełnej treści
+        await self._load_details(self._raw)
+        alerts = [self._full(alert) for alert in self._raw]
+        settings = (self._exercises, self._min_level, self._hazards)
+
         events: list[AlertEvent] = []
+        save = False
         if self._started and self.connected:
-            events, seen = find_events(
-                self._raw, self._seen, now, self._exercises, self._min_level
-            )
-            changed = seen != self._seen
-        await self._load_details([*(event.alert for event in events), *active])
-
-        for event in events:
-            self._publish(event)
-        if self._started and self.connected and changed:
+            events, seen = find_events(alerts, self._seen, now, *settings)
+            save = seen != self._seen
             self._seen = seen
-            await self._store.async_save({"seen": self._seen, "latest": self.latest})
+            for event in events:
+                self._publish(event)
+        if self.connected:
+            save = await self._update_history(now, bool(events)) or save
+        if save:
+            await self._store.async_save(
+                {
+                    "seen": self._seen,
+                    "latest": self.latest,
+                    "history": self._history,
+                }
+            )
 
-        return [describe(self._full(alert)) for alert in active]
+        return [describe(alert) for alert in active_alerts(alerts, now, *settings)]
+
+    async def _update_history(self, now: datetime, changed: bool) -> bool:
+        """Uzupełnij historię z serwera. Zwraca True, gdy trzeba ją zapisać."""
+        due = self._history_at is None or now - self._history_at >= HISTORY_INTERVAL
+        if not (due or changed):
+            return False
+        try:
+            alerts = await self.client.recent(self.teryt)
+        except AlarmGovPlError as err:
+            _LOGGER.debug("Historia bez zmian: %s", err)
+            return False
+        self._history_at = now
+        history = merge_history(
+            self._history,
+            [
+                alert
+                for alert in map(self._full, alerts)
+                if self._history_exercises or not is_exercise(alert)
+            ],
+            now,
+            self._history_days,
+            self._history_max,
+        )
+        if not self._history_exercises:
+            history = [entry for entry in history if not entry["exercise"]]
+        if history == self._history:
+            return False
+        self._history = history
+        return True
+
+    @property
+    def history(self) -> list[dict[str, Any]]:
+        """Historia z bieżącym stanem każdego wpisu."""
+        now = dt_util.utcnow()
+        return [
+            {**entry, "status": history_status(entry, now)}
+            for entry in self._history
+            if rank(entry["priority"]) <= rank(self._min_level)
+        ]
 
     async def _load_details(self, alerts: list[dict[str, Any]]) -> None:
         """Dociągnij pełną treść. Bez niej ostrzeżenie i tak zostanie zgłoszone."""
         wanted = {alert["identifier"] for alert in alerts}
         self._details = {k: v for k, v in self._details.items() if k in wanted}
-        missing = [key for key in wanted if key not in self._details][:20]
+        missing = [key for key in wanted if key not in self._details]
+        limit = asyncio.Semaphore(5)
+
+        async def load(key: str) -> dict[str, Any]:
+            async with limit:
+                return await self.client.details(key)
+
         results = await asyncio.gather(
-            *(self.client.details(key) for key in missing), return_exceptions=True
+            *(load(key) for key in missing), return_exceptions=True
         )
         for key, result in zip(missing, results, strict=True):
             if isinstance(result, dict):
@@ -164,7 +238,14 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
 
     @callback
     def _publish(self, event: AlertEvent, test: bool = False) -> None:
-        full = self._full(event.alert)
+        full = event.alert
+        entry_id = self.config_entry.entry_id
+        # Obszary, które zgłosiły to wcześniej. Pozwala powiadomić tylko raz,
+        # gdy ktoś obserwuje np. miasto i województwo.
+        reported: dict[str, list[str]] = self.hass.data.setdefault(
+            f"{DOMAIN}_zgloszone", {}
+        )
+        earlier = reported.setdefault(f"{event.type} {full['identifier']}", [])
         data = {
             **describe(full),
             "type": event.type,
@@ -180,8 +261,12 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self.new_events.append(data)
         self.hass.bus.async_fire(
             EVENT_ALERT,
-            {**data, "teryt": area_codes(full), "entry_id": self.config_entry.entry_id},
+            {**data, "teryt": area_codes(full), "entry_id": entry_id}
+            | {"reported_by": list(earlier)},
         )
+        earlier.append(entry_id)
+        while len(reported) > 500:
+            reported.pop(next(iter(reported)))
 
     @callback
     def async_send_test(self, kind: str, priority: str, headline: str) -> None:

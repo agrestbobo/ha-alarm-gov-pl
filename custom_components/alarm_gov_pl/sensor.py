@@ -24,6 +24,7 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     async_add_entities(
         [ActiveSensor(coordinator), LevelSensor(coordinator), LatestSensor(coordinator)]
+        + [HistorySensor(coordinator)]
     )
 
 
@@ -85,3 +86,23 @@ class LatestSensor(AlarmGovPlEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Pełna treść komunikatu."""
         return self.coordinator.latest
+
+
+class HistorySensor(AlarmGovPlEntity, SensorEntity):
+    """Liczba komunikatów w historii, w atrybucie ich lista."""
+
+    _unrecorded_attributes = frozenset({"history"})
+
+    def __init__(self, coordinator: AlarmGovPlCoordinator) -> None:
+        """Utwórz czujnik."""
+        super().__init__(coordinator, "history")
+
+    @property
+    def native_value(self) -> int:
+        """Ile komunikatów jest w historii."""
+        return len(self.coordinator.history)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Komunikaty od najnowszego."""
+        return {"history": self.coordinator.history}

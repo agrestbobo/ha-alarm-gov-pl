@@ -58,6 +58,20 @@ class AlarmGovPlClient:
             and _IDENTIFIER.match(str(alert.get("identifier", "")))
         ]
 
+    async def recent(self, teryt: str) -> list[dict[str, Any]]:
+        """Ostatnie komunikaty dla obszaru, także zakończone (najwyżej 200)."""
+        params = None if teryt == WHOLE_COUNTRY else {"teryt": teryt}
+        data = await self._get("alerts", params)
+        alerts = data.get("alerts") if isinstance(data, dict) else None
+        if not isinstance(alerts, list):
+            raise AlarmGovPlError("Odpowiedź bez listy alerts")
+        return [
+            alert
+            for alert in alerts
+            if isinstance(alert, dict)
+            and _IDENTIFIER.match(str(alert.get("identifier", "")))
+        ]
+
     async def details(self, identifier: str) -> dict[str, Any]:
         """Pełna treść jednego komunikatu."""
         if not _IDENTIFIER.match(identifier):
@@ -80,3 +94,7 @@ class AlarmGovPlClient:
     async def counties(self, voivodeship: str) -> dict[str, str]:
         """Kod TERYT i nazwa powiatów w województwie."""
         return await self._areas("powiaty", {"wojewodztwo": voivodeship})
+
+    async def communes(self, county: str) -> dict[str, str]:
+        """Kod TERYT i nazwa gmin w powiecie."""
+        return await self._areas("gminy", {"powiat": county})

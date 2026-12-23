@@ -1,0 +1,104 @@
+# Startowa zakładka dla integracji alarm.gov.pl.
+# Tylko wbudowane karty, obszary znajdują się same. Nic nie trzeba zmieniać.
+# Dashboard → Edytuj → + (nowy widok) → ⋮ → Edytuj w YAML → wklej całość.
+title: Alerty
+path: alarm-gov-pl
+icon: mdi:shield-alert
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Teraz
+        icon: mdi:shield-alert
+      - type: markdown
+        grid_options:
+          columns: 12
+        content: |-
+          {% set ikony = {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'} %}
+          {% set ns = namespace(alerty=[], ile=0) %}
+          {% for urz in integration_entities('alarm_gov_pl') | map('device_id') | reject('none') | unique %}{% set ns.ile = ns.ile + 1 %}
+          {% set dane = namespace(a=none) %}{% for e in device_entities(urz) %}{% if state_attr(e, 'alerts') is not none %}{% set dane.a = state_attr(e, 'alerts') %}{% endif %}{% endfor %}
+          {% set nazwa = (device_attr(urz, 'name_by_user') or device_attr(urz, 'name')) | replace('Ostrzeżenia ', '') %}
+          {% if dane.a is none %}⚪ **{{ nazwa }}**: brak danych, sprawdź [alarm.gov.pl](https://alarm.gov.pl)<br>{% elif not dane.a %}🟢 **{{ nazwa }}**: brak ostrzeżeń<br>{% else %}{{ ikony.get(dane.a[0].priority, '🔴') }} **{{ nazwa }}**: aktywne ostrzeżenia: {{ dane.a | count }}<br>{% endif %}
+          {% set ns.alerty = ns.alerty + (dane.a or []) | rejectattr('identifier', 'in', ns.alerty | map(attribute='identifier') | list) | list %}
+          {% endfor %}
+          {% if not ns.ile %}Dodaj pierwszy obszar: Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia alarm.gov.pl.{% endif %}
+          {% for x in (ns.alerty | sort(attribute='priority'))[:10] %}
+
+          <ha-alert alert-type="{{ {'P1': 'error', 'P2': 'warning'}.get(x.priority, 'info') }}" title="{{ x.priority }}: {{ x.headline | e }}">{{ x.area | e }}<br>{{ (x.instruction or '') | e | replace('\n', '<br>') }}<br>Do {{ as_local(as_datetime(x.expires)).strftime('%d.%m %H:%M') if x.expires else 'odwołania' }} · {{ (x.sender or 'alarm.gov.pl') | e }}</ha-alert>
+          {% endfor %}
+      - type: markdown
+        grid_options:
+          columns: 12
+        content: >-
+          🔴 P1 alarm · 🟠 P2 ostrzeżenie · 🟡 P3 uwaga · 🔵 P4 informacja
+
+
+          Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
+  - type: grid
+    cards:
+      - type: heading
+        heading: Historia
+        icon: mdi:history
+      - type: markdown
+        grid_options:
+          columns: 12
+        content: |-
+          {% set ikony = {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'} %}
+          {% set stany = {'active': '**trwa**', 'cancelled': 'odwołane', 'updated': 'zmienione', 'expired': 'zakończone'} %}
+          {% set ns = namespace(h=[]) %}
+          {% for e in integration_entities('alarm_gov_pl') %}{% for x in state_attr(e, 'history') or [] %}{% if x.identifier not in ns.h | map(attribute='identifier') | list %}{% set ns.h = ns.h + [x] %}{% endif %}{% endfor %}{% endfor %}
+          {% for x in (ns.h | sort(attribute='sent', reverse=true))[:15] %}{% set t = as_local(as_datetime(x.sent)) %}
+          - {{ t.strftime('%H:%M' if t.date() == now().date() else '%d.%m %H:%M') }} {{ ikony.get(x.priority, '🔴') }} **{{ x.headline }}**{{ ' (ćwiczenie)' if x.exercise and 'WICZENIE' not in x.headline else '' }} – {{ x.area }}, {{ stany.get(x.status, x.status) }}{% else %}
+          Brak komunikatów w wybranym okresie.{% endfor %}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Próba i ustawienia
+        icon: mdi:cog
+      - type: button
+        name: Próba P1
+        icon: mdi:alarm-light
+        grid_options:
+          columns: 6
+          rows: 2
+        tap_action:
+          action: perform-action
+          perform_action: alarm_gov_pl.wyslij_probne
+          data:
+            poziom: P1
+            naglowek: próba alarmu
+          confirmation:
+            text: Wysłać próbny alarm P1? Telefony z powiadomieniami mogą głośno zadzwonić.
+      - type: button
+        name: Próba P2
+        icon: mdi:bell-ring
+        grid_options:
+          columns: 6
+          rows: 2
+        tap_action:
+          action: perform-action
+          perform_action: alarm_gov_pl.wyslij_probne
+          data:
+            poziom: P2
+            naglowek: próba ostrzeżenia
+      - type: button
+        name: Obszary i opcje
+        icon: mdi:map-marker-alert
+        grid_options:
+          columns: 6
+          rows: 2
+        tap_action:
+          action: navigate
+          navigation_path: /config/integrations/integration/alarm_gov_pl
+      - type: button
+        name: Powiadomienia
+        icon: mdi:cellphone-message
+        grid_options:
+          columns: 6
+          rows: 2
+        tap_action:
+          action: navigate
+          navigation_path: /config/automation/dashboard

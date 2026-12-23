@@ -12,6 +12,9 @@
       },
       "latest": {
         "default": "mdi:message-alert"
+      },
+      "history": {
+        "default": "mdi:history"
       }
     },
     "event": {

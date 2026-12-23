@@ -1,7 +1,6 @@
 wyslij_probne:
   fields:
     obszar:
-      required: true
       selector:
         config_entry:
           integration: alarm_gov_pl

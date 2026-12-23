@@ -14,6 +14,13 @@
         "data": {
           "powiat": "County"
         }
+      },
+      "gmina": {
+        "title": "Commune",
+        "description": "Keep the whole county unless you want to narrow it down. Warnings for the county, voivodeship and country are included either way.",
+        "data": {
+          "gmina": "Commune"
+        }
       }
     },
     "abort": {
@@ -29,12 +36,18 @@
           "najnizszy_poziom": "Include levels",
           "cwiczenia": "Include exercises and tests",
           "odpytywanie": "Check every",
-          "brak_danych_po": "Treat data as missing after"
+          "brak_danych_po": "Treat data as missing after",
+          "zagrozenia": "Only selected hazards",
+          "historia_dni": "Keep history for",
+          "historia_wpisy": "Maximum history entries",
+          "historia_cwiczenia": "Exercises and tests in history"
         },
         "data_description": {
           "cwiczenia": "Exercises look like real alarms. Enable for testing only.",
-          "odpytywanie": "60 s recommended. The server caches responses for up to a minute.",
-          "brak_danych_po": "After this time without a connection the entities become unavailable."
+          "odpytywanie": "60 s recommended. The portal asks not to refresh more than once a minute.",
+          "brak_danych_po": "After this time without a connection the entities become unavailable.",
+          "zagrozenia": "Empty = all. Unknown types always pass so nothing is lost.",
+          "historia_dni": "The server returns up to 200 recent messages; older ones stay only in your history."
         }
       }
     }
@@ -57,6 +70,9 @@
       },
       "latest": {
         "name": "Latest message"
+      },
+      "history": {
+        "name": "History"
       }
     },
     "binary_sensor": {
@@ -90,7 +106,7 @@
       "fields": {
         "obszar": {
           "name": "Area",
-          "description": "The area to send the test for."
+          "description": "The area to send the test for. Empty = the first one."
         },
         "typ": {
           "name": "Type",

@@ -1,0 +1,293 @@
+blueprint:
+  name: Ostrzeżenia alarm.gov.pl na telefon
+  description: >-
+    Powiadamia o ostrzeżeniach z nieoficjalnej integracji alarm.gov.pl.
+    Najwygodniej zrobić osobną automatyzację dla każdej osoby, wtedy każdy ma
+    własne poziomy, obszary i dźwięk.
+
+
+    **Syrena zamiast zwykłego dźwięku (Android):** wyślij próbę P1, a potem na
+    telefonie otwórz aplikację Home Assistant → Ustawienia → Aplikacja
+    towarzysząca → Kanały powiadomień → alarm_stream i wybierz dźwięk.
+
+
+    Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
+  domain: automation
+  author: agrestbobo
+  source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml
+  homeassistant:
+    min_version: 2025.8.0
+  input:
+    telefony:
+      name: Telefony
+      description: Telefony z aplikacją Home Assistant.
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: mobile_app
+    obszary:
+      name: Obszary
+      description: >-
+        Wybierz „Zmiana ostrzeżenia” dla każdego obszaru. Ostrzeżenie obejmujące
+        kilka wybranych obszarów przyjdzie tylko raz.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: alarm_gov_pl
+              domain: event
+    poziomy:
+      name: Poziomy
+      description: P1 alarm, P2 ostrzeżenie, P3 uwaga, P4 informacja.
+      default: [P1, P2]
+      selector:
+        select:
+          multiple: true
+          options: [P1, P2, P3, P4]
+    odwolania:
+      name: Powiadamiaj o odwołaniu
+      default: true
+      selector:
+        boolean:
+    dzwiek:
+      name: Dźwięk
+      icon: mdi:volume-high
+      input:
+        glosne:
+          name: Głośne poziomy
+          description: Te poziomy zadzwonią także przy wyciszonym telefonie.
+          default: [P1]
+          selector:
+            select:
+              multiple: true
+              options: [P1, P2, P3, P4]
+        glosnosc:
+          name: Głośność głośnych poziomów
+          default: alarm_stream
+          selector:
+            select:
+              options:
+                - label: Jak budzik
+                  value: alarm_stream
+                - label: Na maksimum
+                  value: alarm_stream_max
+        powtorzenia:
+          name: Powtórz głośne najwyżej
+          description: Dzwoni ponownie, dopóki nie klikniesz „Potwierdzam” albo alert nie zostanie odwołany. 0 = tylko raz.
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 30
+              step: 1
+              unit_of_measurement: razy
+              mode: slider
+        odstep:
+          name: Powtarzaj co
+          default: 20
+          selector:
+            number:
+              min: 10
+              max: 120
+              step: 5
+              unit_of_measurement: s
+              mode: slider
+        czytaj:
+          name: Czytaj głośne na głos (Android)
+          description: Telefon przeczyta treść z głośnością budzika.
+          default: false
+          selector:
+            boolean:
+    dodatkowe:
+      name: Dodatkowo
+      icon: mdi:tune
+      collapsed: true
+      input:
+        cwiczenia:
+          name: Powiadamiaj o ćwiczeniach
+          description: Zadziała tylko, gdy ćwiczenia są też włączone w opcjach obszaru.
+          default: false
+          selector:
+            boolean:
+        proby:
+          name: Odbieraj próby
+          description: Reaguj na przycisk próby i akcję „Wyślij próbne ostrzeżenie”.
+          default: true
+          selector:
+            boolean:
+        otworz:
+          name: Po dotknięciu otwórz
+          default: /lovelace/alarm-gov-pl
+          selector:
+            text:
+        akcje:
+          name: Dodatkowe akcje
+          description: Na przykład włączenie świateł lub syreny. Dane alertu są w zmiennej „alert”.
+          default: []
+          selector:
+            action:
+
+triggers:
+  - trigger: event
+    event_type: alarm_gov_pl_alert
+
+variables:
+  alert: "{{ dict(trigger.event.data) }}"
+  telefony: !input telefony
+  obszary: !input obszary
+  poziomy: !input poziomy
+  glosne: !input glosne
+  glosnosc: !input glosnosc
+  powtorzenia: !input powtorzenia
+  czytaj: !input czytaj
+  otworz: !input otworz
+  odwolania: !input odwolania
+  cwiczenia: !input cwiczenia
+  proby: !input proby
+  koniec: "{{ trigger.event.data.type in ['cancelled', 'all_clear'] }}"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% set d = trigger.event.data %}
+      {% set moje = obszary | map('config_entry_id') | list %}
+      {% if d.test %}{{ proby }}{% else %}
+      {{ d.entry_id in moje
+         and not (d.reported_by | select('in', moje) | list)
+         and (d.priority in poziomy or d.priority not in ['P1', 'P2', 'P3', 'P4'])
+         and (odwolania or not koniec)
+         and (cwiczenia or not d.exercise) }}{% endif %}
+
+actions:
+  - variables:
+      uslugi: >-
+        {{ telefony | map('device_attr', 'name') | map('slugify') | map('regex_replace', '^', 'notify.mobile_app_') | list }}
+      android: >-
+        {% set ns = namespace(l=[]) %}{% for t in telefony %}{% if device_attr(t, 'manufacturer') != 'Apple' %}{% set ns.l = ns.l + ['notify.mobile_app_' ~ device_attr(t, 'name') | slugify] %}{% endif %}{% endfor %}{{ ns.l }}
+      glosny: "{{ not koniec and (alert.priority in glosne or alert.priority not in ['P1', 'P2', 'P3', 'P4']) }}"
+      potwierdz: "{{ 'ALARM_GOV_PL_' ~ alert.identifier }}"
+      tytul: >-
+        {{ '✅' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') }}
+        {{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ ('Odwołane: ' ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ ': ' ~ alert.headline }}
+      tresc: >-
+        {% set e = as_datetime(alert.expires or '', none) %}{{ alert.area }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{{ '\nObowiązuje do ' ~ as_local(e).strftime('%d.%m %H:%M') if e and not koniec else '' }}{{ '\n' ~ (alert.sender or 'alarm.gov.pl') }}
+  - repeat:
+      for_each: "{{ uslugi }}"
+      sequence:
+        - action: "{{ repeat.item }}"
+          continue_on_error: true
+          data:
+            title: "{{ tytul }}"
+            message: "{{ tresc }}"
+            data:
+              tag: "{{ 'alarm_gov_pl_koniec' if koniec else alert.identifier }}"
+              channel: "{{ glosnosc if glosny else 'Alerty' }}"
+              importance: high
+              priority: high
+              ttl: 0
+              sticky: "{{ 'false' if koniec else 'true' }}"
+              color: "{{ '#43a047' if koniec else {'P1': '#e53935', 'P2': '#fb8c00', 'P3': '#fbc02d'}.get(alert.priority, '#1e88e5') }}"
+              notification_icon: mdi:alert
+              clickAction: "{{ otworz }}"
+              url: "{{ otworz }}"
+              push:
+                interruption-level: "{{ 'critical' if glosny else 'active' }}"
+                sound:
+                  name: default
+                  critical: "{{ 1 if glosny else 0 }}"
+                  volume: 1.0
+              actions:
+                - action: "{{ potwierdz }}"
+                  title: Potwierdzam
+                - action: URI
+                  title: alarm.gov.pl
+                  uri: https://alarm.gov.pl/
+        - if:
+            - condition: template
+              value_template: "{{ alert.original_identifier is string }}"
+          then:
+            - action: "{{ repeat.item }}"
+              continue_on_error: true
+              data:
+                message: clear_notification
+                data:
+                  tag: "{{ alert.original_identifier }}"
+  - if:
+      - condition: template
+        value_template: "{{ glosny and czytaj }}"
+    then:
+      - repeat:
+          for_each: "{{ android }}"
+          sequence:
+            - action: "{{ repeat.item }}"
+              continue_on_error: true
+              data:
+                message: TTS
+                data:
+                  ttl: 0
+                  priority: high
+                  media_stream: "{{ glosnosc }}"
+                  tts_text: "{{ 'Próba. ' if alert.test else 'Uwaga! ' }}{{ alert.headline }}. {{ alert.area }}. {{ (alert.instruction or '')[:250] }}"
+  - choose: []
+    default: !input akcje
+  - if:
+      - condition: template
+        value_template: "{{ glosny and powtorzenia | int > 0 }}"
+    then:
+      - repeat:
+          while:
+            - condition: template
+              value_template: "{{ repeat.index <= powtorzenia | int and (repeat.first or wait.trigger is none) }}"
+          sequence:
+            - wait_for_trigger:
+                - trigger: event
+                  event_type: mobile_app_notification_action
+                  event_data:
+                    action: "{{ potwierdz }}"
+                - trigger: event
+                  event_type: alarm_gov_pl_alert
+                  event_data:
+                    type: cancelled
+                    original_identifier: "{{ alert.identifier }}"
+              timeout:
+                seconds: !input odstep
+              continue_on_timeout: true
+            - if:
+                - condition: template
+                  value_template: "{{ wait.trigger is none }}"
+              then:
+                - repeat:
+                    for_each: "{{ uslugi }}"
+                    sequence:
+                      - action: "{{ repeat.item }}"
+                        continue_on_error: true
+                        data:
+                          title: "{{ tytul }}"
+                          message: "{{ tresc }}"
+                          data:
+                            tag: "{{ alert.identifier }}"
+                            channel: "{{ glosnosc }}"
+                            importance: high
+                            priority: high
+                            ttl: 0
+                            sticky: "true"
+                            color: "#e53935"
+                            notification_icon: mdi:alert
+                            clickAction: "{{ otworz }}"
+                            url: "{{ otworz }}"
+                            push:
+                              interruption-level: critical
+                              sound:
+                                name: default
+                                critical: 1
+                                volume: 1.0
+                            actions:
+                              - action: "{{ potwierdz }}"
+                                title: Potwierdzam
+                              - action: URI
+                                title: alarm.gov.pl
+                                uri: https://alarm.gov.pl/
+
+mode: parallel
+max: 20

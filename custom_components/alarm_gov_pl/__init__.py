@@ -23,7 +23,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 TEST_SCHEMA = vol.Schema(
     {
-        vol.Required("obszar"): cv.string,
+        vol.Optional("obszar"): cv.string,
         vol.Optional("typ", default=TYPE_NEW): vol.In(EVENT_TYPES),
         vol.Optional("poziom", default="P4"): vol.In(LEVELS),
         vol.Optional("naglowek", default="próba powiadomienia"): vol.All(
@@ -37,12 +37,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Zarejestruj akcję próbnego ostrzeżenia."""
 
     async def send_test(call: ServiceCall) -> None:
-        entry = hass.config_entries.async_get_entry(call.data["obszar"])
-        if (
-            entry is None
-            or entry.domain != DOMAIN
-            or entry.state is not ConfigEntryState.LOADED
-        ):
+        wanted = call.data.get("obszar")
+        entry = next(
+            (
+                entry
+                for entry in hass.config_entries.async_entries(DOMAIN)
+                if entry.state is ConfigEntryState.LOADED
+                and wanted in (None, entry.entry_id)
+            ),
+            None,
+        )
+        if entry is None:
             raise ServiceValidationError("Ten obszar nie jest uruchomiony")
         entry.runtime_data.async_send_test(
             call.data["typ"], call.data["poziom"], call.data["naglowek"]

@@ -112,7 +112,10 @@ class LogicTest(unittest.TestCase):
     def test_order_most_urgent_first(self):
         low = {**ALARM, "identifier": "X-LOW", "priority": "P3"}
         self.assertEqual(
-            [a["priority"] for a in logic.active_alerts([low, ALARM], NOW, False, "P4")],
+            [
+                a["priority"]
+                for a in logic.active_alerts([low, ALARM], NOW, False, "P4")
+            ],
             ["P1", "P3"],
         )
 
@@ -132,6 +135,38 @@ class LogicTest(unittest.TestCase):
         self.assertEqual(len(logic.CITY_COUNTIES), 66)
         self.assertEqual(logic.CITY_COUNTIES["3064"], "Poznań")
         self.assertTrue(all(k[:2] in logic.VOIVODESHIPS for k in logic.CITY_COUNTIES))
+
+    def test_cancel_waits_for_details(self):
+        """Tak wygląda odwołanie na liście z API: bez pola references."""
+        _, _, seen = run([ALARM])
+        short = {k: v for k, v in CANCEL.items() if k != "references"}
+        types, _, seen = run([short], seen)
+        self.assertEqual(types, [])
+        self.assertNotIn(CANCEL["identifier"], seen)
+        self.assertEqual(run([CANCEL], seen)[0], ["cancelled"])
+
+    def test_hazard_filter(self):
+        air = {**ALARM, "eventCode": "SECURITY-AIR"}
+        for wanted, expected in ((["MET-BURZA"], []), (["SECURITY-AIR"], ["new"])):
+            events, _ = logic.find_events([air], {}, NOW, False, "P4", wanted)
+            self.assertEqual([e.type for e in events], expected)
+            active = logic.active_alerts([air], NOW, False, "P4", wanted)
+            self.assertEqual(len(active), len(expected))
+        for odd in ({**ALARM, "eventCode": "NOWY-KOD"}, ALARM):
+            events, _ = logic.find_events([odd], {}, NOW, False, "P4", ["MET-BURZA"])
+            self.assertEqual(len(events), 1)
+
+    def test_history(self):
+        history = logic.merge_history([], [ALARM, CANCEL, NOTICE], NOW, 30, 50)
+        self.assertEqual([h["identifier"] for h in history], [ALARM["identifier"]])
+        self.assertEqual(logic.history_status(history[0], NOW), "active")
+        cancelled = {**ALARM, "state": "Cancelled"}
+        history = logic.merge_history(history, [cancelled], NOW, 30, 50)
+        self.assertEqual(logic.history_status(history[0], NOW), "cancelled")
+        late = NOW + timedelta(days=31)
+        self.assertEqual(logic.merge_history(history, [], late, 30, 50), [])
+        many = [{**ALARM, "identifier": f"X{i}"} for i in range(30)]
+        self.assertEqual(len(logic.merge_history([], many, NOW, 30, 10)), 10)
 
     def test_old_entries_are_forgotten(self):
         _, _, seen = run([ALARM])

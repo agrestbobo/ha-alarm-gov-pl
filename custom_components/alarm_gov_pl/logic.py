@@ -15,6 +15,28 @@ EVENT_TYPES = [TYPE_NEW, TYPE_UPDATED, TYPE_CANCELLED, TYPE_ALL_CLEAR]
 
 SEEN_KEEP = timedelta(days=7)
 
+# Słownik zdarzeń PL-CAP, wersja 2026.3
+HAZARDS = {
+    "MET-BURZA": "burza",
+    "MET-WIATR": "silny wiatr",
+    "MET-UPAL": "upał",
+    "HYD-POWODZ": "powódź",
+    "FIRE-LAS": "pożar lasu",
+    "FIRE-BUDYNEK": "pożar obiektu",
+    "CBRNE-CHEM": "zagrożenie chemiczne",
+    "CBRNE-RAD": "zagrożenie radiacyjne",
+    "HEALTH-EPID": "zagrożenie epidemiczne",
+    "ENV-POWIETRZE": "zanieczyszczenie powietrza",
+    "INFRA-ENERGIA": "awaria energetyczna",
+    "INFRA-WODA": "awaria wodociągów",
+    "TRANSPORT-DROGA": "zamknięcie drogi i utrudnienia",
+    "SECURITY-TERROR": "zagrożenie terrorystyczne",
+    "SECURITY-MIL": "zagrożenie militarne",
+    "SECURITY-AIR": "zagrożenie z powietrza",
+    "RESCUE-EWAK": "ewakuacja",
+    "OTHER-ALARM": "inne zagrożenie",
+}
+
 SCOPE_COUNTRY = "kraj"
 SCOPE_VOIVODESHIP = "wojewodztwo"
 SCOPE_COUNTY = "powiat"
@@ -188,6 +210,12 @@ def is_all_clear(alert: dict[str, Any]) -> bool:
     return alert.get("msgType") != "Cancel" and bool(alert.get("spo13Closure"))
 
 
+def hazard_wanted(alert: dict[str, Any], hazards: list[str]) -> bool:
+    """Czy rodzaj zagrożenia jest wybrany. Nieznany rodzaj zawsze przechodzi."""
+    code = alert.get("eventCode")
+    return not hazards or code not in HAZARDS or code in hazards
+
+
 def is_expired(alert: dict[str, Any], now: datetime) -> bool:
     """Czy minął czas obowiązywania. Brak czasu oznacza: nadal obowiązuje."""
     expires = parse_time(alert.get("expiresAt"))
@@ -195,7 +223,11 @@ def is_expired(alert: dict[str, Any], now: datetime) -> bool:
 
 
 def active_alerts(
-    alerts: list[dict[str, Any]], now: datetime, exercises: bool, min_level: str
+    alerts: list[dict[str, Any]],
+    now: datetime,
+    exercises: bool,
+    min_level: str,
+    hazards: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Ostrzeżenia, które obowiązują teraz, od najpilniejszego."""
     replaced = {ref for alert in alerts for ref in references(alert)}
@@ -208,6 +240,7 @@ def active_alerts(
         and not is_expired(alert, now)
         and (exercises or not is_exercise(alert))
         and rank(alert.get("priority")) <= rank(min_level)
+        and hazard_wanted(alert, hazards or [])
         and alert["identifier"] not in replaced
     ]
     return sorted(
@@ -222,6 +255,7 @@ def find_events(
     now: datetime,
     exercises: bool,
     min_level: str,
+    hazards: list[str] | None = None,
 ) -> tuple[list[AlertEvent], dict[str, dict[str, Any]]]:
     """Porównaj odpowiedź API z tym, co już zgłoszono.
 
@@ -235,6 +269,10 @@ def find_events(
     for alert in sorted(alerts, key=lambda a: str(a.get("sentAt"))):
         identifier = alert["identifier"]
         if identifier in seen or is_expired(alert, now):
+            continue
+        # Lista z API nie zawiera pola references, jest dopiero w pełnej treści.
+        # Bez niego nie wiadomo, co odwołano, więc próbujemy znów za chwilę.
+        if alert.get("msgType") == "Cancel" and "references" not in alert:
             continue
 
         previous = [
@@ -252,11 +290,12 @@ def find_events(
                     TYPE_CANCELLED, alert, old["priority"], ref, old["headline"]
                 )
         elif exercises or not is_exercise(alert):
-            if previous or rank(priority) <= rank(min_level):
+            wanted = rank(priority) <= rank(min_level)
+            if previous or (wanted and hazard_wanted(alert, hazards or [])):
                 kind = TYPE_NEW
                 if is_all_clear(alert):
                     kind = TYPE_ALL_CLEAR
-                elif previous:
+                elif previous or alert.get("msgType") == "Update":
                     kind = TYPE_UPDATED
                 event = AlertEvent(
                     kind,
@@ -276,3 +315,47 @@ def find_events(
         }
 
     return events, seen
+
+
+def merge_history(
+    history: list[dict[str, Any]],
+    alerts: list[dict[str, Any]],
+    now: datetime,
+    days: int,
+    limit: int,
+) -> list[dict[str, Any]]:
+    """Dopisz komunikaty do historii: najnowsze pierwsze, odwołania jako stan wpisu."""
+    entries = {entry["identifier"]: entry for entry in history}
+    for alert in alerts:
+        if alert.get("msgType") not in ("Alert", "Update") or is_all_clear(alert):
+            continue
+        old = entries.get(alert["identifier"], {})
+        entries[alert["identifier"]] = {
+            "identifier": alert["identifier"],
+            "priority": alert.get("priority"),
+            "headline": alert.get("headline"),
+            "area": alert.get("areaDesc"),
+            "sent": alert.get("sentAt"),
+            "expires": alert.get("expiresAt"),
+            "state": alert.get("state") or old.get("state"),
+            "exercise": is_exercise(alert),
+            "event_code": alert.get("eventCode") or old.get("event_code"),
+        }
+    oldest = now - timedelta(days=days)
+    result = []
+    for entry in entries.values():
+        sent = parse_time(entry["sent"])
+        if sent is None or sent >= oldest:
+            result.append(entry)
+    result.sort(key=lambda entry: str(entry["sent"]), reverse=True)
+    return result[:limit]
+
+
+def history_status(entry: dict[str, Any], now: datetime) -> str:
+    """Stan wpisu: active, cancelled, updated albo expired."""
+    if entry.get("state") == "Cancelled":
+        return "cancelled"
+    if entry.get("state") == "Updated":
+        return "updated"
+    expires = parse_time(entry.get("expires"))
+    return "expired" if expires and expires <= now else "active"

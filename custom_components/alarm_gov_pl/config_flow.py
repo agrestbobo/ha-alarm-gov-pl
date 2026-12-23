@@ -29,28 +29,51 @@ from .api import AlarmGovPlClient, AlarmGovPlError
 from .const import (
     CONF_AREA,
     CONF_EXERCISES,
+    CONF_HAZARDS,
+    CONF_HISTORY_DAYS,
+    CONF_HISTORY_EXERCISES,
+    CONF_HISTORY_MAX,
     CONF_INTERVAL,
     CONF_MAX_AGE,
     CONF_MIN_LEVEL,
     CONF_TERYT,
     DEFAULT_EXERCISES,
+    DEFAULT_HISTORY_DAYS,
+    DEFAULT_HISTORY_MAX,
     DEFAULT_INTERVAL,
     DEFAULT_MAX_AGE,
     DEFAULT_MIN_LEVEL,
     DOMAIN,
+    MIN_INTERVAL,
     WHOLE_COUNTRY,
 )
-from .logic import CITY_COUNTIES
+from .logic import CITY_COUNTIES, HAZARDS
 
 CONF_VOIVODESHIP = "wojewodztwo"
 CONF_COUNTY = "powiat"
+CONF_COMMUNE = "gmina"
+
+COMMUNE_KINDS = {"1": "miasto", "2": "gmina wiejska", "3": "gmina miejsko-wiejska"}
 
 
-def _select(options: dict[str, str]) -> SelectSelector:
+def _select(options: dict[str, str], multiple: bool = False) -> SelectSelector:
     return SelectSelector(
         SelectSelectorConfig(
             options=[SelectOptionDict(value=k, label=v) for k, v in options.items()],
             mode=SelectSelectorMode.DROPDOWN,
+            multiple=multiple,
+        )
+    )
+
+
+def _slider(low: int, high: int, step: int, unit: str) -> NumberSelector:
+    return NumberSelector(
+        NumberSelectorConfig(
+            min=low,
+            max=high,
+            step=step,
+            unit_of_measurement=unit,
+            mode=NumberSelectorMode.SLIDER,
         )
     )
 
@@ -58,6 +81,14 @@ def _select(options: dict[str, str]) -> SelectSelector:
 def _pretty(name: str) -> str:
     """POWIAT POZNAŃSKI -> powiat poznański."""
     return name.lower()
+
+
+def _commune(code: str, name: str) -> str:
+    """GMINA POWIDZ -> Powidz (gmina miejsko-wiejska)."""
+    first, _, rest = name.partition(" ")
+    short = (rest if first in ("GMINA", "MIASTO") and rest else name).title()
+    kind = COMMUNE_KINDS.get(code[-1:])
+    return f"{short} ({kind})" if kind else short
 
 
 class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -70,6 +101,8 @@ class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
         self._voivodeships: dict[str, str] = {}
         self._counties: dict[str, str] = {}
         self._voivodeship = ""
+        self._county = ""
+        self._communes: dict[str, str] = {}
 
     @staticmethod
     @callback
@@ -122,7 +155,17 @@ class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
             code = user_input[CONF_COUNTY]
             if code == self._voivodeship:
                 return await self._finish(code, whole)
-            return await self._finish(code, self._counties[code])
+            self._county = code
+            client = AlarmGovPlClient(async_get_clientsession(self.hass))
+            try:
+                communes = await client.communes(code)
+            except AlarmGovPlError:
+                communes = {}
+            # Miasto na prawach powiatu to jedna gmina, nie ma z czego wybierać
+            if len(communes) < 2:
+                return await self._finish(code, self._counties[code])
+            self._communes = {k: _commune(k, v) for k, v in communes.items()}
+            return await self.async_step_gmina()
 
         options = {self._voivodeship: f"całe {whole}"}
         # Miasta na początku, bo łatwo ich nie zauważyć za długą listą powiatów
@@ -134,6 +177,25 @@ class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema({vol.Required(CONF_COUNTY): _select(options)}),
         )
 
+    async def async_step_gmina(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Wybór gminy albo całego powiatu."""
+        whole = self._counties[self._county]
+        if user_input is not None:
+            code = user_input[CONF_COMMUNE]
+            return await self._finish(code, self._communes.get(code, whole))
+
+        options = {self._county: f"cały {whole}"} | self._communes
+        return self.async_show_form(
+            step_id="gmina",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_COMMUNE, default=self._county): _select(options),
+                }
+            ),
+        )
+
 
 class AlarmGovPlOptionsFlow(OptionsFlow):
     """Poziom, ćwiczenia i częstotliwość."""
@@ -143,7 +205,12 @@ class AlarmGovPlOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Pokaż i zapisz opcje."""
         if user_input is not None:
-            for key in (CONF_INTERVAL, CONF_MAX_AGE):
+            for key in (
+                CONF_INTERVAL,
+                CONF_MAX_AGE,
+                CONF_HISTORY_DAYS,
+                CONF_HISTORY_MAX,
+            ):
                 user_input[key] = int(user_input[key])
             return self.async_create_entry(data=user_input)
 
@@ -163,34 +230,33 @@ class AlarmGovPlOptionsFlow(OptionsFlow):
                             "P4": "wszystkie (P1–P4)",
                         }
                     ),
+                    vol.Optional(
+                        CONF_HAZARDS, default=options.get(CONF_HAZARDS, [])
+                    ): _select(HAZARDS, multiple=True),
                     vol.Required(
                         CONF_EXERCISES,
                         default=options.get(CONF_EXERCISES, DEFAULT_EXERCISES),
                     ): BooleanSelector(),
                     vol.Required(
+                        CONF_HISTORY_DAYS,
+                        default=options.get(CONF_HISTORY_DAYS, DEFAULT_HISTORY_DAYS),
+                    ): _slider(1, 90, 1, "dni"),
+                    vol.Required(
+                        CONF_HISTORY_MAX,
+                        default=options.get(CONF_HISTORY_MAX, DEFAULT_HISTORY_MAX),
+                    ): _slider(10, 200, 10, "szt."),
+                    vol.Required(
+                        CONF_HISTORY_EXERCISES,
+                        default=options.get(CONF_HISTORY_EXERCISES, False),
+                    ): BooleanSelector(),
+                    vol.Required(
                         CONF_INTERVAL,
                         default=options.get(CONF_INTERVAL, DEFAULT_INTERVAL),
-                    ): NumberSelector(
-                        NumberSelectorConfig(
-                            min=30,
-                            max=300,
-                            step=10,
-                            unit_of_measurement="s",
-                            mode=NumberSelectorMode.SLIDER,
-                        )
-                    ),
+                    ): _slider(MIN_INTERVAL, 300, 10, "s"),
                     vol.Required(
                         CONF_MAX_AGE,
                         default=options.get(CONF_MAX_AGE, DEFAULT_MAX_AGE),
-                    ): NumberSelector(
-                        NumberSelectorConfig(
-                            min=2,
-                            max=30,
-                            step=1,
-                            unit_of_measurement="min",
-                            mode=NumberSelectorMode.SLIDER,
-                        )
-                    ),
+                    ): _slider(2, 30, 1, "min"),
                 }
             ),
         )
