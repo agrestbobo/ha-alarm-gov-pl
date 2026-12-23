@@ -14,12 +14,14 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .ack import async_get_acks
+from .board import async_get_boards, async_setup_boards
+from .colors import async_get_colors
 from .const import (
     CONF_INTERVAL,
-    DATA_LAST,
     DEFAULT_INTERVAL,
     DOMAIN,
     SERVICE_ACK,
+    SERVICE_BOARD,
     SERVICE_TEST,
 )
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
@@ -49,6 +51,15 @@ ACK_SCHEMA = vol.Schema(
     }
 )
 
+BOARD_SCHEMA = vol.Schema(
+    {
+        vol.Optional("identyfikator"): vol.All(cv.string, vol.Length(min=1, max=120)),
+        vol.Optional("minuty", default=30): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=120)
+        ),
+    }
+)
+
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Zarejestruj akcję próbnego ostrzeżenia."""
@@ -72,18 +83,35 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     hass.services.async_register(DOMAIN, SERVICE_TEST, send_test, schema=TEST_SCHEMA)
 
+    boards = await async_get_boards(hass)
+
     async def acknowledge(call: ServiceCall) -> None:
-        identifier = call.data.get("identyfikator") or hass.data.get(DATA_LAST)
-        if not identifier:
+        # Bez identyfikatora wycisza wszystko, co zgłoszono w ostatniej godzinie.
+        # Samo "ostatnie" mogłoby być z innego obszaru niż trwający alarm.
+        wanted = call.data.get("identyfikator")
+        identifiers = [wanted] if wanted else boards.async_recent()
+        if not identifiers:
             raise ServiceValidationError("Nie ma ostrzeżenia do potwierdzenia")
         acks = await async_get_acks(hass)
-        await acks.async_add(identifier, call.data["kto"], call.data["wszystkie"])
+        await acks.async_add(identifiers, call.data["kto"], call.data["wszystkie"])
         for entry in hass.config_entries.async_entries(DOMAIN):
             if entry.state is ConfigEntryState.LOADED:
                 entry.runtime_data.async_update_listeners()
 
     hass.services.async_register(DOMAIN, SERVICE_ACK, acknowledge, schema=ACK_SCHEMA)
+
+    async def show_board(call: ServiceCall) -> None:
+        identifier = call.data.get("identyfikator")
+        if identifier is None:
+            colors = await async_get_colors(hass)
+            identifier = boards.async_sample(colors.colors["P1"])
+        if boards.async_get(identifier) is None:
+            raise ServiceValidationError("Nie znam takiego ostrzeżenia")
+        boards.async_show(identifier, call.data["minuty"] * 60)
+
+    hass.services.async_register(DOMAIN, SERVICE_BOARD, show_board, schema=BOARD_SCHEMA)
     await async_get_acks(hass)
+    await async_setup_boards(hass)
     await async_setup_panel(hass)
     return True
 

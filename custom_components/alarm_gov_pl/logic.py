@@ -210,6 +210,12 @@ def event_colors(priority: Any, colors: dict[str, str]) -> dict[str, Any]:
     return {"color": value, "light_color": list(light)}
 
 
+def text_color(background: str) -> str:
+    """Czarny albo biały, zależnie co lepiej widać na tym tle."""
+    red, green, blue = (int(background[i : i + 2], 16) for i in (1, 3, 5))
+    return "#000000" if red * 299 + green * 587 + blue * 114 > 150000 else "#ffffff"
+
+
 def covers(alert: dict[str, Any], teryt: str) -> bool:
     """Czy komunikat dotyczy obszaru. Dopasowuje w obie strony, jak serwer.
 

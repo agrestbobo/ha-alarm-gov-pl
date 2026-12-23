@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .ack import Acknowledgements, async_get_acks
 from .api import AlarmGovPlError
+from .board import Boards, async_get_boards
 from .colors import AlertColors, async_get_colors
 from .const import (
     CONF_AREA,
@@ -26,7 +27,6 @@ from .const import (
     CONF_MAX_AGE,
     CONF_MIN_LEVEL,
     CONF_TERYT,
-    DATA_LAST,
     DEFAULT_EXERCISES,
     DEFAULT_HISTORY_DAYS,
     DEFAULT_HISTORY_MAX,
@@ -39,8 +39,6 @@ from .const import (
 )
 from .logic import (
     TYPE_CANCELLED,
-    TYPE_NEW,
-    TYPE_UPDATED,
     AlertEvent,
     active_alerts,
     area_codes,
@@ -120,11 +118,13 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self._started = False
         self.acks: Acknowledgements | None = None
         self.colors: AlertColors | None = None
+        self.boards: Boards | None = None
 
     async def _async_setup(self) -> None:
         """Wczytaj, co zgłoszono przed restartem."""
         self.acks = await async_get_acks(self.hass)
         self.colors = await async_get_colors(self.hass)
+        self.boards = await async_get_boards(self.hass)
         stored = await self._store.async_load() or {}
         self._seen = stored.get("seen", {})
         self.latest = stored.get("latest")
@@ -275,13 +275,13 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "test": test,
         }
         self.latest = data
-        if event.type in (TYPE_NEW, TYPE_UPDATED):
-            self.hass.data[DATA_LAST] = full["identifier"]
+        colors = event_colors(event.priority, self.colors.colors)
+        self.boards.async_remember({**data, **colors})
         self.new_events.append(data)
         self.hass.bus.async_fire(
             EVENT_ALERT,
             {**data, "teryt": area_codes(full), "entry_id": entry_id}
-            | event_colors(event.priority, self.colors.colors)
+            | {**colors, "image": self.boards.async_image_url(full["identifier"])}
             | {"reported_by": list(earlier)},
         )
         earlier.append(entry_id)

@@ -57,6 +57,7 @@ Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, p
 - **Teraz:** stan każdego obszaru i treść obowiązujących ostrzeżeń.
 - **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
 - **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon i dom), dodawanie nowych, wyciszenie alarmu, próby i ostatnie potwierdzenia.
+- **Plansza na ekranach:** wybierasz konta (np. tablet na ścianie), na których alarm w domu zasłoni cały ekran treścią ostrzeżenia i przyciskiem „Potwierdzam”. Nie wymaga dodatków. Głośniki Google Cast z ekranem (np. Nest Hub) pokazują planszę razem z syreną. Po instalacji i aktualizacji odśwież stronę na tablecie.
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
 
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
@@ -100,7 +101,7 @@ Syrena na głośnikach i mrugające światła. Wystarczy jedna automatyzacja na 
 
 „Potwierdzam” ucisza dom i telefon, na którym je kliknięto, a „Wycisz alarm” w widoku Alerty ucisza dom oraz te telefony, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty” (domyślnie wyłączone). Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, radio internetowe też. Spotify trzeba wznowić ręcznie.
 
-Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_gov_pl.potwierdz` bez podawania identyfikatora.
+Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_gov_pl.potwierdz` bez podawania identyfikatora. Wycisza wtedy wszystkie ostrzeżenia z ostatniej godziny.
 
 ## Próba
 
@@ -124,7 +125,7 @@ actions:
       message: "{{ trigger.event.data.area }}. {{ trigger.event.data.instruction }} (alarm.gov.pl)"
 ```
 
-Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł).
+Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
 
 ### Rozdzielanie według zasięgu
 

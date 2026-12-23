@@ -27,6 +27,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(f"/{DOMAIN}", str(path), False)]
     )
+    frontend.add_extra_js_url(hass, f"/{DOMAIN}/plansza.js?v={VERSION}")
     websocket_api.async_register_command(hass, _ws_details)
     websocket_api.async_register_command(hass, _ws_colors)
     websocket_api.async_register_command(hass, _ws_set_colors)

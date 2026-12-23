@@ -1,0 +1,292 @@
+"""Plansza na ekranach: które konta ją widzą i co teraz pokazują."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+import logging
+from typing import Any
+
+from aiohttp import web
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.components.http import KEY_HASS, HomeAssistantView
+from homeassistant.components.media_player import async_process_play_media_url
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN, EVENT_ACK, EVENT_ALERT
+from .logic import (
+    TYPE_CANCELLED,
+    TYPE_NEW,
+    TYPE_UPDATED,
+    rank,
+    text_color,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+_DATA = f"{DOMAIN}_plansza"
+_IMAGE_URL = f"/api/{DOMAIN}/plansza"
+_RECENT = 3600
+_KEEP = 200
+_FIELDS = (
+    "identifier",
+    "priority",
+    "headline",
+    "area",
+    "instruction",
+    "sender",
+    "sent",
+    "expires",
+    "exercise",
+    "test",
+    "color",
+)
+
+
+class Boards:
+    """Ostatnie ostrzeżenia i plansze, które je pokazują."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Przygotuj pamięć."""
+        self._hass = hass
+        self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.ekrany")
+        self.users: list[str] = []
+        self._recent: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._shown: dict[str, CALLBACK_TYPE] = {}
+        self._listeners: set[Callable[[], None]] = set()
+
+    async def async_load(self) -> None:
+        """Wczytaj wybrane konta."""
+        self.users = (await self._store.async_load() or {}).get("users", [])
+
+    async def async_set_users(self, users: list[str]) -> None:
+        """Zapisz konta, na których pokazuje się plansza."""
+        self.users = list(dict.fromkeys(users))
+        await self._store.async_save({"users": self.users})
+        self._notify()
+
+    @callback
+    def async_remember(self, alert: dict[str, Any]) -> None:
+        """Zapamiętaj zgłoszone ostrzeżenie. Wywoływać przed zdarzeniem."""
+        if alert["type"] in (TYPE_NEW, TYPE_UPDATED):
+            self._recent[alert["identifier"]] = (self._hass.loop.time(), alert)
+        while len(self._recent) > _KEEP:
+            self._recent.pop(next(iter(self._recent)))
+
+    @callback
+    def async_recent(self) -> list[str]:
+        """Zgłoszone w ostatniej godzinie i nieodwołane, od najnowszego."""
+        oldest = self._hass.loop.time() - _RECENT
+        return [key for key, (at, _) in reversed(self._recent.items()) if at >= oldest]
+
+    @callback
+    def async_get(self, identifier: str) -> dict[str, Any] | None:
+        """Zwróć zapamiętane ostrzeżenie."""
+        found = self._recent.get(identifier)
+        return found[1] if found else None
+
+    @callback
+    def async_show(self, identifier: str, seconds: int) -> None:
+        """Pokaż planszę na wybranych ekranach."""
+        self._drop(identifier)
+
+        @callback
+        def timeout(_now: Any) -> None:
+            self._shown.pop(identifier, None)
+            self._notify()
+
+        self._shown[identifier] = async_call_later(self._hass, seconds, timeout)
+        self._notify()
+
+    @callback
+    def async_sample(self, color: str) -> str:
+        """Przygotuj próbną planszę. Nie wysyła żadnych powiadomień."""
+        self._recent["TEST-PLANSZA"] = (
+            self._hass.loop.time(),
+            {
+                "identifier": "TEST-PLANSZA",
+                "priority": "P1",
+                "headline": "próba planszy",
+                "area": "Tu będzie obszar ostrzeżenia",
+                "instruction": "Tu będzie instrukcja, co robić. Nie ma zagrożenia.",
+                "sender": "Home Assistant (próba)",
+                "test": True,
+                "color": color,
+            },
+        )
+        return "TEST-PLANSZA"
+
+    @callback
+    def async_hide(self, identifier: str) -> None:
+        """Schowaj planszę."""
+        if self._drop(identifier):
+            self._notify()
+
+    @callback
+    def _drop(self, identifier: str) -> bool:
+        cancel = self._shown.pop(identifier, None)
+        if cancel:
+            cancel()
+        return cancel is not None
+
+    @callback
+    def async_current(self, user_id: str) -> dict[str, Any] | None:
+        """Najpilniejsza plansza dla konta, przy równych najnowsza."""
+        if user_id not in self.users:
+            return None
+        alerts = [
+            alert for key in reversed(self._shown) if (alert := self.async_get(key))
+        ]
+        if not alerts:
+            return None
+        alert = min(alerts, key=lambda item: rank(item["priority"]))
+        return {key: alert.get(key) for key in _FIELDS} | {
+            "ink": text_color(alert["color"])
+        }
+
+    @callback
+    def async_on_ack(self, event: Event) -> None:
+        """Potwierdzone, więc planszę można schować."""
+        self.async_hide(event.data["identifier"])
+
+    @callback
+    def async_on_alert(self, event: Event) -> None:
+        """Odwołane albo zastąpione nowszą treścią."""
+        original = event.data.get("original_identifier")
+        if not original:
+            return
+        if event.data["type"] == TYPE_CANCELLED:
+            self._recent.pop(original, None)
+            self.async_hide(original)
+        elif event.data["type"] == TYPE_UPDATED and self._drop(original):
+            self.async_show(event.data["identifier"], _RECENT // 2)
+
+    @callback
+    def async_listen(self, update: Callable[[], None]) -> CALLBACK_TYPE:
+        """Powiadamiaj o każdej zmianie planszy."""
+        self._listeners.add(update)
+        return lambda: self._listeners.discard(update)
+
+    @callback
+    def _notify(self) -> None:
+        for update in list(self._listeners):
+            update()
+
+    @callback
+    def async_image_url(self, identifier: str) -> str | None:
+        """Adres obrazu dla Google Cast. Brak obrazu nie może wstrzymać alarmu."""
+        try:
+            return async_process_play_media_url(
+                self._hass, f"{_IMAGE_URL}/{identifier}.png"
+            )
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Bez obrazu planszy: %s", err)
+            return None
+
+
+def _draw(alert: dict[str, Any]) -> bytes:
+    from .image import render
+
+    return render(alert)
+
+
+class BoardImageView(HomeAssistantView):
+    """Obraz ostrzeżenia. Wymaga podpisanego adresu."""
+
+    url = f"{_IMAGE_URL}/{{name}}"
+    name = f"api:{DOMAIN}:plansza"
+
+    async def get(self, request: web.Request, name: str) -> web.Response:
+        """Narysuj planszę zapamiętanego ostrzeżenia."""
+        hass = request.app[KEY_HASS]
+        alert = (await async_get_boards(hass)).async_get(name.removesuffix(".png"))
+        if alert is None:
+            return web.Response(status=404)
+        body = await hass.async_add_executor_job(_draw, alert)
+        return web.Response(body=body, content_type="image/png")
+
+
+async def async_get_boards(hass: HomeAssistant) -> Boards:
+    """Zwróć wspólne plansze."""
+    if _DATA not in hass.data:
+        boards = Boards(hass)
+        await boards.async_load()
+        hass.data.setdefault(_DATA, boards)
+    return hass.data[_DATA]
+
+
+async def async_setup_boards(hass: HomeAssistant) -> None:
+    """Podłącz plansze do zdarzeń i widoku."""
+    boards = await async_get_boards(hass)
+    hass.bus.async_listen(EVENT_ACK, boards.async_on_ack)
+    hass.bus.async_listen(EVENT_ALERT, boards.async_on_alert)
+    hass.http.register_view(BoardImageView)
+    for command in (_ws_board, _ws_users, _ws_set_users):
+        websocket_api.async_register_command(hass, command)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/board"})
+@websocket_api.async_response
+async def _ws_board(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Przekazuj ekranowi planszę, gdy jego konto jest wybrane."""
+    boards = await async_get_boards(hass)
+    user = connection.user
+    last: list[Any] = [None]
+
+    @callback
+    def update() -> None:
+        board = boards.async_current(user.id)
+        if board != last[0]:
+            last[0] = board
+            connection.send_event(msg["id"], {"board": board, "user": user.name})
+
+    connection.subscriptions[msg["id"]] = boards.async_listen(update)
+    connection.send_result(msg["id"])
+    # Pierwszy stan zawsze, żeby po przerwie w sieci stara plansza nie została
+    last[0] = boards.async_current(user.id)
+    connection.send_event(msg["id"], {"board": last[0], "user": user.name})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/screens"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_users(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Konta w Home Assistancie i to, które pokazują planszę."""
+    boards = await async_get_boards(hass)
+    connection.send_result(
+        msg["id"],
+        [
+            {"id": user.id, "name": user.name, "selected": user.id in boards.users}
+            for user in await hass.auth.async_get_users()
+            if user.is_active and not user.system_generated
+        ],
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_screens",
+        vol.Required("users"): vol.All([str], vol.Length(max=100)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_set_users(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Zapisz konta, na których pokazuje się plansza."""
+    await (await async_get_boards(hass)).async_set_users(msg["users"])
+    connection.send_result(msg["id"])

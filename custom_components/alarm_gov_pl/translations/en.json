@@ -137,7 +137,7 @@
       "fields": {
         "identyfikator": {
           "name": "Identifier",
-          "description": "The identifier field from the event. Empty = the last reported warning."
+          "description": "The identifier field from the event. Empty = everything reported in the last hour."
         },
         "kto": {
           "name": "Who",
@@ -146,6 +146,20 @@
         "wszystkie": {
           "name": "Silence phones too",
           "description": "Applies to phones that allow silencing from the Alerts view."
+        }
+      }
+    },
+    "pokaz_plansze": {
+      "name": "Show the board",
+      "description": "Covers the screen with the warning for users selected in the Alerts view.",
+      "fields": {
+        "identyfikator": {
+          "name": "Identifier",
+          "description": "The identifier field from the event. Empty = a sample board."
+        },
+        "minuty": {
+          "name": "At most for",
+          "description": "The board disappears earlier when acknowledged or cancelled."
         }
       }
     }

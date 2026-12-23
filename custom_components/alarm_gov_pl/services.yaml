@@ -38,3 +38,15 @@ potwierdz:
       default: false
       selector:
         boolean:
+pokaz_plansze:
+  fields:
+    identyfikator:
+      selector:
+        text:
+    minuty:
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 120
+          unit_of_measurement: min

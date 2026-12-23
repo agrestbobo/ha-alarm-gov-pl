@@ -44,7 +44,7 @@ h2{font-size:16px;font-weight:500;margin:0 0 12px}
 button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 button.b:hover,a.b:hover{border-color:var(--primary-color)}
 .wide{grid-column:1/-1}
-.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}.card>.btns+.group{border-top:0}.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.colors label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.colors input{width:40px;height:32px;padding:2px;border:1px solid var(--divider-color);border-radius:8px;background:none;cursor:pointer;flex:none}
+.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}.card>.btns+.group{border-top:0}.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.colors label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.colors input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--primary-color)}.colors input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--divider-color);border-radius:8px;background:none;cursor:pointer;flex:none}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
 .filters label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color);min-width:0}
 select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
@@ -107,7 +107,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) { this._build(); this._loadColors(); }
+    if (first) { this._build(); this._loadColors(); this._loadScreens(); }
     this._renderNow();
     this._renderAreas();
     this._renderHistory();
@@ -146,6 +146,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._filters = el("div", { className: "filters" });
     this._chips = el("div", { className: "chips" });
     this._colors = el("div", { className: "colors" });
+    this._screens = el("div", { className: "colors" });
     const admin = this._hass.user?.is_admin;
     const test = (level) =>
       el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
@@ -180,6 +181,10 @@ class AlarmGovPlPanel extends HTMLElement {
           admin ? el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
               el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje")),
+            el("div", { className: "group" }, el("b", {}, "Plansza na ekranach"),
+              el("div", { className: "muted" }, "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie. Po zmianie wersji integracji odśwież tam stronę."),
+              this._screens,
+              el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._sampleBoard() }, "Pokaż próbną planszę (bez syreny)"))),
             el("div", { className: "group" }, el("b", {}, "Kolory poziomów"),
               el("div", { className: "muted" }, "Dla tego widoku i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne."),
               this._colors,
@@ -230,6 +235,37 @@ class AlarmGovPlPanel extends HTMLElement {
       select("hazard", "Zagrożenie", [["", "wszystkie"], ...Object.entries(HAZARDS)])[0],
       select("status", "Stan", [["", "wszystkie"], ...Object.entries(STATUS)])[0],
       select("days", "Okres", [["", "cała historia"], ["1", "ostatnia doba"], ["7", "7 dni"], ["30", "30 dni"]])[0]);
+  }
+
+  async _loadScreens() {
+    if (!this._hass.user?.is_admin) return;
+    try {
+      const users = await this._hass.callWS({ type: "alarm_gov_pl/screens" });
+      this._screens.replaceChildren(...users.map((user) =>
+        el("label", {}, el("input", { type: "checkbox", value: user.id, checked: user.selected, onchange: () => this._saveScreens() }), user.name)));
+    } catch (err) {
+      this._screens.textContent = "Nie udało się wczytać kont.";
+    }
+  }
+
+  async _sampleBoard() {
+    if (!this._screens.querySelector("input:checked")) { this._toast("Najpierw zaznacz konto"); return; }
+    try {
+      await this._hass.callService("alarm_gov_pl", "pokaz_plansze", { minuty: 1 });
+      this._toast("Plansza pokaże się na minutę");
+    } catch (err) {
+      this._toast(`Nie udało się: ${err.message}`);
+    }
+  }
+
+  async _saveScreens() {
+    try {
+      await this._hass.callWS({ type: "alarm_gov_pl/set_screens", users: [...this._screens.querySelectorAll("input:checked")].map((node) => node.value) });
+      this._toast("Ekrany zapisane");
+    } catch (err) {
+      this._toast(`Nie udało się zapisać: ${err.message}`);
+      this._loadScreens();
+    }
   }
 
   async _loadColors() {

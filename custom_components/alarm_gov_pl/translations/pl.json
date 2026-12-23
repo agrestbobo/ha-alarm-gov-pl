@@ -137,7 +137,7 @@
       "fields": {
         "identyfikator": {
           "name": "Identyfikator",
-          "description": "Pole identifier ze zdarzenia. Puste = ostatnio zgłoszone ostrzeżenie."
+          "description": "Pole identifier ze zdarzenia. Puste = wszystkie ostrzeżenia zgłoszone w ostatniej godzinie."
         },
         "kto": {
           "name": "Kto",
@@ -146,6 +146,20 @@
         "wszystkie": {
           "name": "Ucisz też telefony",
           "description": "Dotyczy telefonów, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty”."
+        }
+      }
+    },
+    "pokaz_plansze": {
+      "name": "Pokaż planszę",
+      "description": "Zasłania ekran ostrzeżeniem na kontach wybranych w widoku Alerty.",
+      "fields": {
+        "identyfikator": {
+          "name": "Identyfikator",
+          "description": "Pole identifier ze zdarzenia. Puste = próbna plansza."
+        },
+        "minuty": {
+          "name": "Najdłużej przez",
+          "description": "Plansza znika wcześniej po potwierdzeniu lub odwołaniu."
         }
       }
     }
