@@ -3,7 +3,7 @@ const TYPE = "alarm-gov-pl-card";
 const PANEL = "alarm-gov-pl";
 const LEVELS = ["P1", "P2", "P3", "P4"];
 const DEFAULT_COLORS = { P1: "#e53935", P2: "#fb8c00", P3: "#fbc02d", P4: "#1e88e5" };
-const DEFAULTS = { devices: [], levels: LEVELS, max: 3, instruction: false, hide_ok: false, open: true };
+const DEFAULTS = { devices: [], levels: LEVELS, max: 3, instruction: false, hide_ok: false, no_tap: false };
 
 // Każde urządzenie integracji to jeden obszar
 export function findAreas(hass) {
@@ -21,6 +21,8 @@ export function findAreas(hass) {
 // Co pokazać: ostrzeżenia bez powtórzeń, obszary bez danych i obserwowane obszary
 export function summarize(hass, config) {
   const all = findAreas(hass);
+  // Nic nie zaznaczono = wszystko. Pusta lista nie może po cichu ukryć alarmu
+  const levels = config.levels?.length ? config.levels : LEVELS;
   const areas = config.devices.length ? all.filter((area) => config.devices.includes(area.id)) : all;
   const alerts = new Map();
   const missing = [];
@@ -29,7 +31,7 @@ export function summarize(hass, config) {
     if (!Array.isArray(list)) { missing.push(area.name); continue; }
     for (const alert of list) {
       // Nieznany poziom pokazuj zawsze, żeby go nie zgubić
-      if (config.levels.includes(alert.priority) || !LEVELS.includes(alert.priority)) alerts.set(alert.identifier, alert);
+      if (levels.includes(alert.priority) || !LEVELS.includes(alert.priority)) alerts.set(alert.identifier, alert);
     }
   }
   const rank = (alert) => LEVELS.indexOf(alert.priority);
@@ -73,18 +75,21 @@ class AlarmGovPlCard extends HTMLElement {
 
   static getStubConfig(hass) {
     const local = findAreas(hass).filter((area) => area.teryt !== "PL" && area.name !== "cała Polska");
-    return { devices: local.map((area) => area.id) };
+    // Pełne ustawienia, bo okno edycji nie pokazuje wartości domyślnych
+    return { ...DEFAULTS, devices: local.map((area) => area.id) };
   }
 
   static getConfigForm() {
     const labels = {
       devices: "Obszary", levels: "Poziomy", max: "Najwięcej ostrzeżeń naraz", instruction: "Pokaż instrukcję, co robić",
-      hide_ok: "Ukryj, gdy nie ma ostrzeżeń", open: "Dotknięcie otwiera widok Alerty",
+      hide_ok: "Ukryj, gdy nie ma ostrzeżeń", no_tap: "Nie otwieraj widoku Alerty po dotknięciu",
     };
     const helpers = {
       devices: "Puste = wszystkie. Nazwę obszaru zmienisz w ustawieniach jego urządzenia.",
       hide_ok: "Przy braku danych karta i tak się pokaże.",
-      open: "Wyłącz na tablecie na ścianie, żeby nikt nie wyszedł z dashboardu.",
+      levels: "Nic nie zaznaczone = wszystkie.",
+      max: "Domyślnie 3. O pozostałych karta napisze, ile ich jest.",
+      no_tap: "Przydatne na tablecie na ścianie, żeby nikt nie wyszedł z dashboardu.",
     };
     return {
       schema: [
@@ -95,7 +100,7 @@ class AlarmGovPlCard extends HTMLElement {
         { name: "max", selector: { number: { min: 1, max: 10, step: 1, mode: "slider" } } },
         { name: "instruction", selector: { boolean: {} } },
         { name: "hide_ok", selector: { boolean: {} } },
-        { name: "open", selector: { boolean: {} } },
+        { name: "no_tap", selector: { boolean: {} } },
       ],
       computeLabel: (field) => labels[field.name],
       computeHelper: (field) => helpers[field.name],
@@ -104,7 +109,8 @@ class AlarmGovPlCard extends HTMLElement {
 
   setConfig(config) {
     if (config.devices && !Array.isArray(config.devices)) throw new Error("„devices” musi być listą");
-    this._config = { ...DEFAULTS, ...config };
+    // open: false to zapis z wersji 0.9.0
+    this._config = { ...DEFAULTS, no_tap: config.open === false, ...config };
     this._key = null;
     this._render();
   }
@@ -154,7 +160,7 @@ class AlarmGovPlCard extends HTMLElement {
     this._key = key;
     this._data = data;
 
-    const { max, instruction, open } = this._config;
+    const { max, instruction, no_tap: noTap } = this._config;
     const rows = data.alerts.slice(0, max).map((alert) => {
       const color = this._colors[alert.priority] || this._colors.P1;
       const row = el("div", { className: "row alert" }, icon("mdi:alert", color), el("div", {},
@@ -176,7 +182,7 @@ class AlarmGovPlCard extends HTMLElement {
     }
 
     const card = el("ha-card", {}, ...rows);
-    if (open && this._hass.panels?.[PANEL]) {
+    if (!noTap && this._hass.panels?.[PANEL]) {
       card.classList.add("open");
       card.tabIndex = 0;
       card.setAttribute("role", "link");

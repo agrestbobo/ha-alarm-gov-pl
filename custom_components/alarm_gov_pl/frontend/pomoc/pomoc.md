@@ -38,7 +38,7 @@ W karcie **Ustawienia** zaznacz konto, na które zalogowany jest tablet. Potem k
 
 ## 6. Dodaj kartę na dashboard
 
-Na dowolnym dashboardzie wybierz **Edytuj → Dodaj kartę → Ostrzeżenia dla Polski**, zaznacz obszary i zapisz. Na tablecie na ścianie wyłącz **Dotknięcie otwiera widok Alerty**.
+Na dowolnym dashboardzie wybierz **Edytuj → Dodaj kartę → Ostrzeżenia dla Polski**, zaznacz obszary i zapisz. Na tablecie na ścianie włącz **Nie otwieraj widoku Alerty po dotknięciu**.
 
 Nazwę obszaru, np. na „Dom”, zmienisz w **Ustawienia → Urządzenia i usługi → Ostrzeżenia dla Polski** → urządzenie → ołówek.
 

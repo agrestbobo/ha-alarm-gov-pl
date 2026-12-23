@@ -28,11 +28,17 @@ const ids = (data) => data.alerts.map((item) => item.identifier);
 
 assert.deepStrictEqual(ids(summarize(hass, { ...config, devices: ["a", "b"] })), ["3", "2", "1"]);
 assert.deepStrictEqual(ids(summarize(hass, { ...config, devices: ["a", "b"], levels: ["P1"] })), ["3", "2"]);
+for (const levels of [[], undefined]) {
+  assert.deepStrictEqual(ids(summarize(hass, { devices: ["a", "b"], levels })), ["3", "2", "1"]);
+}
 assert.deepStrictEqual(summarize(hass, config).missing, ["Gdynia"]);
 assert.deepStrictEqual(summarize(hass, { ...config, devices: ["pl"] }), { areas: ["cała Polska"], missing: [], alerts: [] });
 assert.deepStrictEqual(summarize(hass, { ...config, devices: ["usunięty"] }).areas, []);
 hass.devices.a.name_by_user = "Dom";
 assert.deepStrictEqual(summarize(hass, { ...config, devices: ["a"] }).areas, ["Dom"]);
 assert.deepStrictEqual(defined["alarm-gov-pl-card"].getStubConfig(hass).devices, ["a", "c", "b"]);
+const Card = defined["alarm-gov-pl-card"];
+const fields = Card.getConfigForm().schema.map((field) => field.name);
+assert.deepStrictEqual(Object.keys(Card.getStubConfig(hass)).sort(), [...fields].sort());
 assert.strictEqual(window.customCards.length, 1);
 console.log("OK");

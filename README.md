@@ -112,7 +112,7 @@ Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsz
 - jeden lub kilka obszarów, razem bez powtórzeń,
 - poziomy i liczba ostrzeżeń naraz, opcjonalnie z instrukcją, co robić,
 - ukrywanie, gdy nie ma ostrzeżeń; przy braku danych karta i tak się pokaże,
-- dotknięcie otwiera widok Alerty, na tablecie na ścianie można to wyłączyć.
+- dotknięcie otwiera widok Alerty, na tablecie na ścianie włącz **Nie otwieraj widoku Alerty po dotknięciu**.
 
 Kolory są te same co w widoku Alerty. Nazwy obszarów pochodzą z urządzeń integracji, więc zmienisz je w ustawieniach urządzenia, np. na „Dom”. Jeśli karty nie ma na liście, odśwież stronę.
 
