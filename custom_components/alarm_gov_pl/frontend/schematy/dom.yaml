@@ -1,0 +1,530 @@
+blueprint:
+  name: Ostrzeżenia dla Polski – alarm w domu
+  description: >-
+    Przy ostrzeżeniu z nieoficjalnej integracji „Ostrzeżenia dla Polski” włącza syrenę na
+    głośnikach i zmienia światła na kolor ostrzeżenia. Wystarczy jedna taka automatyzacja na dom.
+
+
+    Alarm kończy się po potwierdzeniu („Potwierdzam” w telefonie albo „Wycisz
+    alarm” w widoku Alerty), po odwołaniu ostrzeżenia lub po ustawionym czasie.
+
+
+    Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
+
+
+    Wersja schematu: 3
+  domain: automation
+  author: agrestbobo
+  source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
+  homeassistant:
+    min_version: 2025.8.0
+  input:
+    obszary:
+      name: Obszary
+      description: Wybierz „Zmiana ostrzeżenia” dla każdego obszaru.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: alarm_gov_pl
+              domain: event
+    poziomy:
+      name: Poziomy
+      description: P1 alarm, P2 ostrzeżenie, P3 uwaga, P4 informacja.
+      default: [P1]
+      selector:
+        select:
+          multiple: true
+          options: [P1, P2, P3, P4]
+    czas:
+      name: Najdłużej przez
+      default: 120
+      selector:
+        number:
+          min: 10
+          max: 600
+          step: 10
+          unit_of_measurement: s
+          mode: slider
+    dzwiek:
+      name: Głośniki
+      icon: mdi:speaker
+      input:
+        glosniki:
+          name: Głośniki
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: media_player
+        glosnosc:
+          name: Głośność
+          description: Po alarmie wraca poprzednia.
+          default: 60
+          selector:
+            number:
+              min: 5
+              max: 100
+              step: 5
+              unit_of_measurement: "%"
+              mode: slider
+        nagranie:
+          name: Dźwięk
+          default: syrena
+          selector:
+            select:
+              options:
+                - label: Syrena
+                  value: syrena
+                - label: Gong
+                  value: gong
+                - label: Bez dźwięku, tylko głos
+                  value: brak
+        wlasne:
+          name: Własny dźwięk
+          description: Adres pliku, np. /local/moja_syrena.mp3. Zastępuje wybór powyżej.
+          default: ""
+          selector:
+            text:
+        glos:
+          name: Czytaj treść głosem
+          description: Wybierz silnik mowy. Puste pole = bez czytania.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: tts
+    swiatlo:
+      name: Światła
+      icon: mdi:lightbulb-alert
+      input:
+        swiatla:
+          name: Światła
+          description: >-
+            Pojedyncze żarówki i grupy. Kolorowe świecą kolorem ostrzeżenia, białe
+            ściemnialne pulsują jasnością. Zwykłe włącz/wyłącz wybierz niżej.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: light
+        efekt:
+          name: Efekt
+          default: pulsuje
+          selector:
+            select:
+              options:
+                - label: Pulsowanie (płynnie jaśniej i ciemniej)
+                  value: pulsuje
+                - label: Mruganie (włącz i wyłącz)
+                  value: mruga
+                - label: Świeci ciągle
+                  value: ciagle
+        kolory:
+          name: Kolory
+          default: widok
+          selector:
+            select:
+              options:
+                - label: Takie jak w widoku Alerty
+                  value: widok
+                - label: Własne, wybrane poniżej
+                  value: wlasne
+        kolor_p1:
+          name: Własny kolor P1 (alarm)
+          default: [255, 0, 0]
+          selector:
+            color_rgb:
+        kolor_p2:
+          name: Własny kolor P2 (ostrzeżenie)
+          default: [255, 110, 0]
+          selector:
+            color_rgb:
+        kolor_p3:
+          name: Własny kolor P3 (uwaga)
+          default: [255, 200, 0]
+          selector:
+            color_rgb:
+        kolor_p4:
+          name: Własny kolor P4 (informacja)
+          default: [0, 90, 255]
+          selector:
+            color_rgb:
+        jasnosc:
+          name: Jasność
+          default: 100
+          selector:
+            number:
+              min: 10
+              max: 100
+              step: 5
+              unit_of_measurement: "%"
+              mode: slider
+        tempo:
+          name: Tempo mrugania i pulsowania
+          description: Zmiana co tyle sekund. Szybkie mruganie może być groźne dla osób z padaczką światłoczułą, dlatego najmniej to 1 s.
+          default: 2
+          selector:
+            number:
+              min: 1
+              max: 5
+              step: 1
+              unit_of_measurement: s
+              mode: slider
+        zwykle:
+          name: Zwykłe światła na przełącznikach
+          description: >-
+            Lampy bez regulacji, sterowane przekaźnikiem, gniazdkiem lub przełącznikiem
+            ściennym (Zigbee, Wi-Fi, Z-Wave). Nie wybieraj przełączników, które odcinają
+            prąd inteligentnym żarówkom, ani takich, do których podłączone jest coś innego niż lampa.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: [switch, light]
+        zwykle_efekt:
+          name: Zwykłe światła – efekt
+          description: Mruganie zużywa styki przekaźników i słychać je w ścianie, dlatego zalecane jest ciągłe świecenie.
+          default: ciagle
+          selector:
+            select:
+              options:
+                - label: Świecą ciągle
+                  value: ciagle
+                - label: Mrugają
+                  value: mruga
+        zwykle_co:
+          name: Zwykłe światła – mrugaj co
+          default: 5
+          selector:
+            number:
+              min: 3
+              max: 15
+              step: 1
+              unit_of_measurement: s
+              mode: slider
+        po_alarmie:
+          name: Po alarmie
+          default: przywroc
+          selector:
+            select:
+              options:
+                - label: Przywróć poprzedni stan
+                  value: przywroc
+                - label: Zostaw włączone
+                  value: wlaczone
+    ekrany:
+      name: Ekrany
+      icon: mdi:monitor-dashboard
+      input:
+        plansza:
+          name: Plansza na cały ekran
+          description: >-
+            Pokazuje się tam, gdzie otwarty jest Home Assistant, np. na tablecie na
+            ścianie. Konta wybierasz w widoku Alerty → Ustawienia → Plansza na ekranach.
+          default: true
+          selector:
+            boolean:
+        plansza_czas:
+          name: Plansza zostaje najdłużej
+          description: Znika wcześniej po potwierdzeniu albo odwołaniu ostrzeżenia.
+          default: 30
+          selector:
+            number:
+              min: 1
+              max: 120
+              step: 1
+              unit_of_measurement: min
+              mode: slider
+    dodatkowe:
+      name: Dodatkowo
+      icon: mdi:tune
+      collapsed: true
+      input:
+        warunki:
+          name: Tylko gdy
+          description: Na przykład ktoś jest w domu albo jest po 7:00.
+          default: []
+          selector:
+            condition:
+        proby:
+          name: Uruchamiaj przy próbach
+          default: true
+          selector:
+            boolean:
+        cwiczenia:
+          name: Uruchamiaj przy ćwiczeniach
+          description: Zadziała tylko, gdy ćwiczenia są też włączone w opcjach obszaru.
+          default: false
+          selector:
+            boolean:
+        na_start:
+          name: Dodatkowe akcje na początku
+          description: Na przykład podniesienie rolet. Dane alertu są w zmiennej „alert”.
+          default: []
+          selector:
+            action:
+        na_koniec:
+          name: Dodatkowe akcje na końcu
+          default: []
+          selector:
+            action:
+
+triggers:
+  - trigger: event
+    event_type: alarm_gov_pl_alert
+
+variables:
+  alert: "{{ dict(trigger.event.data) }}"
+  obszary: !input obszary
+  poziomy: !input poziomy
+  czas: !input czas
+  glosniki: !input glosniki
+  glosnosc: !input glosnosc
+  nagranie: !input nagranie
+  wlasne: !input wlasne
+  glos: !input glos
+  swiatla: !input swiatla
+  efekt: !input efekt
+  kolory: !input kolory
+  kolor_p1: !input kolor_p1
+  kolor_p2: !input kolor_p2
+  kolor_p3: !input kolor_p3
+  kolor_p4: !input kolor_p4
+  jasnosc: !input jasnosc
+  tempo: !input tempo
+  zwykle: !input zwykle
+  zwykle_efekt: !input zwykle_efekt
+  zwykle_co: !input zwykle_co
+  po_alarmie: !input po_alarmie
+  plansza: !input plansza
+  plansza_czas: !input plansza_czas
+  proby: !input proby
+  cwiczenia: !input cwiczenia
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% set d = trigger.event.data %}
+      {% set moje = obszary | map('config_entry_id') | list %}
+      {% if d.type not in ['new', 'updated'] %}false
+      {% elif d.test %}{{ proby and d.priority in poziomy }}{% else %}
+      {{ d.entry_id in moje
+         and not (d.reported_by | select('in', moje) | list)
+         and (d.priority in poziomy or d.priority not in ['P1', 'P2', 'P3', 'P4'])
+         and (cwiczenia or not d.exercise) }}{% endif %}
+  - condition: and
+    conditions: !input warunki
+
+actions:
+  - variables:
+      plik: "{{ wlasne if wlasne else '' if nagranie == 'brak' else '/alarm_gov_pl/' ~ nagranie ~ '.mp3' }}"
+      # Co ile sekund zaczyna się nagranie; z czytaniem robimy miejsce na głos
+      cykl: "{{ 26 if glos and plik else 14 }}"
+      kolor: "{{ alert.light_color if kolory == 'widok' and alert.light_color is defined else {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1) }}"
+      z_obrazem: "{{ glosniki | select('in', integration_entities('cast')) | list if alert.image else [] }}"
+      bez_obrazu: "{{ glosniki | reject('in', integration_entities('cast')) | list if alert.image else glosniki }}"
+      # Głośność i to, co grało. Radio wróci samo, Spotify trzeba wznowić ręcznie.
+      poprzednie: >-
+        {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% set u = state_attr(g, 'media_content_id') | string %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level') | float(-1), 'u': u if is_state(g, 'playing') and u.startswith('http') else '', 't': state_attr(g, 'media_content_type') or 'music'}] %}{% endfor %}{{ ns.l }}
+      tekst: "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area if alert.area | length < 80 else '' }}. {{ (alert.instruction or '')[:200] }}"
+  - if:
+      - condition: template
+        value_template: "{{ plansza }}"
+    then:
+      - action: alarm_gov_pl.pokaz_plansze
+        continue_on_error: true
+        data:
+          identyfikator: "{{ alert.identifier }}"
+          minuty: "{{ plansza_czas }}"
+  - if:
+      - condition: template
+        value_template: "{{ (swiatla + zwykle) | count > 0 }}"
+    then:
+      - action: scene.create
+        continue_on_error: true
+        data:
+          scene_id: alarm_gov_pl_przed_alarmem
+          # Każda żarówka z grupy osobno, bo mogą świecić różnie
+          snapshot_entities: "{{ expand(swiatla + zwykle) | map(attribute='entity_id') | list or swiatla + zwykle }}"
+  - if:
+      - condition: template
+        value_template: "{{ glosniki | count > 0 }}"
+    then:
+      - action: media_player.volume_set
+        continue_on_error: true
+        target:
+          entity_id: "{{ glosniki }}"
+        data:
+          volume_level: "{{ glosnosc / 100 }}"
+  - choose: []
+    default: !input na_start
+  - repeat:
+      while:
+        - condition: template
+          value_template: >-
+            {% set ns = namespace(ok=false, trwa=alert.test) %}
+            {% for e in integration_entities('alarm_gov_pl') %}
+            {% if alert.identifier in (state_attr(e, 'acknowledgements') or []) | map(attribute='identifier') %}{% set ns.ok = true %}{% endif %}
+            {% if alert.identifier in (state_attr(e, 'alerts') or []) | map(attribute='identifier') %}{% set ns.trwa = true %}{% endif %}
+            {% endfor %}
+            {{ (repeat.index - 1) * tempo < czas and not ns.ok and (ns.trwa or repeat.index * tempo < 10) }}
+      sequence:
+        - variables:
+            sekunda: "{{ ((repeat.index - 1) * tempo) | int }}"
+            swieci: "{{ repeat.index % 2 == 1 }}"
+        - if:
+            - condition: template
+              value_template: "{{ glosniki | count > 0 and plik != '' and sekunda % cykl < tempo }}"
+          then:
+            # Google Cast z ekranem pokaże planszę obok dźwięku, bez przerywania go
+            - if:
+                - condition: template
+                  value_template: "{{ z_obrazem | count > 0 }}"
+              then:
+                - action: media_player.play_media
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ z_obrazem }}"
+                  data:
+                    media_content_id: "{{ plik }}"
+                    media_content_type: music
+                    extra:
+                      metadata:
+                        metadataType: 3
+                        title: "{{ alert.priority }}: {{ alert.headline }}"
+                        artist: "{{ alert.area[:100] }}"
+                        images:
+                          - url: "{{ alert.image }}"
+            - if:
+                - condition: template
+                  value_template: "{{ bez_obrazu | count > 0 }}"
+              then:
+                - action: media_player.play_media
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ bez_obrazu }}"
+                  data:
+                    media_content_id: "{{ plik }}"
+                    media_content_type: music
+        - if:
+            - condition: template
+              value_template: "{{ glosniki | count > 0 and glos | count > 0 and (sekunda + cykl - (12 if plik else 0)) % cykl < tempo }}"
+          then:
+            - action: tts.speak
+              continue_on_error: true
+              target:
+                entity_id: "{{ glos[0] }}"
+              data:
+                media_player_entity_id: "{{ glosniki }}"
+                message: "{{ tekst }}"
+        - if:
+            - condition: template
+              value_template: "{{ swiatla | count > 0 and (efekt != 'ciagle' or repeat.first) }}"
+          then:
+            - if:
+                - condition: template
+                  value_template: "{{ swieci or efekt == 'pulsuje' }}"
+              then:
+                - action: light.turn_on
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ swiatla }}"
+                  data:
+                    rgb_color: "{{ kolor }}"
+                    brightness_pct: "{{ jasnosc if swieci else [jasnosc * 0.15, 5] | max | int }}"
+                    transition: "{{ tempo * 0.8 if efekt == 'pulsuje' and not repeat.first else 0 }}"
+              else:
+                - action: light.turn_off
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ swiatla }}"
+        # Zwykłe światła mają własne, wolniejsze tempo
+        - if:
+            - condition: template
+              value_template: >-
+                {% set co = [(zwykle_co / tempo) | round(0, 'ceil') | int, 1] | max %}
+                {{ zwykle | count > 0 and (repeat.first or (zwykle_efekt == 'mruga' and (repeat.index - 1) % co == 0)) }}
+          then:
+            - action: >-
+                {% set co = [(zwykle_co / tempo) | round(0, 'ceil') | int, 1] | max %}
+                {{ 'homeassistant.turn_on' if ((repeat.index - 1) // co) % 2 == 0 else 'homeassistant.turn_off' }}
+              continue_on_error: true
+              target:
+                entity_id: "{{ zwykle }}"
+        - delay:
+            seconds: !input tempo
+  - if:
+      - condition: template
+        value_template: "{{ glosniki | count > 0 }}"
+    then:
+      - action: media_player.media_stop
+        continue_on_error: true
+        target:
+          entity_id: "{{ glosniki }}"
+      - repeat:
+          for_each: "{{ poprzednie }}"
+          sequence:
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.item.v >= 0 }}"
+              then:
+                - action: media_player.volume_set
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ repeat.item.e }}"
+                  data:
+                    volume_level: "{{ repeat.item.v }}"
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.item.u != '' }}"
+              then:
+                - action: media_player.play_media
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ repeat.item.e }}"
+                  data:
+                    media_content_id: "{{ repeat.item.u }}"
+                    media_content_type: "{{ repeat.item.t }}"
+  - if:
+      - condition: template
+        value_template: "{{ (swiatla + zwykle) | count > 0 }}"
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ po_alarmie == 'przywroc' }}"
+        then:
+          - action: scene.turn_on
+            continue_on_error: true
+            target:
+              entity_id: scene.alarm_gov_pl_przed_alarmem
+        else:
+          - if:
+              - condition: template
+                value_template: "{{ swiatla | count > 0 }}"
+            then:
+              - action: light.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ swiatla }}"
+                data:
+                  color_temp_kelvin: 4000
+                  brightness_pct: "{{ jasnosc }}"
+          - if:
+              - condition: template
+                value_template: "{{ zwykle | count > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ zwykle }}"
+  - choose: []
+    default: !input na_koniec
+
+# Drugi alarm w trakcie pierwszego niczego nie zmienia: dom już alarmuje
+mode: single
+max_exceeded: silent

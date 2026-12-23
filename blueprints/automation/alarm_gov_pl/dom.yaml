@@ -10,6 +10,9 @@ blueprint:
 
 
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
+
+
+    Wersja schematu: 3
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml

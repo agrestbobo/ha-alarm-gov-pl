@@ -44,11 +44,13 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 2. Zainstaluj i uruchom ponownie Home Assistanta.
 3. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski**.
 4. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo.
-5. Zgódź się na dodanie widoku „Alerty” do menu bocznego i dodaj [powiadomienia na telefon](#powiadomienia-na-telefon).
+5. Zgódź się na dodanie widoku „Alerty” do menu bocznego.
+6. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „+ Dodaj osobę”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
+7. Kliknij **Próba P2** i sprawdź, czy telefon się odezwał. [Więcej o powiadomieniach](#powiadomienia-na-telefon)
 
 Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wybranego obszaru (przy konfiguracji i pobieraniu historii).
 
-**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta, odśwież stronę na tabletach i zaimportuj ponownie używane schematy (Ustawienia → Automatyzacje i sceny → Schematy → ⋮ → Importuj ponownie). Ustawienia zostają.
+**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta i odśwież stronę na tabletach. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
 
 ## Encje
 

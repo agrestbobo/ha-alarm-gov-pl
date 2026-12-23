@@ -37,6 +37,13 @@ class YamlTest(unittest.TestCase):
                     set(re.findall(r"!input (\w+)", text)),
                 )
 
+    def test_bundled_blueprints_are_the_same(self):
+        bundled = ROOT / "custom_components/alarm_gov_pl/frontend/schematy"
+        for file in BLUEPRINTS.glob("*.yaml"):
+            text = file.read_text(encoding="utf-8")
+            self.assertEqual(text, (bundled / file.name).read_text(encoding="utf-8"))
+            self.assertRegex(text, r"Wersja schematu: \d+")
+
     def test_dashboard(self):
         text = (ROOT / "dashboard/alerty.yaml").read_text(encoding="utf-8")
         self.assertEqual(len(yaml.safe_load(text)["sections"]), 3)
