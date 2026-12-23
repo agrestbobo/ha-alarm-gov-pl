@@ -20,7 +20,7 @@ blueprint:
   input:
     kto:
       name: Imię
-      description: Pokaże się przy potwierdzeniu, np. „potwierdził: Robert”.
+      description: Pokaże się w widoku Alerty przy potwierdzonym ostrzeżeniu.
       default: telefon
       selector:
         text:

@@ -18,7 +18,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - run: pip install pyyaml
       - run: python tests/test_logic.py
+      - run: python tests/test_yaml.py
+      - run: node --check custom_components/alarm_gov_pl/frontend/panel.js
 
   hassfest:
     runs-on: ubuntu-latest
