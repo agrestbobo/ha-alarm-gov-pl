@@ -1,7 +1,7 @@
 blueprint:
-  name: Ostrzeżenia alarm.gov.pl na telefon
+  name: Ostrzeżenia dla Polski – na telefon
   description: >-
-    Powiadamia o ostrzeżeniach z nieoficjalnej integracji alarm.gov.pl.
+    Powiadamia o ostrzeżeniach z nieoficjalnej integracji „Ostrzeżenia dla Polski”.
     Najwygodniej zrobić osobną automatyzację dla każdej osoby, wtedy każdy ma
     własne poziomy, obszary i dźwięk.
 

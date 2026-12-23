@@ -1,6 +1,6 @@
 {
   "domain": "alarm_gov_pl",
-  "name": "Ostrzeżenia alarm.gov.pl (nieoficjalna)",
+  "name": "Ostrzeżenia dla Polski (nieoficjalne)",
   "categories": [
     "weather_alerts.public_warnings"
   ],
@@ -19,5 +19,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/agrestbobo/ha-alarm-gov-pl/issues",
   "requirements": [],
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

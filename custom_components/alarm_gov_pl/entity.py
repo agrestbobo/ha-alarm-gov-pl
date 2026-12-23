@@ -24,7 +24,7 @@ class AlarmGovPlEntity(CoordinatorEntity[AlarmGovPlCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=f"Ostrzeżenia {entry.data[CONF_AREA]}",
-            manufacturer="alarm.gov.pl (nieoficjalnie)",
+            manufacturer="Dane z alarm.gov.pl",
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=PORTAL_URL,
         )

@@ -44,6 +44,7 @@ h2{font-size:16px;font-weight:500;margin:0 0 12px}
 button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 button.b:hover,a.b:hover{border-color:var(--primary-color)}
 .wide{grid-column:1/-1}
+.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
 .filters label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color);min-width:0}
 select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
@@ -147,10 +148,13 @@ class AlarmGovPlPanel extends HTMLElement {
     const admin = this._hass.user?.is_admin;
     const test = (level) =>
       el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
-    const list = (kind, name) => [
-      el("button", { className: "b", onclick: () => this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS[kind])}`) }, name),
-      el("button", { className: "b", "aria-label": `Dodaj: ${name}`, onclick: () => this._add(kind) }, "+ Dodaj"),
+    const list = (kind, add) => [
+      el("button", { className: "b", onclick: () => this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS[kind])}`) }, "Zmień ustawienia"),
+      el("button", { className: "b", onclick: () => this._add(kind) }, add),
     ];
+    const group = (title, text, ...buttons) =>
+      el("div", { className: "group" }, el("b", {}, title), el("div", { className: "muted" }, text),
+        el("div", { className: "btns" }, ...buttons));
     this._root = el("div", { className: this._narrow ? "narrow" : "" },
       el("header", {},
         el("button", { className: "menu", title: "Menu", "aria-label": "Menu", onclick: () =>
@@ -160,12 +164,17 @@ class AlarmGovPlPanel extends HTMLElement {
         el("div", { className: "col" },
           el("section", { className: "card" }, el("h2", {}, "Teraz"), this._now),
           admin ? el("section", { className: "card" }, el("h2", {}, "Powiadomienia"),
-            el("div", { className: "btns" },
-              ...list("telefon", "Na telefon"), ...list("dom", "Alarm w domu"),
-              el("button", { className: "b wide", onclick: () => this._silence() }, "Wycisz alarm"),
-              test("P1"), test("P2"),
-              el("a", { className: "b wide", href: HELP_URL, target: "_blank", rel: "noopener" }, "Jak ustawić syrenę w telefonie"),
-              el("a", { className: "b wide", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk syreny")),
+            group("W trakcie alarmu", "Ucisza telefony, głośniki i światła i zapisuje, kto potwierdził.",
+              el("button", { className: "b wide", onclick: () => this._silence() }, "Wycisz alarm")),
+            group("Telefony", "Kto dostaje ostrzeżenia, o jakich poziomach i jak głośno. Jedna automatyzacja na osobę.",
+              ...list("telefon", "+ Dodaj osobę")),
+            group("Dom", "Syrena na głośnikach i kolorowe światła. Jedna automatyzacja na dom.",
+              ...list("dom", "+ Dodaj alarm")),
+            group("Sprawdź działanie", "Wysyła wiadomość z dopiskiem TEST do wszystkich, którzy mają włączone próby.",
+              test("P1"), test("P2")),
+            group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.",
+              el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
+              el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
             this._acks) : null,
           admin ? el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
@@ -317,7 +326,7 @@ class AlarmGovPlPanel extends HTMLElement {
   }
 
   async _test(level) {
-    if (level === "P1" && !confirm("Wysłać próbny alarm P1? Telefony z powiadomieniami mogą głośno zadzwonić.")) return;
+    if (level === "P1" && !confirm("Wysłać próbny alarm P1? Telefony, głośniki i światła z włączonymi próbami zareagują jak przy prawdziwym alarmie.")) return;
     try {
       await this._hass.callService("alarm_gov_pl", "wyslij_probne", {
         poziom: level, naglowek: level === "P1" ? "próba alarmu" : "próba ostrzeżenia" });

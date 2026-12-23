@@ -1,7 +1,7 @@
 blueprint:
-  name: Alarm w domu (alarm.gov.pl)
+  name: Ostrzeżenia dla Polski – alarm w domu
   description: >-
-    Przy ostrzeżeniu z nieoficjalnej integracji alarm.gov.pl włącza syrenę na
+    Przy ostrzeżeniu z nieoficjalnej integracji „Ostrzeżenia dla Polski” włącza syrenę na
     głośnikach i zmienia światła na kolor ostrzeżenia. Wystarczy jedna taka automatyzacja na dom.
 
 

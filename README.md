@@ -1,4 +1,4 @@
-# Ostrzeżenia alarm.gov.pl dla Home Assistanta (nieoficjalna)
+# Ostrzeżenia dla Polski (nieoficjalne) – integracja Home Assistant
 
 Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov.pl](https://alarm.gov.pl) (PL-CAP) dla wybranej gminy, powiatu, województwa albo całego kraju.
 
@@ -11,7 +11,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 
 1. **Ustawienia → Marketplace → ⋮ → Własne repozytoria**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`, typ: integracja.
 2. Zainstaluj i uruchom ponownie Home Assistanta.
-3. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia alarm.gov.pl**.
+3. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski**.
 4. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo.
 5. Zgódź się na dodanie widoku „Alerty” do menu bocznego i dodaj [powiadomienia na telefon](#powiadomienia-na-telefon).
 

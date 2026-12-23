@@ -24,7 +24,7 @@ sections:
           {% if dane.a is none %}⚪ **{{ nazwa }}**: brak danych, sprawdź [alarm.gov.pl](https://alarm.gov.pl)<br>{% elif not dane.a %}🟢 **{{ nazwa }}**: brak ostrzeżeń<br>{% else %}{{ ikony.get(dane.a[0].priority, '🔴') }} **{{ nazwa }}**: aktywne ostrzeżenia: {{ dane.a | count }}<br>{% endif %}
           {% set ns.alerty = ns.alerty + (dane.a or []) | rejectattr('identifier', 'in', ns.alerty | map(attribute='identifier') | list) | list %}
           {% endfor %}
-          {% if not ns.ile %}Dodaj pierwszy obszar: Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia alarm.gov.pl.{% endif %}
+          {% if not ns.ile %}Dodaj pierwszy obszar: Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski.{% endif %}
           {% for x in (ns.alerty | sort(attribute='priority'))[:10] %}
 
           <ha-alert alert-type="{{ {'P1': 'error', 'P2': 'warning'}.get(x.priority, 'info') }}" title="{{ x.priority }}: {{ x.headline | e }}">{{ x.area | e }}<br>{{ (x.instruction or '') | e | replace('\n', '<br>') }}<br>Do {{ as_local(as_datetime(x.expires)).strftime('%d.%m %H:%M') if x.expires else 'odwołania' }} · {{ (x.sender or 'alarm.gov.pl') | e }}</ha-alert>
