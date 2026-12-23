@@ -188,7 +188,7 @@ Zasłania cały ekran treścią ostrzeżenia, z przyciskami „Potwierdzam” i 
 
 > **Na jednym kanale publicznym powinna nadawać jedna osoba.** Najpierw zapytaj na kanale albo poobserwuj go przez jakiś czas, czy ktoś już to robi. Jeśli tak, nie uruchamiaj tego schematu.
 
-Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajesz na telefon pytanie z gotową, krótką treścią i dopiero przycisk „Wyślij” nadaje ją w eter. Bez kliknięcia nic nie idzie. Na kanał prywatny, np. rodzinny, ostrzeżenia mogą iść od razu.
+Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajesz na telefon pytanie z gotową, krótką treścią i dopiero przycisk „Wyślij” nadaje ją w eter. Bez kliknięcia nic nie idzie, chyba że wybierzesz inaczej. Na kanał prywatny, np. rodzinny, ostrzeżenia mogą iść od razu.
 
 1. Dodaj w integracji obszar **cała Polska**, wtedy zadziała każda reguła.
 2. Utwórz pomocnik **Tekst** z limitem 255 znaków. Schemat zapisuje w nim, co i gdzie wysłano.
@@ -204,6 +204,7 @@ Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajes
 
 Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pochodzi z Twojego węzła, a obszarów ze słownika alarm.gov.pl. Obie odświeżają się po otwarciu widoku Alerty.
 
+- „Zapytaj, a bez odpowiedzi wyślij samo” przydaje się w nocy. Działa tylko dla P1, po czasie ustawionym w wierszu (1–30 min). Nie wyśle, gdy ktoś inny nadał już to samo albo ostrzeżenie w tym czasie odwołano lub zmieniono.
 - „Od razu” działa tylko na kanałach prywatnych. Kanały z # i Public słyszą obcy, więc schemat zawsze najpierw zapyta.
 - Ostrzeżenie dla całego kraju idzie tylko na kanały z wierszy „cała Polska”.
 - Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane.
