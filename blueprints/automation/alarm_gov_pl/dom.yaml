@@ -118,23 +118,33 @@ blueprint:
                   value: mruga
                 - label: Świeci ciągle
                   value: ciagle
+        kolory:
+          name: Kolory
+          default: widok
+          selector:
+            select:
+              options:
+                - label: Takie jak w widoku Alerty
+                  value: widok
+                - label: Własne, wybrane poniżej
+                  value: wlasne
         kolor_p1:
-          name: Kolor P1 (alarm)
+          name: Własny kolor P1 (alarm)
           default: [255, 0, 0]
           selector:
             color_rgb:
         kolor_p2:
-          name: Kolor P2 (ostrzeżenie)
+          name: Własny kolor P2 (ostrzeżenie)
           default: [255, 110, 0]
           selector:
             color_rgb:
         kolor_p3:
-          name: Kolor P3 (uwaga)
+          name: Własny kolor P3 (uwaga)
           default: [255, 200, 0]
           selector:
             color_rgb:
         kolor_p4:
-          name: Kolor P4 (informacja)
+          name: Własny kolor P4 (informacja)
           default: [0, 90, 255]
           selector:
             color_rgb:
@@ -219,6 +229,7 @@ variables:
   glos: !input glos
   swiatla: !input swiatla
   efekt: !input efekt
+  kolory: !input kolory
   kolor_p1: !input kolor_p1
   kolor_p2: !input kolor_p2
   kolor_p3: !input kolor_p3
@@ -248,7 +259,7 @@ actions:
       plik: "{{ wlasne if wlasne else '' if nagranie == 'brak' else '/alarm_gov_pl/' ~ nagranie ~ '.mp3' }}"
       # Co ile sekund zaczyna się nagranie; z czytaniem robimy miejsce na głos
       cykl: "{{ 26 if glos and plik else 14 }}"
-      kolor: "{{ {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1) }}"
+      kolor: "{{ alert.light_color if kolory == 'widok' and alert.light_color is defined else {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1) }}"
       # Głośność i to, co grało. Radio wróci samo, Spotify trzeba wznowić ręcznie.
       poprzednie: >-
         {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% set u = state_attr(g, 'media_content_id') | string %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level') | float(-1), 'u': u if is_state(g, 'playing') and u.startswith('http') else '', 't': state_attr(g, 'media_content_type') or 'music'}] %}{% endfor %}{{ ns.l }}

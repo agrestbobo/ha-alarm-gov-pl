@@ -168,6 +168,15 @@ class LogicTest(unittest.TestCase):
         many = [{**ALARM, "identifier": f"X{i}"} for i in range(30)]
         self.assertEqual(len(logic.merge_history([], many, NOW, 30, 10)), 10)
 
+    def test_colors(self):
+        default = logic.clean_colors(None)
+        self.assertEqual(default, logic.DEFAULT_COLORS)
+        self.assertEqual(logic.event_colors("P1", default)["light_color"], [255, 0, 0])
+        own = logic.clean_colors({"P2": "#00FF10", "P3": "zielony", "X": "#000000"})
+        self.assertEqual(own, {**default, "P2": "#00ff10"})
+        self.assertEqual(logic.event_colors("P2", own)["light_color"], [0, 255, 16])
+        self.assertEqual(logic.event_colors(None, own)["color"], default["P1"])
+
     def test_covers_both_ways(self):
         def codes(*values):
             return {"geocodes": [{"value": value} for value in values]}

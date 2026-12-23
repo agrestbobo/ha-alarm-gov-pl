@@ -13,7 +13,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
 from .api import AlarmGovPlError
+from .colors import async_get_colors
 from .const import CONF_PANEL, DOMAIN, PANEL_URL, VERSION
+from .logic import LEVELS
 from .source import async_get_source
 
 _REGISTERED = f"{DOMAIN}_panel"
@@ -26,6 +28,8 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
         [StaticPathConfig(f"/{DOMAIN}", str(path), False)]
     )
     websocket_api.async_register_command(hass, _ws_details)
+    websocket_api.async_register_command(hass, _ws_colors)
+    websocket_api.async_register_command(hass, _ws_set_colors)
 
 
 def panel_wanted(hass: HomeAssistant, removed: str | None = None) -> bool:
@@ -103,3 +107,35 @@ async def _ws_details(
             )
         },
     )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/colors"})
+@websocket_api.async_response
+async def _ws_colors(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Kolory poziomów."""
+    connection.send_result(msg["id"], (await async_get_colors(hass)).colors)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_colors",
+        vol.Required("colors"): {
+            vol.In(LEVELS): vol.All(str, vol.Match(r"^#[0-9a-fA-F]{6}$"))
+        },
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_set_colors(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Zapisz kolory. Pusty słownik przywraca domyślne."""
+    colors = await async_get_colors(hass)
+    await colors.async_set(msg["colors"])
+    connection.send_result(msg["id"], colors.colors)

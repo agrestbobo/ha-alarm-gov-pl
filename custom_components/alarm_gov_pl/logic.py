@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+import re
 from typing import Any
 
 LEVELS = ("P1", "P2", "P3", "P4")
@@ -35,6 +36,16 @@ HAZARDS = {
     "SECURITY-AIR": "zagrożenie z powietrza",
     "RESCUE-EWAK": "ewakuacja",
     "OTHER-ALARM": "inne zagrożenie",
+}
+
+DEFAULT_COLORS = {"P1": "#e53935", "P2": "#fb8c00", "P3": "#fbc02d", "P4": "#1e88e5"}
+
+# Żarówka z kolorem ekranowym świeci blado, więc domyślne mają mocniejsze odpowiedniki
+_LIGHT_COLORS = {
+    "P1": [255, 0, 0],
+    "P2": [255, 110, 0],
+    "P3": [255, 200, 0],
+    "P4": [0, 90, 255],
 }
 
 SCOPE_COUNTRY = "kraj"
@@ -174,6 +185,29 @@ def area_codes(alert: dict[str, Any]) -> list[str]:
     """Kody TERYT obszaru, bez powtórzeń."""
     codes = [str(code.get("value")) for code in alert.get("geocodes") or []]
     return list(dict.fromkeys(code for code in codes if code != "None"))
+
+
+def clean_colors(colors: Any) -> dict[str, str]:
+    """Kolory wszystkich poziomów. Brakujące i błędne zastępuje domyślnymi."""
+    colors = colors if isinstance(colors, dict) else {}
+    return {
+        level: value.lower()
+        if isinstance(value := colors.get(level), str)
+        and re.fullmatch(r"#[0-9a-fA-F]{6}", value)
+        else default
+        for level, default in DEFAULT_COLORS.items()
+    }
+
+
+def event_colors(priority: Any, colors: dict[str, str]) -> dict[str, Any]:
+    """Kolor na ekran i dla świateł. Nieznany poziom ma kolor P1."""
+    level = priority if priority in LEVELS else "P1"
+    value = colors[level]
+    if value == DEFAULT_COLORS[level]:
+        light = _LIGHT_COLORS[level]
+    else:
+        light = [int(value[i : i + 2], 16) for i in (1, 3, 5)]
+    return {"color": value, "light_color": list(light)}
 
 
 def covers(alert: dict[str, Any], teryt: str) -> bool:

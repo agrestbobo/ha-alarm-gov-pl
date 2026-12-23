@@ -44,7 +44,7 @@ h2{font-size:16px;font-weight:500;margin:0 0 12px}
 button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 button.b:hover,a.b:hover{border-color:var(--primary-color)}
 .wide{grid-column:1/-1}
-.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}
+.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}.card>.btns+.group{border-top:0}.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.colors label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.colors input{width:40px;height:32px;padding:2px;border:1px solid var(--divider-color);border-radius:8px;background:none;cursor:pointer;flex:none}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
 .filters label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color);min-width:0}
 select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
@@ -107,7 +107,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) this._build();
+    if (first) { this._build(); this._loadColors(); }
     this._renderNow();
     this._renderAreas();
     this._renderHistory();
@@ -145,6 +145,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._count = el("span", { className: "muted" });
     this._filters = el("div", { className: "filters" });
     this._chips = el("div", { className: "chips" });
+    this._colors = el("div", { className: "colors" });
     const admin = this._hass.user?.is_admin;
     const test = (level) =>
       el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
@@ -178,7 +179,11 @@ class AlarmGovPlPanel extends HTMLElement {
             this._acks) : null,
           admin ? el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
-              el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje"))) : null,
+              el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje")),
+            el("div", { className: "group" }, el("b", {}, "Kolory poziomów"),
+              el("div", { className: "muted" }, "Dla tego widoku i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne."),
+              this._colors,
+              el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne")))) : null,
           el("section", { className: "card muted" },
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
             el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))),
@@ -225,6 +230,33 @@ class AlarmGovPlPanel extends HTMLElement {
       select("hazard", "Zagrożenie", [["", "wszystkie"], ...Object.entries(HAZARDS)])[0],
       select("status", "Stan", [["", "wszystkie"], ...Object.entries(STATUS)])[0],
       select("days", "Okres", [["", "cała historia"], ["1", "ostatnia doba"], ["7", "7 dni"], ["30", "30 dni"]])[0]);
+  }
+
+  async _loadColors() {
+    try {
+      this._useColors(await this._hass.callWS({ type: "alarm_gov_pl/colors" }));
+    } catch (err) { this._renderColors(); }
+  }
+
+  async _saveColors(colors) {
+    try {
+      this._useColors(await this._hass.callWS({ type: "alarm_gov_pl/set_colors", colors }));
+      this._toast("Kolory zapisane");
+    } catch (err) {
+      this._renderColors();
+      this._toast(`Nie udało się zapisać kolorów: ${err.message}`);
+    }
+  }
+
+  _useColors(colors) {
+    for (const level of Object.keys(LEVELS)) if (colors[level]) LEVELS[level][1] = colors[level];
+    this._renderColors(); this._renderFilters(); this._renderNow(); this._renderAreas(); this._renderHistory();
+  }
+
+  _renderColors() {
+    this._colors.replaceChildren(...Object.entries(LEVELS).map(([level, [name, tint]]) =>
+      el("label", {}, el("input", { type: "color", value: tint, onchange: () => this._saveColors(Object.fromEntries(
+        [...this._colors.querySelectorAll("input")].map((node, i) => [Object.keys(LEVELS)[i], node.value]))) }), `${level} ${name}`)));
   }
 
   _renderAreas() {

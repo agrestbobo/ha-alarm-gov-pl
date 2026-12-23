@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .ack import Acknowledgements, async_get_acks
 from .api import AlarmGovPlError
+from .colors import AlertColors, async_get_colors
 from .const import (
     CONF_AREA,
     CONF_EXERCISES,
@@ -44,6 +45,7 @@ from .logic import (
     active_alerts,
     area_codes,
     coverage,
+    event_colors,
     find_events,
     history_status,
     is_exercise,
@@ -117,10 +119,12 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self._raw: list[dict[str, Any]] = []
         self._started = False
         self.acks: Acknowledgements | None = None
+        self.colors: AlertColors | None = None
 
     async def _async_setup(self) -> None:
         """Wczytaj, co zgłoszono przed restartem."""
         self.acks = await async_get_acks(self.hass)
+        self.colors = await async_get_colors(self.hass)
         stored = await self._store.async_load() or {}
         self._seen = stored.get("seen", {})
         self.latest = stored.get("latest")
@@ -277,6 +281,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self.hass.bus.async_fire(
             EVENT_ALERT,
             {**data, "teryt": area_codes(full), "entry_id": entry_id}
+            | event_colors(event.priority, self.colors.colors)
             | {"reported_by": list(earlier)},
         )
         earlier.append(entry_id)

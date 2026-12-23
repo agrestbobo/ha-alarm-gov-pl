@@ -57,6 +57,7 @@ Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, p
 - **Teraz:** stan każdego obszaru i treść obowiązujących ostrzeżeń.
 - **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
 - **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon i dom), dodawanie nowych, wyciszenie alarmu, próby i ostatnie potwierdzenia.
+- **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
 
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 
@@ -94,7 +95,7 @@ Syrena na głośnikach i mrugające światła. Wystarczy jedna automatyzacja na 
 
 - obszary, poziomy (domyślnie tylko P1) i najdłuższy czas (10–600 s),
 - głośniki, głośność, dźwięk (syrena, gong, własny plik) i czytanie treści głosem,
-- światła, efekt (pulsowanie, mruganie, świeci ciągle), kolor dla każdego poziomu, jasność i tempo,
+- światła, efekt (pulsowanie, mruganie, świeci ciągle), kolory (z widoku Alerty albo własne dla każdego poziomu), jasność i tempo,
 - warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
 
 „Potwierdzam” ucisza dom i telefon, na którym je kliknięto, a „Wycisz alarm” w widoku Alerty ucisza dom oraz te telefony, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty” (domyślnie wyłączone). Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, radio internetowe też. Spotify trzeba wznowić ręcznie.
@@ -123,7 +124,7 @@ actions:
       message: "{{ trigger.event.data.area }}. {{ trigger.event.data.instruction }} (alarm.gov.pl)"
 ```
 
-Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`.
+Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł).
 
 ### Rozdzielanie według zasięgu
 

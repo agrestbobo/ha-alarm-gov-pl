@@ -241,7 +241,7 @@ actions:
               priority: high
               ttl: 0
               sticky: "{{ 'false' if koniec else 'true' }}"
-              color: "{{ '#43a047' if koniec else {'P1': '#e53935', 'P2': '#fb8c00', 'P3': '#fbc02d'}.get(alert.priority, '#1e88e5') }}"
+              color: "{{ '#43a047' if koniec else (alert.color or '#e53935') }}"
               notification_icon: mdi:alert
               clickAction: "{{ otworz }}"
               url: "{{ otworz }}"
@@ -333,7 +333,7 @@ actions:
                             priority: high
                             ttl: 0
                             sticky: "true"
-                            color: "#e53935"
+                            color: "{{ alert.color or '#e53935' }}"
                             notification_icon: mdi:alert
                             clickAction: "{{ otworz }}"
                             url: "{{ otworz }}"
