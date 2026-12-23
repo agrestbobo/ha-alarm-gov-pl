@@ -92,10 +92,10 @@ Syrena na głośnikach i mrugające światła. Wystarczy jedna automatyzacja na 
 
 - obszary, poziomy (domyślnie tylko P1) i najdłuższy czas (10–600 s),
 - głośniki, głośność, dźwięk (syrena, gong, własny plik) i czytanie treści głosem,
-- światła, kolor, jasność, tempo mrugania i co ma się stać po alarmie,
+- światła, efekt (pulsowanie, mruganie, świeci ciągle), kolor dla każdego poziomu, jasność i tempo,
 - warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
 
-Alarm milknie po „Potwierdzam” w telefonie, po „Wycisz alarm” w widoku Alerty, po odwołaniu ostrzeżenia albo po ustawionym czasie. Głośność i światła wracają do poprzedniego stanu.
+Alarm milknie po „Potwierdzam” w telefonie, po „Wycisz alarm” w widoku Alerty, po odwołaniu ostrzeżenia albo po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, radio internetowe też. Spotify trzeba wznowić ręcznie.
 
 Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_gov_pl.potwierdz` bez podawania identyfikatora.
 

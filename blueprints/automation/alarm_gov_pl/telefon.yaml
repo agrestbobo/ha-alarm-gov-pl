@@ -124,7 +124,7 @@ blueprint:
             boolean:
         otworz:
           name: Po dotknięciu otwórz
-          default: /lovelace/alarm-gov-pl
+          default: /alarm-gov-pl
           selector:
             text:
         akcje:
@@ -217,7 +217,7 @@ actions:
         {{ '✅' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') }}
         {{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ ('Odwołane: ' ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ ': ' ~ alert.headline }}
       tresc: >-
-        {% set e = as_datetime(alert.expires or '', none) %}{{ alert.area }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{{ '\nObowiązuje do ' ~ as_local(e).strftime('%d.%m %H:%M') if e and not koniec else '' }}{{ '\n' ~ (alert.sender or 'alarm.gov.pl') }}
+        {% set e = as_datetime(alert.expires or '', none) %}{{ alert.area }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{{ '\nObowiązuje do ' ~ as_local(e).strftime('%d.%m %H:%M') if e and not koniec else '' }}{{ '\nNadawca: ' ~ (alert.sender or 'nieznany') }}{{ '\nPrzekazuje Home Assistant' }}
   - repeat:
       for_each: "{{ uslugi }}"
       sequence:
@@ -247,7 +247,7 @@ actions:
                 - action: "{{ potwierdz }}"
                   title: Potwierdzam
                 - action: URI
-                  title: alarm.gov.pl
+                  title: Sprawdź oficjalnie
                   uri: https://alarm.gov.pl/
         - if:
             - condition: template
@@ -332,7 +332,7 @@ actions:
                               - action: "{{ potwierdz }}"
                                 title: Potwierdzam
                               - action: URI
-                                title: alarm.gov.pl
+                                title: Sprawdź oficjalnie
                                 uri: https://alarm.gov.pl/
 
 mode: parallel

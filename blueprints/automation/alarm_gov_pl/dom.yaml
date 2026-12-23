@@ -2,7 +2,7 @@ blueprint:
   name: Alarm w domu (alarm.gov.pl)
   description: >-
     Przy ostrzeżeniu z nieoficjalnej integracji alarm.gov.pl włącza syrenę na
-    głośnikach i mruga światłami. Wystarczy jedna taka automatyzacja na dom.
+    głośnikach i zmienia światła na kolor ostrzeżenia. Wystarczy jedna taka automatyzacja na dom.
 
 
     Alarm kończy się po potwierdzeniu („Potwierdzam” w telefonie albo „Wycisz
@@ -98,17 +98,44 @@ blueprint:
       icon: mdi:lightbulb-alert
       input:
         swiatla:
-          name: Światła do mrugania
+          name: Światła
+          description: Mogą być pojedyncze żarówki i grupy.
           default: []
           selector:
             entity:
               multiple: true
               filter:
                 - domain: light
-        kolor:
-          name: Kolor
-          description: Zadziała w żarówkach kolorowych, pozostałe mrugają swoim światłem.
+        efekt:
+          name: Efekt
+          default: pulsuje
+          selector:
+            select:
+              options:
+                - label: Pulsowanie (płynnie jaśniej i ciemniej)
+                  value: pulsuje
+                - label: Mruganie (włącz i wyłącz)
+                  value: mruga
+                - label: Świeci ciągle
+                  value: ciagle
+        kolor_p1:
+          name: Kolor P1 (alarm)
           default: [255, 0, 0]
+          selector:
+            color_rgb:
+        kolor_p2:
+          name: Kolor P2 (ostrzeżenie)
+          default: [255, 110, 0]
+          selector:
+            color_rgb:
+        kolor_p3:
+          name: Kolor P3 (uwaga)
+          default: [255, 200, 0]
+          selector:
+            color_rgb:
+        kolor_p4:
+          name: Kolor P4 (informacja)
+          default: [0, 90, 255]
           selector:
             color_rgb:
         jasnosc:
@@ -122,8 +149,8 @@ blueprint:
               unit_of_measurement: "%"
               mode: slider
         tempo:
-          name: Zmieniaj co
-          description: Szybkie mruganie może być groźne dla osób z padaczką światłoczułą, dlatego najmniej to 1 s.
+          name: Tempo mrugania i pulsowania
+          description: Zmiana co tyle sekund. Szybkie mruganie może być groźne dla osób z padaczką światłoczułą, dlatego najmniej to 1 s.
           default: 2
           selector:
             number:
@@ -191,6 +218,11 @@ variables:
   wlasne: !input wlasne
   glos: !input glos
   swiatla: !input swiatla
+  efekt: !input efekt
+  kolor_p1: !input kolor_p1
+  kolor_p2: !input kolor_p2
+  kolor_p3: !input kolor_p3
+  kolor_p4: !input kolor_p4
   jasnosc: !input jasnosc
   tempo: !input tempo
   po_alarmie: !input po_alarmie
@@ -216,8 +248,10 @@ actions:
       plik: "{{ wlasne if wlasne else '' if nagranie == 'brak' else '/alarm_gov_pl/' ~ nagranie ~ '.mp3' }}"
       # Co ile sekund zaczyna się nagranie; z czytaniem robimy miejsce na głos
       cykl: "{{ 26 if glos and plik else 14 }}"
+      kolor: "{{ {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1) }}"
+      # Głośność i to, co grało. Radio wróci samo, Spotify trzeba wznowić ręcznie.
       poprzednie: >-
-        {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% if is_number(state_attr(g, 'volume_level')) %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level')}] %}{% endif %}{% endfor %}{{ ns.l }}
+        {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% set u = state_attr(g, 'media_content_id') | string %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level') | float(-1), 'u': u if is_state(g, 'playing') and u.startswith('http') else '', 't': state_attr(g, 'media_content_type') or 'music'}] %}{% endfor %}{{ ns.l }}
       tekst: "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area if alert.area | length < 80 else '' }}. {{ (alert.instruction or '')[:200] }}"
   - if:
       - condition: template
@@ -227,7 +261,8 @@ actions:
         continue_on_error: true
         data:
           scene_id: alarm_gov_pl_przed_alarmem
-          snapshot_entities: !input swiatla
+          # Każda żarówka z grupy osobno, bo mogą świecić różnie
+          snapshot_entities: "{{ expand(swiatla) | map(attribute='entity_id') | list or swiatla }}"
   - if:
       - condition: template
         value_template: "{{ glosniki | count > 0 }}"
@@ -278,19 +313,20 @@ actions:
                 message: "{{ tekst }}"
         - if:
             - condition: template
-              value_template: "{{ swiatla | count > 0 }}"
+              value_template: "{{ swiatla | count > 0 and (efekt != 'ciagle' or repeat.first) }}"
           then:
             - if:
                 - condition: template
-                  value_template: "{{ swieci }}"
+                  value_template: "{{ swieci or efekt == 'pulsuje' }}"
               then:
                 - action: light.turn_on
                   continue_on_error: true
                   target:
                     entity_id: "{{ swiatla }}"
                   data:
-                    rgb_color: !input kolor
-                    brightness_pct: "{{ jasnosc }}"
+                    rgb_color: "{{ kolor }}"
+                    brightness_pct: "{{ jasnosc if swieci else [jasnosc * 0.15, 5] | max | int }}"
+                    transition: "{{ tempo * 0.8 if efekt == 'pulsuje' and not repeat.first else 0 }}"
               else:
                 - action: light.turn_off
                   continue_on_error: true
@@ -309,12 +345,27 @@ actions:
       - repeat:
           for_each: "{{ poprzednie }}"
           sequence:
-            - action: media_player.volume_set
-              continue_on_error: true
-              target:
-                entity_id: "{{ repeat.item.e }}"
-              data:
-                volume_level: "{{ repeat.item.v }}"
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.item.v >= 0 }}"
+              then:
+                - action: media_player.volume_set
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ repeat.item.e }}"
+                  data:
+                    volume_level: "{{ repeat.item.v }}"
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.item.u != '' }}"
+              then:
+                - action: media_player.play_media
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ repeat.item.e }}"
+                  data:
+                    media_content_id: "{{ repeat.item.u }}"
+                    media_content_type: "{{ repeat.item.t }}"
   - if:
       - condition: template
         value_template: "{{ swiatla | count > 0 }}"
