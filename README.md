@@ -186,28 +186,30 @@ Zasłania cały ekran treścią ostrzeżenia, z przyciskami „Potwierdzam” i 
 
 [![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Fmeshcore.yaml)
 
-> **Na jednym kanale powinna nadawać jedna osoba.** Najpierw zapytaj na kanale albo poobserwuj go przez jakiś czas, czy ktoś już to robi. Jeśli tak, nie uruchamiaj tego schematu.
+> **Na jednym kanale publicznym powinna nadawać jedna osoba.** Najpierw zapytaj na kanale albo poobserwuj go przez jakiś czas, czy ktoś już to robi. Jeśli tak, nie uruchamiaj tego schematu.
 
-Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajesz na telefon pytanie z gotową, krótką treścią i dopiero przycisk „Wyślij” nadaje ją w eter. Bez kliknięcia nic nie idzie.
+Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajesz na telefon pytanie z gotową, krótką treścią i dopiero przycisk „Wyślij” nadaje ją w eter. Bez kliknięcia nic nie idzie. Na kanał prywatny, np. rodzinny, ostrzeżenia mogą iść od razu.
 
 1. Dodaj w integracji obszar **cała Polska**, wtedy zadziała każda reguła.
 2. Utwórz pomocnik **Tekst** z limitem 255 znaków. Schemat zapisuje w nim, co i gdzie wysłano.
 3. W widoku Alerty, w części **MeshCore**, kliknij **+ Dodaj kanały**.
-4. Dodaj wiersze: obszar, kanał, poziomy, na przykład:
+4. Dodaj wiersze: obszar, kanał, poziomy i sposób wysyłania, na przykład:
 
-| Obszar | Kanał | Poziomy |
-| --- | --- | --- |
-| województwo małopolskie | #malopolska | P1, P2 |
-| Kraków | #krakow | P1 |
-| cała Polska | #polska | P1 |
+| Obszar | Kanał | Poziomy | Wysyłanie |
+| --- | --- | --- | --- |
+| województwo małopolskie | #malopolska | P1, P2 | zapytaj |
+| Kraków | #krakow | P1 | zapytaj |
+| cała Polska | #polska | P1 | zapytaj |
+| Kraków | Rodzina | P1 | od razu |
 
 Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pochodzi z Twojego węzła, a obszarów ze słownika alarm.gov.pl. Obie odświeżają się po otwarciu widoku Alerty.
 
-- Ostrzeżenie dla całego kraju idzie tylko na kanał z wiersza „cała Polska”.
+- „Od razu” działa tylko na kanałach prywatnych. Kanały z # i Public słyszą obcy, więc schemat zawsze najpierw zapyta.
+- Ostrzeżenie dla całego kraju idzie tylko na kanały z wierszy „cała Polska”.
 - Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane.
 - Gdy ktoś inny nadał to samo w ostatnich 30 minutach, pytanie o tym powie.
 - Po wysłaniu widzisz wynik: ile przekaźników powtórzyło wiadomość albo dlaczego nie wyszła.
-- Prób i ćwiczeń schemat nigdy nie nadaje. Domyślny limit to 3 ostrzeżenia na godzinę.
+- Prób i ćwiczeń schemat nigdy nie nadaje. Domyślny limit to 3 ostrzeżenia na godzinę na kanale.
 
 ## Co jeszcze można zrobić
 

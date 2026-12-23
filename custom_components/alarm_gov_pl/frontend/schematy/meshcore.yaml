@@ -7,7 +7,8 @@ blueprint:
 
 
     Wysyła ostrzeżenia z nieoficjalnej integracji „Ostrzeżenia dla Polski” na kanały
-    radiowe MeshCore. Zawsze najpierw pyta na telefonie. Wymaga integracji MeshCore.
+    radiowe MeshCore. Na kanały publiczne zawsze najpierw pyta na telefonie, na prywatne
+    może wysyłać od razu. Wymaga integracji MeshCore.
 
 
     Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane.
@@ -25,7 +26,7 @@ blueprint:
   input:
     gotowe:
       name: Sprawdziłem, nikt inny nie nadaje na moich kanałach
-      description: Bez tego schemat nic nie wyśle.
+      description: Bez tego schemat nic nie wyśle na kanały publiczne (z # i Public).
       default: false
       selector:
         boolean:
@@ -35,7 +36,8 @@ blueprint:
         Jeden wiersz to jedna reguła: ostrzeżenia dla obszaru, o wybranych poziomach,
         idą na podany kanał. Obszar i kanał wybierz z listy albo wpisz własne, np.
         kod TERYT gminy. Ostrzeżenia dla całego kraju idą tylko na kanał z wiersza
-        „cała Polska”.
+        „cała Polska”. „Od razu” działa tylko na kanałach prywatnych, czyli bez # w nazwie
+        i innych niż Public. Na publicznych schemat i tak najpierw zapyta.
       default: []
       selector:
         object:
@@ -66,6 +68,14 @@ blueprint:
                 select:
                   multiple: true
                   options: [P1, P2, P3, P4]
+            wysylanie:
+              label: Wysyłanie
+              required: true
+              selector:
+                select:
+                  options:
+                    - {label: Zapytaj na telefonie, value: pytaj}
+                    - {label: Od razu (tylko kanał prywatny), value: od razu}
     telefony:
       name: Telefony
       description: Tu przychodzi pytanie z przyciskami i informacja, co wysłano.
@@ -120,7 +130,7 @@ blueprint:
               unit_of_measurement: min
               mode: slider
         limit:
-          name: Najwięcej ostrzeżeń na godzinę
+          name: Najwięcej ostrzeżeń na godzinę na kanale
           description: Odwołania nie liczą się do limitu.
           default: 3
           selector:
@@ -175,24 +185,18 @@ actions:
       # Wpis: końcówka identyfikatora : numery kanałów : czas
       wpisy: "{{ states(pamiec).split(';') | select('match', '^[^:]+:[0-9,]*:[0-9]+$') | list }}"
       klucz: "{{ (alert.original_identifier if odwolanie else alert.identifier) | string | regex_replace('[^A-Za-z0-9]', '') | regex_replace('^.*(.{8})$', '\\\\1') }}x"
-      # Wiersze jako [kod, kanał, poziomy]; kod to ostatni w nawiasie albo wpisany sam
+      # Wiersze jako [kod, kanał, poziomy, od razu]; kod to ostatni w nawiasie albo wpisany sam
       reguly: >-
-        {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set ns.l = ns.l + [[k[0], p.kanal | string | trim, p.poziomy | default([], true)]] %}{% endif %}{% endfor %}{{ ns.l }}
+        {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set ns.l = ns.l + [[k[0], p.kanal | string | trim, p.poziomy | default([], true), p.wysylanie | default('') == 'od razu' and not (p.kanal | string | trim | lower | regex_search('^(#|public$)'))]] %}{% endif %}{% endfor %}{{ ns.l }}
       zle: "{{ pary | count - reguly | count }}"
       # Reguły dla tego ostrzeżenia; po zmianie kanałów w węźle sprawdzamy wszystkie
       pasuje: >-
         {% if trigger.platform != 'event' %}{{ reguly }}{% elif odwolanie %}{{ [] }}{% else %}
         {% set ns = namespace(l=[]) %}{% for r in reguly if alert.priority in r[2] %}{% if alert.scope == 'kraj' %}{% set j = r[0] == 'PL' %}{% else %}{% set j = namespace(t=false) %}{% for k in alert.teryt | default([], true) if r[0] != 'PL' and (k.startswith(r[0]) or r[0].startswith(k)) %}{% set j.t = true %}{% endfor %}{% set j = j.t %}{% endif %}{% if j %}{% set ns.l = ns.l + [r] %}{% endif %}{% endfor %}{{ ns.l }}{% endif %}
       nazwy: "{{ pasuje | map(attribute=1) | unique | list }}"
+      nazwy_od_razu: "{{ pasuje | selectattr(3) | map(attribute=1) | unique | list }}"
       brak: >-
         {% set ns = namespace(n=[]) %}{% set jest = spis | map('regex_replace', ' \([0-9]+\)$', '') | map('lower') | list %}{% for n in nazwy if n | lower not in jest %}{% set ns.n = ns.n + [n] %}{% endfor %}{{ ns.n }}
-      numery: >-
-        {% set ns = namespace(n=[]) %}
-        {% if odwolanie %}{% for w in wpisy if w.split(':')[0] == klucz %}{% set ns.n = w.split(':')[1].split(',') | reject('eq', '') | map('int') | list %}{% endfor %}
-        {% else %}{% for n in nazwy %}{% for o in spis if o | regex_replace(' \([0-9]+\)$', '') | lower == n | lower %}{% set ns.n = ns.n + [o | regex_findall('\(([0-9]+)\)$') | first | int] %}{% endfor %}{% endfor %}{% endif %}
-        {{ ns.n | unique | list }}
-      kanaly: >-
-        {% set ns = namespace(n=[]) %}{% for i in numery %}{% set ns.n = ns.n + [spis | select('search', '\(' ~ i ~ '\)$') | map('regex_replace', ' \([0-9]+\)$', '') | first | default('kanał ' ~ i, true)] %}{% endfor %}{{ ns.n }}
   - if:
       - condition: template
         value_template: "{{ brak | count > 0 or (zle > 0 and trigger.platform != 'event') }}"
@@ -216,27 +220,6 @@ actions:
                   color: "#fb8c00"
   - condition: template
     value_template: "{{ trigger.platform == 'event' }}"
-  # Inny region, nieznany kanał albo odwołanie czegoś, czego nie wysłano
-  - condition: template
-    value_template: "{{ numery | count > 0 }}"
-  - if:
-      - condition: template
-        value_template: "{{ not gotowe and not odwolanie }}"
-    then:
-      - repeat:
-          for_each: "{{ uslugi }}"
-          sequence:
-            - action: "{{ repeat.item }}"
-              continue_on_error: true
-              data:
-                title: "⚠️ MeshCore: nadawanie jest zablokowane"
-                message: "Zapytaj na {{ kanaly | join(' i ') }} albo poobserwuj, czy ktoś już wysyła ostrzeżenia. Jeśli nikt, włącz w automatyzacji „Sprawdziłem, nikt inny nie nadaje”."
-                data:
-                  tag: meshcore_zablokowane
-                  channel: Alerty MeshCore
-                  notification_icon: mdi:radio-tower
-                  color: "#fb8c00"
-      - stop: Brak potwierdzenia, że nikt inny nie nadaje
   - variables:
       tekst: >-
         {% set mapa = 'ąaćcęełlńnóośsźzżzĄAĆCĘEŁLŃNÓOŚSŹZŻZ–-„"”"' %}
@@ -264,226 +247,271 @@ actions:
         {% set na_gdzie = wolne - opis | length %}
         {% set gdzie = gdzie if gdzie | length <= na_gdzie else gdzie[:[na_gdzie - 2, 0] | max] | trim ~ '..' %}
         {{ ('✅' if odwolanie else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.priority, '🔵')) ~ start ~ opis ~ '. ' ~ gdzie ~ koniec }}
-      znacznik: "{{ 'meshcore_' ~ klucz }}"
-      wyslane_godzina: "{{ wpisy | map('regex_replace', '^.*:', '') | map('int') | select('gt', now().timestamp() | int - 3600) | list | count }}"
       dopisek: "{{ 'PRÓBA, nic nie zostanie nadane.' if alert.test else '' }}"
-      decyzja: "{{ 'wyslij' if odwolanie else '' }}"
-      do_kiedy: "{{ now().timestamp() + waznosc * 60 }}"
 
-  # Integracja pamięta cudze wiadomości z ostatnich 30 minut
-  - action: alarm_gov_pl.sprawdz_meshcore
-    continue_on_error: true
-    data:
-      naglowek: "{{ alert.headline }}"
-      kanaly: "{{ kanaly }}"
-    response_variable: radio
-  - variables:
-      ktos: "{{ radio.kto ~ ' na ' ~ radio.kanal ~ ', ' ~ radio.tresc[:120] if radio is defined and radio.kto | default('') else '' }}"
-  - if:
-      - condition: template
-        value_template: "{{ not odwolanie }}"
-    then:
-      - repeat: &pytanie
-          for_each: "{{ uslugi }}"
-          sequence:
-            - action: "{{ repeat.item }}"
-              continue_on_error: true
-              data:
-                title: "📡 {{ 'Ktoś już wysłał podobne ostrzeżenie' if ktos else 'Wysłać ostrzeżenie w eter?' }}"
-                message: "{{ dopisek ~ ' ' if dopisek }}{{ 'Usłyszane: ' ~ ktos ~ '\n\nTwoje: ' if ktos else '' }}{{ tekst }}"
-                data:
-                  tag: "{{ znacznik }}"
-                  channel: Alerty MeshCore
-                  importance: high
-                  ttl: 0
-                  priority: high
-                  sticky: "true"
-                  timeout: "{{ [do_kiedy - now().timestamp(), 1] | max | int }}"
-                  notification_icon: mdi:radio-tower
-                  color: "{{ alert.color or '#e53935' }}"
-                  actions:
-                    - action: "{{ znacznik }}_TAK"
-                      title: "Wyślij na {{ kanaly | join(' i ') }}"
-                    - action: "{{ znacznik }}_NIE"
-                      title: Pomiń
-
-  # Czekanie na przycisk, odwołanie, cudzą wiadomość albo koniec czasu
-  - repeat:
-      while:
-        - condition: template
-          value_template: "{{ decyzja == '' }}"
-      sequence:
-        - wait_for_trigger:
-            - trigger: event
-              event_type: mobile_app_notification_action
-              event_data:
-                action: "{{ znacznik }}_TAK"
-              id: "tak"
-            - trigger: event
-              event_type: mobile_app_notification_action
-              event_data:
-                action: "{{ znacznik }}_NIE"
-              id: "nie"
-            - trigger: event
-              event_type: alarm_gov_pl_alert
-              event_data:
-                type: cancelled
-                original_identifier: "{{ alert.identifier }}"
-              id: odwolane
-            - trigger: event
-              event_type: meshcore_message
-              event_data:
-                message_type: channel
-              id: radio
-          timeout:
-            seconds: "{{ [do_kiedy - now().timestamp(), 0] | max }}"
-          continue_on_timeout: true
-        - variables:
-            decyzja: "{{ 'czas' if wait.trigger is none else {'tak': 'wyslij', 'nie': 'pomin', 'odwolane': 'odwolane'}.get(wait.trigger.id, '') }}"
-        # Wiadomość na naszym kanale: czy to to samo ostrzeżenie?
-        - if:
-            - condition: template
-              value_template: "{{ decyzja == '' and not ktos and not wait.trigger.event.data.get('outgoing', false) and wait.trigger.event.data.get('channel') in kanaly }}"
-          then:
-            - action: alarm_gov_pl.sprawdz_meshcore
-              continue_on_error: true
-              data:
-                naglowek: "{{ alert.headline }}"
-                kanaly: "{{ kanaly }}"
-              response_variable: radio
-            - variables:
-                ktos: "{{ radio.kto ~ ' na ' ~ radio.kanal ~ ', ' ~ radio.tresc[:120] if radio is defined and radio.kto | default('') else '' }}"
-            - if:
-                - condition: template
-                  value_template: "{{ ktos != '' }}"
-              then:
-                - repeat: *pytanie
-
-  - if:
-      - condition: template
-        value_template: "{{ decyzja == 'wyslij' and not odwolanie and not alert.test and wyslane_godzina >= limit }}"
-    then:
-      - variables:
-          decyzja: limit
-  - if:
-      - condition: template
-        value_template: "{{ decyzja == 'wyslij' and not alert.test }}"
-    then:
-      # Zapis przed nadaniem, żeby odwołanie nie zginęło, gdyby coś przerwało wysyłanie
-      - action: input_text.set_value
-        target:
-          entity_id: "{{ pamiec }}"
-        data:
-          value: >-
-            {% set swieze = states(pamiec).split(';') | select('match', '^[^:]+:[0-9,]*:[0-9]+$') | list %}
-            {% if odwolanie %}{% set ns = namespace(l=[]) %}{% for w in swieze %}{% set ns.l = ns.l + ['odw::' ~ w.split(':')[2] if w.split(':')[0] == klucz else w] %}{% endfor %}{{ ns.l[-8:] | join(';') }}
-            {% else %}{{ ((swieze | reject('match', '^' ~ klucz) | list)[-7:] + [klucz ~ ':' ~ numery | join(',') ~ ':' ~ now().timestamp() | int]) | join(';') }}{% endif %}
-  - repeat:
-      for_each: "{{ uslugi }}"
-      sequence:
-        - action: "{{ repeat.item }}"
-          continue_on_error: true
-          data:
-            title: >-
-              {{ {'wyslij': '📡 ' ~ ('Próba: wysłałbym' if alert.test else 'Wysyłam odwołanie' if odwolanie else 'Wysyłam') ~ ' na ' ~ kanaly | join(' i '),
-                  'pomin': '📡 Pominięto, nic nie wysłano', 'czas': '📡 Nie wysłano, minął czas', 'odwolane': '📡 Nie wysłano, ostrzeżenie odwołane',
-                  'limit': '📡 Nie wysłano, limit ' ~ limit ~ ' na godzinę'}.get(decyzja, '📡 Nie wysłano') }}
-            message: "{{ dopisek ~ ' ' if dopisek }}{{ tekst }}"
-            data:
-              tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
-              channel: Alerty MeshCore wynik
-              importance: low
-              notification_icon: mdi:radio-tower
-              color: "{{ '#43a047' if decyzja == 'wyslij' else '#9e9e9e' }}"
-              push:
-                interruption-level: passive
-                sound: none
-  - condition: template
-    value_template: "{{ decyzja == 'wyslij' and not alert.test }}"
-  # Jedna gałąź nadaje, druga słucha, co z tego wyszło, i dopiero wtedy mówi „wysłano”
+  # Dwa tory naraz: kanały prywatne nie czekają na odpowiedź w sprawie publicznych
   - parallel:
       - sequence:
-          - delay:
-              seconds: 1
-          - repeat:
-              for_each: "{{ numery }}"
-              sequence:
-                - if:
+          - variables:
+              etap: od razu
+          - sequence: &tor
+              - variables:
+                  numery: >-
+                    {% set ns = namespace(n=[]) %}
+                    {% if odwolanie and etap == 'pytaj' %}{% elif odwolanie %}{% for w in wpisy if w.split(':')[0] == klucz %}{% set ns.n = w.split(':')[1].split(',') | reject('eq', '') | map('int') | list %}{% endfor %}
+                    {% else %}{% for n in nazwy if (n in nazwy_od_razu) == (etap == 'od razu') %}{% for o in spis if o | regex_replace(' \([0-9]+\)$', '') | lower == n | lower %}{% set ns.n = ns.n + [o | regex_findall('\(([0-9]+)\)$') | first | int] %}{% endfor %}{% endfor %}{% endif %}
+                    {{ ns.n | unique | list }}
+                  kanaly: >-
+                    {% set ns = namespace(n=[]) %}{% for i in numery %}{% set ns.n = ns.n + [spis | select('search', '\(' ~ i ~ '\)$') | map('regex_replace', ' \([0-9]+\)$', '') | first | default('kanał ' ~ i, true)] %}{% endfor %}{{ ns.n }}
+              # Inny region, nieznany kanał albo odwołanie czegoś, czego nie wysłano
+              - condition: template
+                value_template: "{{ numery | count > 0 }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ etap == 'pytaj' and not gotowe }}"
+                then:
+                  - repeat:
+                      for_each: "{{ uslugi }}"
+                      sequence:
+                        - action: "{{ repeat.item }}"
+                          continue_on_error: true
+                          data:
+                            title: "⚠️ MeshCore: nadawanie jest zablokowane"
+                            message: "Zapytaj na {{ kanaly | join(' i ') }} albo poobserwuj, czy ktoś już wysyła ostrzeżenia. Jeśli nikt, włącz w automatyzacji „Sprawdziłem, nikt inny nie nadaje”."
+                            data:
+                              tag: meshcore_zablokowane
+                              channel: Alerty MeshCore
+                              notification_icon: mdi:radio-tower
+                              color: "#fb8c00"
+              - condition: template
+                value_template: "{{ etap == 'od razu' or gotowe }}"
+              - variables:
+                  znacznik: "{{ 'meshcore_' ~ klucz ~ ('_prywatny' if etap == 'od razu' else '') }}"
+                  # Limit liczymy osobno dla każdego kanału
+                  wyslane_godzina: >-
+                    {% set ns = namespace(m=0) %}{% for i in numery %}{% set l = namespace(n=0) %}{% for w in wpisy if w.split(':')[0] != klucz and i | string in w.split(':')[1].split(',') and w.split(':')[2] | int > now().timestamp() - 3600 %}{% set l.n = l.n + 1 %}{% endfor %}{% set ns.m = [ns.m, l.n] | max %}{% endfor %}{{ ns.m }}
+                  decyzja: "{{ 'wyslij' if etap == 'od razu' else '' }}"
+                  ktos: ""
+                  do_kiedy: "{{ now().timestamp() + waznosc * 60 }}"
+
+              # Integracja pamięta cudze wiadomości z ostatnich 30 minut
+              - if:
+                  - condition: template
+                    value_template: "{{ etap == 'pytaj' }}"
+                then:
+                  - action: alarm_gov_pl.sprawdz_meshcore
+                    continue_on_error: true
+                    data:
+                      naglowek: "{{ alert.headline }}"
+                      kanaly: "{{ kanaly }}"
+                    response_variable: radio
+                  - variables:
+                      ktos: "{{ radio.kto ~ ' na ' ~ radio.kanal ~ ', ' ~ radio.tresc[:120] if radio is defined and radio.kto | default('') else '' }}"
+                  - repeat: &pytanie
+                      for_each: "{{ uslugi }}"
+                      sequence:
+                        - action: "{{ repeat.item }}"
+                          continue_on_error: true
+                          data:
+                            title: "📡 {{ 'Ktoś już wysłał podobne ostrzeżenie' if ktos else 'Wysłać ostrzeżenie w eter?' }}"
+                            message: "{{ dopisek ~ ' ' if dopisek }}{{ 'Usłyszane: ' ~ ktos ~ '\n\nTwoje: ' if ktos else '' }}{{ tekst }}"
+                            data:
+                              tag: "{{ znacznik }}"
+                              channel: Alerty MeshCore
+                              importance: high
+                              ttl: 0
+                              priority: high
+                              sticky: "true"
+                              timeout: "{{ [do_kiedy - now().timestamp(), 1] | max | int }}"
+                              notification_icon: mdi:radio-tower
+                              color: "{{ alert.color or '#e53935' }}"
+                              actions:
+                                - action: "{{ znacznik }}_TAK"
+                                  title: "Wyślij na {{ kanaly | join(' i ') }}"
+                                - action: "{{ znacznik }}_NIE"
+                                  title: Pomiń
+
+              # Czekanie na przycisk, odwołanie, cudzą wiadomość albo koniec czasu
+              - repeat:
+                  while:
                     - condition: template
-                      value_template: "{{ not repeat.first }}"
-                  then:
-                    - delay:
-                        seconds: 8
-                - action: meshcore.send_channel_message
-                  continue_on_error: true
-                  data:
-                    channel_idx: "{{ repeat.item }}"
-                    message: "{{ tekst }}"
+                      value_template: "{{ decyzja == '' }}"
+                  sequence:
+                    - wait_for_trigger:
+                        - trigger: event
+                          event_type: mobile_app_notification_action
+                          event_data:
+                            action: "{{ znacznik }}_TAK"
+                          id: "tak"
+                        - trigger: event
+                          event_type: mobile_app_notification_action
+                          event_data:
+                            action: "{{ znacznik }}_NIE"
+                          id: "nie"
+                        - trigger: event
+                          event_type: alarm_gov_pl_alert
+                          event_data:
+                            type: cancelled
+                            original_identifier: "{{ alert.identifier }}"
+                          id: odwolane
+                        - trigger: event
+                          event_type: meshcore_message
+                          event_data:
+                            message_type: channel
+                          id: radio
+                      timeout:
+                        seconds: "{{ [do_kiedy - now().timestamp(), 0] | max }}"
+                      continue_on_timeout: true
+                    - variables:
+                        decyzja: "{{ 'czas' if wait.trigger is none else {'tak': 'wyslij', 'nie': 'pomin', 'odwolane': 'odwolane'}.get(wait.trigger.id, '') }}"
+                    # Wiadomość na naszym kanale: czy to to samo ostrzeżenie?
+                    - if:
+                        - condition: template
+                          value_template: "{{ decyzja == '' and not ktos and not wait.trigger.event.data.get('outgoing', false) and wait.trigger.event.data.get('channel') in kanaly }}"
+                      then:
+                        - action: alarm_gov_pl.sprawdz_meshcore
+                          continue_on_error: true
+                          data:
+                            naglowek: "{{ alert.headline }}"
+                            kanaly: "{{ kanaly }}"
+                          response_variable: radio
+                        - variables:
+                            ktos: "{{ radio.kto ~ ' na ' ~ radio.kanal ~ ', ' ~ radio.tresc[:120] if radio is defined and radio.kto | default('') else '' }}"
+                        - if:
+                            - condition: template
+                              value_template: "{{ ktos != '' }}"
+                          then:
+                            - repeat: *pytanie
+
+              - if:
+                  - condition: template
+                    value_template: "{{ decyzja == 'wyslij' and not odwolanie and not alert.test and wyslane_godzina >= limit }}"
+                then:
+                  - variables:
+                      decyzja: limit
+              - if:
+                  - condition: template
+                    value_template: "{{ decyzja == 'wyslij' and not alert.test }}"
+                then:
+                  # Zapis przed nadaniem, żeby odwołanie nie zginęło, gdyby coś przerwało wysyłanie
+                  - action: input_text.set_value
+                    target:
+                      entity_id: "{{ pamiec }}"
+                    data:
+                      value: >-
+                        {% set swieze = states(pamiec).split(';') | select('match', '^[^:]+:[0-9,]*:[0-9]+$') | list %}
+                        {% if odwolanie %}{% set ns = namespace(l=[]) %}{% for w in swieze %}{% set ns.l = ns.l + ['odw::' ~ w.split(':')[2] if w.split(':')[0] == klucz else w] %}{% endfor %}{{ ns.l[-8:] | join(';') }}
+                        {% else %}{# drugi tor mógł już coś zapisać dla tego ostrzeżenia #}{% set ns = namespace(k=[]) %}{% for w in swieze if w.split(':')[0] == klucz %}{% set ns.k = w.split(':')[1].split(',') %}{% endfor %}{{ ((swieze | reject('match', '^' ~ klucz) | list)[-7:] + [klucz ~ ':' ~ (ns.k + numery | map('string') | list) | reject('eq', '') | unique | join(',') ~ ':' ~ now().timestamp() | int]) | join(';') }}{% endif %}
+              - repeat:
+                  for_each: "{{ uslugi }}"
+                  sequence:
+                    - action: "{{ repeat.item }}"
+                      continue_on_error: true
+                      data:
+                        title: >-
+                          {{ {'wyslij': '📡 ' ~ ('Próba: wysłałbym' if alert.test else 'Wysyłam odwołanie' if odwolanie else 'Wysyłam') ~ ' na ' ~ kanaly | join(' i '),
+                              'pomin': '📡 Pominięto, nic nie wysłano', 'czas': '📡 Nie wysłano, minął czas', 'odwolane': '📡 Nie wysłano, ostrzeżenie odwołane',
+                              'limit': '📡 Nie wysłano, limit ' ~ limit ~ ' na godzinę'}.get(decyzja, '📡 Nie wysłano') }}
+                        message: "{{ dopisek ~ ' ' if dopisek }}{{ tekst }}"
+                        data:
+                          tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
+                          channel: Alerty MeshCore wynik
+                          importance: low
+                          notification_icon: mdi:radio-tower
+                          color: "{{ '#43a047' if decyzja == 'wyslij' else '#9e9e9e' }}"
+                          push:
+                            interruption-level: passive
+                            sound: none
+              - condition: template
+                value_template: "{{ decyzja == 'wyslij' and not alert.test }}"
+              # Jedna gałąź nadaje, druga słucha, co z tego wyszło, i dopiero wtedy mówi „wysłano”
+              - parallel:
+                  - sequence:
+                      - delay:
+                          seconds: 1
+                      - repeat:
+                          for_each: "{{ numery }}"
+                          sequence:
+                            - if:
+                                - condition: template
+                                  value_template: "{{ not repeat.first }}"
+                              then:
+                                - delay:
+                                    seconds: 8
+                            - action: meshcore.send_channel_message
+                              continue_on_error: true
+                              data:
+                                channel_idx: "{{ repeat.item }}"
+                                message: "{{ tekst }}"
+                  - sequence:
+                      - variables:
+                          # numer kanału: [id wysyłki, ile powtórzeń, czy koniec liczenia, powód błędu]
+                          wyniki: "{{ {} }}"
+                          sluchaj_do: "{{ now().timestamp() + 8 * numery | count + 40 }}"
+                      - repeat:
+                          while:
+                            - condition: template
+                              value_template: "{{ now().timestamp() < sluchaj_do and wyniki.values() | selectattr(2) | list | count < numery | count }}"
+                          sequence:
+                            - wait_for_trigger:
+                                - trigger: event
+                                  event_type: meshcore_message_sent
+                                  id: poszlo
+                                - trigger: event
+                                  event_type: meshcore_message_send_failed
+                                  id: blad
+                                - trigger: event
+                                  event_type: meshcore_delivery_update
+                                  id: powtorzenie
+                              timeout:
+                                seconds: "{{ [sluchaj_do - now().timestamp(), 0] | max }}"
+                              continue_on_timeout: true
+                            - variables:
+                                wyniki: >-
+                                  {% set w = wait.trigger %}{% if w is none %}{{ wyniki }}{% else %}{% set d = w.event.data %}
+                                  {% set k = 'k' ~ d.get('channel_idx') %}
+                                  {% if w.id == 'poszlo' and d.get('channel_idx') in numery and d.get('message') == tekst %}{{ dict(wyniki, **{k: [d.get('send_id'), 0, false, '']}) }}
+                                  {% elif w.id == 'blad' and d.get('message_type') == 'channel' and d.get('channel_idx') in numery and k not in wyniki %}{{ dict(wyniki, **{k: ['', 0, true, d.get('reason') or 'send_failed']}) }}
+                                  {% elif w.id == 'powtorzenie' and d.get('send_id') %}{% set ns = namespace(w=wyniki) %}{% for a, x in wyniki.items() if x[0] == d.get('send_id') %}{% set ns.w = dict(ns.w, **{a: [x[0], [x[1], d.get('repeater_count') or 0] | max, not d.get('progressive', false), '']}) %}{% endfor %}{{ ns.w }}
+                                  {% else %}{{ wyniki }}{% endif %}{% endif %}
+                      - variables:
+                          bledne: >-
+                            {% set ns = namespace(n=[]) %}{% for i in numery if wyniki.get('k' ~ i, ['', 0, false, ''])[3] %}{% set ns.n = ns.n + [i] %}{% endfor %}{{ ns.n }}
+                          opis_wyniku: >-
+                            {% set powody = {'not_connected': 'brak połączenia z węzłem', 'too_long': 'wiadomość za długa', 'traffic_policy': 'limit ruchu w integracji', 'rejected': 'węzeł odrzucił', 'send_failed': 'błąd wysyłania'} %}
+                            {% set ns = namespace(l=[]) %}{% for i in numery %}{% set x = wyniki.get('k' ~ i) %}{% set n = x[1] if x else 0 %}
+                            {% set ns.l = ns.l + [kanaly[loop.index0] ~ ': ' ~ ('brak potwierdzenia z węzła' if not x else 'nie wysłano, ' ~ powody.get(x[3], x[3]) if x[3] else 'wysłano, ale nie słychać powtórzeń' if n == 0 else 'usłyszał 1 przekaźnik' if n == 1 else 'usłyszały ' ~ n ~ ' przekaźniki' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else 'usłyszało ' ~ n ~ ' przekaźników')] %}{% endfor %}{{ ns.l | join('\n') }}
+                      # Tam, gdzie nic nie poszło, nie wysyłamy potem odwołania
+                      - if:
+                          - condition: template
+                            value_template: "{{ bledne | count > 0 and not odwolanie }}"
+                        then:
+                          - action: input_text.set_value
+                            target:
+                              entity_id: "{{ pamiec }}"
+                            data:
+                              value: >-
+                                {% set ns = namespace(l=[]) %}{% for w in states(pamiec).split(';') if w | trim %}{% set c = w.split(':') %}{% if c[0] != klucz %}{% set ns.l = ns.l + [w] %}{% else %}{% set zostaje = c[1].split(',') | reject('in', bledne | map('string') | list) | join(',') %}{% if zostaje %}{% set ns.l = ns.l + [klucz ~ ':' ~ zostaje ~ ':' ~ c[2]] %}{% endif %}{% endif %}{% endfor %}{{ ns.l | join(';') }}
+                      - repeat:
+                          for_each: "{{ uslugi }}"
+                          sequence:
+                            - action: "{{ repeat.item }}"
+                              continue_on_error: true
+                              data:
+                                title: >-
+                                  {{ '📡 ' ~ ('Odwołanie wysłane' if odwolanie else 'Wysłano') ~ ' na ' ~ kanaly | join(' i ') if bledne | count == 0 and wyniki | count == numery | count
+                                    else '⚠️ ' ~ ('Odwołanie' if odwolanie else 'Ostrzeżenie') ~ (' nie wyszło' if bledne | count == numery | count else ' nie wszędzie wyszło' if bledne else ': brak potwierdzenia') }}
+                                message: "{{ opis_wyniku }}\n\n{{ tekst }}"
+                                data:
+                                  tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
+                                  channel: "{{ 'Alerty MeshCore' if bledne or wyniki | count < numery | count else 'Alerty MeshCore wynik' }}"
+                                  importance: "{{ 'high' if bledne or wyniki | count < numery | count else 'low' }}"
+                                  notification_icon: mdi:radio-tower
+                                  color: "{{ '#fb8c00' if bledne or wyniki | count < numery | count else '#43a047' }}"
       - sequence:
           - variables:
-              # numer kanału: [id wysyłki, ile powtórzeń, czy koniec liczenia, powód błędu]
-              wyniki: "{{ {} }}"
-              sluchaj_do: "{{ now().timestamp() + 8 * numery | count + 40 }}"
-          - repeat:
-              while:
-                - condition: template
-                  value_template: "{{ now().timestamp() < sluchaj_do and wyniki.values() | selectattr(2) | list | count < numery | count }}"
-              sequence:
-                - wait_for_trigger:
-                    - trigger: event
-                      event_type: meshcore_message_sent
-                      id: poszlo
-                    - trigger: event
-                      event_type: meshcore_message_send_failed
-                      id: blad
-                    - trigger: event
-                      event_type: meshcore_delivery_update
-                      id: powtorzenie
-                  timeout:
-                    seconds: "{{ [sluchaj_do - now().timestamp(), 0] | max }}"
-                  continue_on_timeout: true
-                - variables:
-                    wyniki: >-
-                      {% set w = wait.trigger %}{% if w is none %}{{ wyniki }}{% else %}{% set d = w.event.data %}
-                      {% set k = 'k' ~ d.get('channel_idx') %}
-                      {% if w.id == 'poszlo' and d.get('channel_idx') in numery and d.get('message') == tekst %}{{ dict(wyniki, **{k: [d.get('send_id'), 0, false, '']}) }}
-                      {% elif w.id == 'blad' and d.get('message_type') == 'channel' and d.get('channel_idx') in numery and k not in wyniki %}{{ dict(wyniki, **{k: ['', 0, true, d.get('reason') or 'send_failed']}) }}
-                      {% elif w.id == 'powtorzenie' and d.get('send_id') %}{% set ns = namespace(w=wyniki) %}{% for a, x in wyniki.items() if x[0] == d.get('send_id') %}{% set ns.w = dict(ns.w, **{a: [x[0], [x[1], d.get('repeater_count') or 0] | max, not d.get('progressive', false), '']}) %}{% endfor %}{{ ns.w }}
-                      {% else %}{{ wyniki }}{% endif %}{% endif %}
-          - variables:
-              bledne: >-
-                {% set ns = namespace(n=[]) %}{% for i in numery if wyniki.get('k' ~ i, ['', 0, false, ''])[3] %}{% set ns.n = ns.n + [i] %}{% endfor %}{{ ns.n }}
-              opis_wyniku: >-
-                {% set powody = {'not_connected': 'brak połączenia z węzłem', 'too_long': 'wiadomość za długa', 'traffic_policy': 'limit ruchu w integracji', 'rejected': 'węzeł odrzucił', 'send_failed': 'błąd wysyłania'} %}
-                {% set ns = namespace(l=[]) %}{% for i in numery %}{% set x = wyniki.get('k' ~ i) %}{% set n = x[1] if x else 0 %}
-                {% set ns.l = ns.l + [kanaly[loop.index0] ~ ': ' ~ ('brak potwierdzenia z węzła' if not x else 'nie wysłano, ' ~ powody.get(x[3], x[3]) if x[3] else 'wysłano, ale nie słychać powtórzeń' if n == 0 else 'usłyszał 1 przekaźnik' if n == 1 else 'usłyszały ' ~ n ~ ' przekaźniki' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else 'usłyszało ' ~ n ~ ' przekaźników')] %}{% endfor %}{{ ns.l | join('\n') }}
-          # Tam, gdzie nic nie poszło, nie wysyłamy potem odwołania
-          - if:
-              - condition: template
-                value_template: "{{ bledne | count > 0 and not odwolanie }}"
-            then:
-              - action: input_text.set_value
-                target:
-                  entity_id: "{{ pamiec }}"
-                data:
-                  value: >-
-                    {% set ns = namespace(l=[]) %}{% for w in states(pamiec).split(';') if w | trim %}{% set c = w.split(':') %}{% if c[0] != klucz %}{% set ns.l = ns.l + [w] %}{% elif bledne | count < numery | count %}{% set ns.l = ns.l + [klucz ~ ':' ~ numery | reject('in', bledne) | join(',') ~ ':' ~ c[2]] %}{% endif %}{% endfor %}{{ ns.l | join(';') }}
-          - repeat:
-              for_each: "{{ uslugi }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  continue_on_error: true
-                  data:
-                    title: >-
-                      {{ '📡 ' ~ ('Odwołanie wysłane' if odwolanie else 'Wysłano') ~ ' na ' ~ kanaly | join(' i ') if bledne | count == 0 and wyniki | count == numery | count
-                        else '⚠️ ' ~ ('Odwołanie' if odwolanie else 'Ostrzeżenie') ~ (' nie wyszło' if bledne | count == numery | count else ' nie wszędzie wyszło' if bledne else ': brak potwierdzenia') }}
-                    message: "{{ opis_wyniku }}\n\n{{ tekst }}"
-                    data:
-                      tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
-                      channel: "{{ 'Alerty MeshCore' if bledne or wyniki | count < numery | count else 'Alerty MeshCore wynik' }}"
-                      importance: "{{ 'high' if bledne or wyniki | count < numery | count else 'low' }}"
-                      notification_icon: mdi:radio-tower
-                      color: "{{ '#fb8c00' if bledne or wyniki | count < numery | count else '#43a047' }}"
+              etap: pytaj
+          - sequence: *tor
 
 mode: parallel
 max: 10

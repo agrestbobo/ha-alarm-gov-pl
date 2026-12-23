@@ -202,7 +202,7 @@ class AlarmGovPlPanel extends HTMLElement {
               ...list("telefon", "+ Dodaj osobę")),
             group("Dom", "Syrena na głośnikach i kolorowe światła. Jedna automatyzacja na dom.", this._status.dom,
               ...list("dom", "+ Dodaj alarm")),
-            this._hass.services?.meshcore ? group("MeshCore", "Ostrzeżenia na kanały radiowe, zawsze po pytaniu na telefonie. Na jednym kanale powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
+            this._hass.services?.meshcore ? group("MeshCore", "Ostrzeżenia na kanały radiowe. Na publiczne zawsze po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
               ...list("meshcore", "+ Dodaj kanały")) : null,
             group("Sprawdź działanie", "Wysyła wiadomość z dopiskiem TEST. Kto ją dostaje, ustawiasz wyżej: Zmień ustawienia → próby.", null,
               test("P1"), test("P2")),
