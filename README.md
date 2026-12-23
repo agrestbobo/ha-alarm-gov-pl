@@ -207,6 +207,7 @@ Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pocho
 - „Od razu” działa tylko na kanałach prywatnych. Kanały z # i Public słyszą obcy, więc schemat zawsze najpierw zapyta.
 - Ostrzeżenie dla całego kraju idzie tylko na kanały z wierszy „cała Polska”.
 - Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane.
+- Jeśli głośny alarm zasłoni pytanie, przyjdzie ono jeszcze raz po „Potwierdzam”.
 - Gdy ktoś inny nadał to samo w ostatnich 30 minutach, pytanie o tym powie.
 - Po wysłaniu widzisz wynik: ile przekaźników powtórzyło wiadomość albo dlaczego nie wyszła.
 - Prób i ćwiczeń schemat nigdy nie nadaje. Domyślny limit to 3 ostrzeżenia na godzinę na kanale.

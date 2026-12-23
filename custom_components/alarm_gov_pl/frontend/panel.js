@@ -130,6 +130,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (this._used && this._setupState() !== this._shownState) this._renderSetup();
+    this._showMeshcore();
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
@@ -202,8 +203,8 @@ class AlarmGovPlPanel extends HTMLElement {
               ...list("telefon", "+ Dodaj osobę")),
             group("Dom", "Syrena na głośnikach i kolorowe światła. Jedna automatyzacja na dom.", this._status.dom,
               ...list("dom", "+ Dodaj alarm")),
-            this._hass.services?.meshcore ? group("MeshCore", "Ostrzeżenia na kanały radiowe. Na publiczne zawsze po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
-              ...list("meshcore", "+ Dodaj kanały")) : null,
+            this._meshcore = group("MeshCore", "Ostrzeżenia na kanały radiowe. Na publiczne zawsze po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
+              ...list("meshcore", "+ Dodaj kanały")),
             group("Sprawdź działanie", "Wysyła wiadomość z dopiskiem TEST. Kto ją dostaje, ustawiasz wyżej: Zmień ustawienia → próby.", null,
               test("P1"), test("P2")),
             group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
@@ -228,6 +229,12 @@ class AlarmGovPlPanel extends HTMLElement {
           el("section", { className: "card" }, el("h2", {}, "Historia"), this._chips, this._filters, this._count, this._list))));
     this.shadowRoot.append(el("style", {}, CSS), this._root);
     this._renderFilters();
+    this._showMeshcore();
+  }
+
+  // Po restarcie MeshCore może wstać później niż ten widok
+  _showMeshcore() {
+    if (this._meshcore) this._meshcore.hidden = !this._hass.services?.meshcore;
   }
 
   _renderFilters() {
@@ -521,8 +528,9 @@ class AlarmGovPlPanel extends HTMLElement {
         used[kind] = [];
         if (!saved[BLUEPRINTS[kind]]) continue;
         const yaml = await this._bundled(kind);
-        if (schemaVersion(saved[BLUEPRINTS[kind]].metadata?.description) < schemaVersion(yaml)) old.push([kind, yaml]);
-        else if (kind === "meshcore" && this._lists[1].length && listsOf(saved[BLUEPRINTS[kind]].metadata) !== JSON.stringify(this._lists)) {
+        const version = schemaVersion(saved[BLUEPRINTS[kind]].metadata?.description);
+        if (version < schemaVersion(yaml)) old.push([kind, yaml]);
+        else if (kind === "meshcore" && version === schemaVersion(yaml) && this._lists[1].length && listsOf(saved[BLUEPRINTS[kind]].metadata) !== JSON.stringify(this._lists)) {
           await this._saveBlueprint(kind, yaml); // ta sama wersja, tylko nowe obszary albo kanały
         }
         const found = await this._hass.callWS({ type: "search/related", item_type: "automation_blueprint", item_id: BLUEPRINTS[kind] });

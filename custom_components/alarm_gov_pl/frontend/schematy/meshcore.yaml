@@ -18,7 +18,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 2
+    Wersja schematu: 3
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -360,12 +360,23 @@ actions:
               event_data:
                 message_type: channel
               id: radio
+            - trigger: event
+              event_type: alarm_gov_pl_potwierdzono
+              event_data:
+                identifier: "{{ alert.identifier }}"
+              id: potwierdzone
           timeout:
             seconds: "{{ [do_kiedy - now().timestamp(), 0] | max }}"
           continue_on_timeout: true
         - variables:
             klikniete: "{{ wait.trigger is not none and wait.trigger.id == 'tak' }}"
             decyzja: "{{ 'czas' if wait.trigger is none else {'tak': 'wyslij', 'nie': 'pomin', 'odwolane': 'odwolane'}.get(wait.trigger.id, '') }}"
+        # Głośny alarm mógł zasłonić pytanie, więc po „Potwierdzam” pokazujemy je na wierzchu
+        - if:
+            - condition: template
+              value_template: "{{ wait.trigger is not none and wait.trigger.id == 'potwierdzone' }}"
+          then:
+            - repeat: *pytanie
         # Wiadomość na naszym kanale: czy to to samo ostrzeżenie?
         - if:
             - condition: template
