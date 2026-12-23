@@ -40,6 +40,7 @@ from .const import (
     DOMAIN,
     WHOLE_COUNTRY,
 )
+from .logic import CITY_COUNTIES
 
 CONF_VOIVODESHIP = "wojewodztwo"
 CONF_COUNTY = "powiat"
@@ -55,10 +56,7 @@ def _select(options: dict[str, str]) -> SelectSelector:
 
 
 def _pretty(name: str) -> str:
-    """POWIAT POZNAŃSKI -> powiat poznański, MIASTO POZNAŃ -> Poznań."""
-    first, _, rest = name.partition(" ")
-    if first == "MIASTO" and rest:
-        return "-".join(part.title() for part in rest.split("-"))
+    """POWIAT POZNAŃSKI -> powiat poznański."""
     return name.lower()
 
 
@@ -97,9 +95,11 @@ class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self._finish(WHOLE_COUNTRY, "cała Polska")
             self._voivodeship = code
             try:
-                self._counties = await client.counties(code)
+                counties = await client.counties(code)
             except AlarmGovPlError:
                 return self.async_abort(reason="cannot_connect")
+            cities = {k: v for k, v in CITY_COUNTIES.items() if k[:2] == code}
+            self._counties = {k: _pretty(v) for k, v in counties.items()} | cities
             return await self.async_step_powiat()
 
         try:
@@ -122,10 +122,13 @@ class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
             code = user_input[CONF_COUNTY]
             if code == self._voivodeship:
                 return await self._finish(code, whole)
-            return await self._finish(code, _pretty(self._counties[code]))
+            return await self._finish(code, self._counties[code])
 
         options = {self._voivodeship: f"całe {whole}"}
-        options.update({k: _pretty(v) for k, v in self._counties.items()})
+        # Miasta na początku, bo łatwo ich nie zauważyć za długą listą powiatów
+        options.update(
+            sorted(self._counties.items(), key=lambda i: i[0] not in CITY_COUNTIES)
+        )
         return self.async_show_form(
             step_id="powiat",
             data_schema=vol.Schema({vol.Required(CONF_COUNTY): _select(options)}),

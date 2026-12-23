@@ -128,6 +128,11 @@ class LogicTest(unittest.TestCase):
         self.assertEqual(logic.coverage(list(logic.VOIVODESHIPS))["scope"], "kraj")
         self.assertEqual(logic.coverage([])["scope"], "nieznany")
 
+    def test_city_counties(self):
+        self.assertEqual(len(logic.CITY_COUNTIES), 66)
+        self.assertEqual(logic.CITY_COUNTIES["3064"], "Poznań")
+        self.assertTrue(all(k[:2] in logic.VOIVODESHIPS for k in logic.CITY_COUNTIES))
+
     def test_old_entries_are_forgotten(self):
         _, _, seen = run([ALARM])
         self.assertEqual(run([], seen, now=NOW + timedelta(days=8))[2], {})
