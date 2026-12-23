@@ -19,5 +19,10 @@
         "default": "mdi:bullhorn"
       }
     }
+  },
+  "services": {
+    "wyslij_probne": {
+      "service": "mdi:bullhorn-outline"
+    }
   }
 }

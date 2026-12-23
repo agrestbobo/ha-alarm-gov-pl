@@ -116,6 +116,18 @@ class LogicTest(unittest.TestCase):
             ["P1", "P3"],
         )
 
+    def test_coverage(self):
+        self.assertEqual(logic.coverage(["3064"])["scope"], "powiat")
+        self.assertEqual(logic.coverage(["3064011"])["scope"], "powiat")
+        self.assertEqual(logic.coverage(["30"])["voivodeships"], ["wielkopolskie"])
+        self.assertEqual(logic.coverage(["18", "1863"])["scope"], "wojewodztwo")
+        both = logic.coverage(["3064", "0805"])
+        self.assertEqual(both["scope"], "wojewodztwo")
+        self.assertEqual(both["voivodeship_codes"], ["08", "30"])
+        self.assertEqual(logic.coverage(["PL"])["scope"], "kraj")
+        self.assertEqual(logic.coverage(list(logic.VOIVODESHIPS))["scope"], "kraj")
+        self.assertEqual(logic.coverage([])["scope"], "nieznany")
+
     def test_old_entries_are_forgotten(self):
         _, _, seen = run([ALARM])
         self.assertEqual(run([], seen, now=NOW + timedelta(days=8))[2], {})

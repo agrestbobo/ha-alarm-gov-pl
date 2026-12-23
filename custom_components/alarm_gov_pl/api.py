@@ -8,7 +8,7 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
-from .const import API_TIMEOUT, API_URL, MAX_DATA_AGE, USER_AGENT, WHOLE_COUNTRY
+from .const import API_TIMEOUT, API_URL, MAX_CACHE_AGE, USER_AGENT, WHOLE_COUNTRY
 
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 
@@ -36,7 +36,7 @@ class AlarmGovPlClient:
                     raise AlarmGovPlError(f"HTTP {response.status} dla {path}")
                 # Przy awarii serwera pośredniego można dostać kopię sprzed wielu godzin
                 age = response.headers.get("Age", "0")
-                if age.isdigit() and int(age) > MAX_DATA_AGE.total_seconds():
+                if age.isdigit() and int(age) > MAX_CACHE_AGE.total_seconds():
                     raise AlarmGovPlError(f"Nieaktualna kopia danych ({age} s)")
                 return await response.json()
         except (ClientError, asyncio.TimeoutError, ValueError) as err:

@@ -15,6 +15,30 @@ EVENT_TYPES = [TYPE_NEW, TYPE_UPDATED, TYPE_CANCELLED, TYPE_ALL_CLEAR]
 
 SEEN_KEEP = timedelta(days=7)
 
+SCOPE_COUNTRY = "kraj"
+SCOPE_VOIVODESHIP = "wojewodztwo"
+SCOPE_COUNTY = "powiat"
+SCOPE_UNKNOWN = "nieznany"
+
+VOIVODESHIPS = {
+    "02": "dolnośląskie",
+    "04": "kujawsko-pomorskie",
+    "06": "lubelskie",
+    "08": "lubuskie",
+    "10": "łódzkie",
+    "12": "małopolskie",
+    "14": "mazowieckie",
+    "16": "opolskie",
+    "18": "podkarpackie",
+    "20": "podlaskie",
+    "22": "pomorskie",
+    "24": "śląskie",
+    "26": "świętokrzyskie",
+    "28": "warmińsko-mazurskie",
+    "30": "wielkopolskie",
+    "32": "zachodniopomorskie",
+}
+
 
 @dataclass
 class AlertEvent:
@@ -51,6 +75,36 @@ def references(alert: dict[str, Any]) -> list[str]:
         if len(parts) >= 2 and parts[1]:
             result.append(parts[1])
     return result
+
+
+def area_codes(alert: dict[str, Any]) -> list[str]:
+    """Kody TERYT obszaru, bez powtórzeń."""
+    codes = [str(code.get("value")) for code in alert.get("geocodes") or []]
+    return list(dict.fromkeys(code for code in codes if code != "None"))
+
+
+def coverage(codes: list[str]) -> dict[str, Any]:
+    """Zasięg ostrzeżenia, żeby łatwo rozdzielać je na kanały i odbiorców.
+
+    scope = "powiat", gdy wszystkie kody leżą w jednym powiecie, "wojewodztwo",
+    gdy obejmuje więcej powiatów lub województw, "kraj" dla całej Polski.
+    """
+    regions = sorted({code[:2] for code in codes if code[:2] in VOIVODESHIPS})
+    counties = {code[:4] for code in codes if len(code) >= 4}
+    if "PL" in codes or len(regions) == len(VOIVODESHIPS):
+        scope = SCOPE_COUNTRY
+        regions = sorted(VOIVODESHIPS)
+    elif not regions:
+        scope = SCOPE_UNKNOWN
+    elif len(counties) == 1 and not any(len(code) == 2 for code in codes):
+        scope = SCOPE_COUNTY
+    else:
+        scope = SCOPE_VOIVODESHIP
+    return {
+        "scope": scope,
+        "voivodeship_codes": regions,
+        "voivodeships": [VOIVODESHIPS[code] for code in regions],
+    }
 
 
 def is_exercise(alert: dict[str, Any]) -> bool:

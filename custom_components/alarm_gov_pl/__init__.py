@@ -2,15 +2,54 @@
 
 from __future__ import annotations
 
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import DOMAIN, SERVICE_TEST
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
+from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+TEST_SCHEMA = vol.Schema(
+    {
+        vol.Required("obszar"): cv.string,
+        vol.Optional("typ", default=TYPE_NEW): vol.In(EVENT_TYPES),
+        vol.Optional("poziom", default="P4"): vol.In(LEVELS),
+        vol.Optional("naglowek", default="próba powiadomienia"): vol.All(
+            cv.string, vol.Length(max=120)
+        ),
+    }
+)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Zarejestruj akcję próbnego ostrzeżenia."""
+
+    async def send_test(call: ServiceCall) -> None:
+        entry = hass.config_entries.async_get_entry(call.data["obszar"])
+        if (
+            entry is None
+            or entry.domain != DOMAIN
+            or entry.state is not ConfigEntryState.LOADED
+        ):
+            raise ServiceValidationError("Ten obszar nie jest uruchomiony")
+        entry.runtime_data.async_send_test(
+            call.data["typ"], call.data["poziom"], call.data["naglowek"]
+        )
+
+    hass.services.async_register(DOMAIN, SERVICE_TEST, send_test, schema=TEST_SCHEMA)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) -> bool:

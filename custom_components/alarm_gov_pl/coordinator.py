@@ -19,17 +19,26 @@ from .const import (
     CONF_AREA,
     CONF_EXERCISES,
     CONF_INTERVAL,
+    CONF_MAX_AGE,
     CONF_MIN_LEVEL,
     CONF_TERYT,
     DEFAULT_EXERCISES,
     DEFAULT_INTERVAL,
+    DEFAULT_MAX_AGE,
     DEFAULT_MIN_LEVEL,
     DOMAIN,
     EVENT_ALERT,
-    MAX_DATA_AGE,
     PORTAL_URL,
 )
-from .logic import AlertEvent, active_alerts, find_events, is_exercise
+from .logic import (
+    TYPE_CANCELLED,
+    AlertEvent,
+    active_alerts,
+    area_codes,
+    coverage,
+    find_events,
+    is_exercise,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,6 +62,7 @@ def describe(alert: dict[str, Any]) -> dict[str, Any]:
         "effective": alert.get("effectiveAt"),
         "expires": alert.get("expiresAt"),
         "exercise": is_exercise(alert),
+        **coverage(area_codes(alert)),
     }
 
 
@@ -80,6 +90,9 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self.new_events: list[dict[str, Any]] = []
         self._exercises = entry.options.get(CONF_EXERCISES, DEFAULT_EXERCISES)
         self._min_level = entry.options.get(CONF_MIN_LEVEL, DEFAULT_MIN_LEVEL)
+        self._max_age = timedelta(
+            minutes=entry.options.get(CONF_MAX_AGE, DEFAULT_MAX_AGE)
+        )
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}"
         )
@@ -106,7 +119,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             self._raw = await self.client.alerts(self.teryt)
         except AlarmGovPlError as err:
             self.connected = False
-            if self.last_success is None or now - self.last_success > MAX_DATA_AGE:
+            if self.last_success is None or now - self.last_success > self._max_age:
                 raise UpdateFailed(str(err)) from err
             _LOGGER.debug("Chwilowy brak danych, zostaje ostatni stan: %s", err)
         else:
@@ -150,7 +163,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         return {**self._details.get(alert["identifier"], {}), **alert}
 
     @callback
-    def _publish(self, event: AlertEvent) -> None:
+    def _publish(self, event: AlertEvent, test: bool = False) -> None:
         full = self._full(event.alert)
         data = {
             **describe(full),
@@ -161,11 +174,42 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "monitored_area": self.config_entry.data[CONF_AREA],
             "monitored_teryt": self.teryt,
             "url": PORTAL_URL,
+            "test": test,
         }
         self.latest = data
         self.new_events.append(data)
-        codes = [code.get("value") for code in full.get("geocodes") or []]
         self.hass.bus.async_fire(
             EVENT_ALERT,
-            {**data, "teryt": codes, "entry_id": self.config_entry.entry_id},
+            {**data, "teryt": area_codes(full), "entry_id": self.config_entry.entry_id},
         )
+
+    @callback
+    def async_send_test(self, kind: str, priority: str, headline: str) -> None:
+        """Zgłoś próbne zdarzenie. Nie zmienia listy obowiązujących ostrzeżeń."""
+        now = dt_util.utcnow()
+        alert = {
+            "identifier": f"TEST-{now:%Y%m%dT%H%M%S%f}",
+            "capStatus": "Test",
+            "msgType": "Alert",
+            "priority": priority,
+            "headline": f"TEST: {headline}",
+            "event": "Próba",
+            "description": "To jest próba integracji. Nie ma zagrożenia.",
+            "instruction": "Nic nie rób, to tylko próba.",
+            "shortMessage": "TEST. Nie ma zagrozenia.",
+            "areaDesc": self.config_entry.data[CONF_AREA],
+            "geocodes": [{"value": self.teryt}],
+            "senderName": "Home Assistant (próba)",
+            "sentAt": now.isoformat(),
+            "effectiveAt": now.isoformat(),
+            "expiresAt": (now + timedelta(minutes=5)).isoformat(),
+        }
+        original = alert["headline"] if kind == TYPE_CANCELLED else None
+        latest = self.latest
+        self.new_events = []
+        self._publish(
+            AlertEvent(kind, alert, priority, original_headline=original), test=True
+        )
+        self.latest = latest
+        self.async_update_listeners()
+        self.new_events = []

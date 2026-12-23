@@ -30,10 +30,12 @@ from .const import (
     CONF_AREA,
     CONF_EXERCISES,
     CONF_INTERVAL,
+    CONF_MAX_AGE,
     CONF_MIN_LEVEL,
     CONF_TERYT,
     DEFAULT_EXERCISES,
     DEFAULT_INTERVAL,
+    DEFAULT_MAX_AGE,
     DEFAULT_MIN_LEVEL,
     DOMAIN,
     WHOLE_COUNTRY,
@@ -138,7 +140,8 @@ class AlarmGovPlOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Pokaż i zapisz opcje."""
         if user_input is not None:
-            user_input[CONF_INTERVAL] = int(user_input[CONF_INTERVAL])
+            for key in (CONF_INTERVAL, CONF_MAX_AGE):
+                user_input[key] = int(user_input[key])
             return self.async_create_entry(data=user_input)
 
         options = self.config_entry.options
@@ -170,6 +173,18 @@ class AlarmGovPlOptionsFlow(OptionsFlow):
                             max=300,
                             step=10,
                             unit_of_measurement="s",
+                            mode=NumberSelectorMode.SLIDER,
+                        )
+                    ),
+                    vol.Required(
+                        CONF_MAX_AGE,
+                        default=options.get(CONF_MAX_AGE, DEFAULT_MAX_AGE),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=2,
+                            max=30,
+                            step=1,
+                            unit_of_measurement="min",
                             mode=NumberSelectorMode.SLIDER,
                         )
                     ),

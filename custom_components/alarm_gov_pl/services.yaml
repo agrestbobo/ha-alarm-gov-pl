@@ -1,0 +1,29 @@
+wyslij_probne:
+  fields:
+    obszar:
+      required: true
+      selector:
+        config_entry:
+          integration: alarm_gov_pl
+    typ:
+      default: new
+      selector:
+        select:
+          translation_key: typ
+          options:
+            - new
+            - updated
+            - cancelled
+            - all_clear
+    poziom:
+      default: P4
+      selector:
+        select:
+          options:
+            - P1
+            - P2
+            - P3
+            - P4
+    naglowek:
+      selector:
+        text:

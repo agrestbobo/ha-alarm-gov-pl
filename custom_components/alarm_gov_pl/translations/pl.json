@@ -28,11 +28,13 @@
         "data": {
           "najnizszy_poziom": "Uwzględniaj poziomy",
           "cwiczenia": "Uwzględniaj ćwiczenia i testy",
-          "odpytywanie": "Sprawdzaj co"
+          "odpytywanie": "Sprawdzaj co",
+          "brak_danych_po": "Uznaj brak danych po"
         },
         "data_description": {
           "cwiczenia": "Ćwiczenia wyglądają jak prawdziwe alarmy. Włączaj tylko do prób.",
-          "odpytywanie": "Zalecane 60 s. Częściej nie przyspiesza ostrzeżeń, bo serwer trzyma kopię do minuty."
+          "odpytywanie": "Zalecane 60 s. Częściej nie przyspiesza ostrzeżeń, bo serwer trzyma kopię do minuty.",
+          "brak_danych_po": "Po tym czasie bez połączenia encje stają się niedostępne."
         }
       }
     }
@@ -78,6 +80,40 @@
             }
           }
         }
+      }
+    }
+  },
+  "services": {
+    "wyslij_probne": {
+      "name": "Wyślij próbne ostrzeżenie",
+      "description": "Wysyła zdarzenie oznaczone jako TEST, żeby sprawdzić automatyzacje.",
+      "fields": {
+        "obszar": {
+          "name": "Obszar",
+          "description": "Obszar, w którego imieniu wysłać próbę."
+        },
+        "typ": {
+          "name": "Rodzaj",
+          "description": "Rodzaj zmiany."
+        },
+        "poziom": {
+          "name": "Poziom",
+          "description": "Od P1 (alarm) do P4 (informacja)."
+        },
+        "naglowek": {
+          "name": "Nagłówek",
+          "description": "Zawsze poprzedzony słowem TEST."
+        }
+      }
+    }
+  },
+  "selector": {
+    "typ": {
+      "options": {
+        "new": "Nowe",
+        "updated": "Zmienione",
+        "cancelled": "Odwołane",
+        "all_clear": "Koniec zagrożenia"
       }
     }
   }

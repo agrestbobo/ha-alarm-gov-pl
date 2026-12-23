@@ -28,11 +28,13 @@
         "data": {
           "najnizszy_poziom": "Include levels",
           "cwiczenia": "Include exercises and tests",
-          "odpytywanie": "Check every"
+          "odpytywanie": "Check every",
+          "brak_danych_po": "Treat data as missing after"
         },
         "data_description": {
           "cwiczenia": "Exercises look like real alarms. Enable for testing only.",
-          "odpytywanie": "60 s recommended. The server caches responses for up to a minute."
+          "odpytywanie": "60 s recommended. The server caches responses for up to a minute.",
+          "brak_danych_po": "After this time without a connection the entities become unavailable."
         }
       }
     }
@@ -78,6 +80,40 @@
             }
           }
         }
+      }
+    }
+  },
+  "services": {
+    "wyslij_probne": {
+      "name": "Send a test warning",
+      "description": "Fires an event marked as TEST so you can check automations.",
+      "fields": {
+        "obszar": {
+          "name": "Area",
+          "description": "The area to send the test for."
+        },
+        "typ": {
+          "name": "Type",
+          "description": "The kind of change."
+        },
+        "poziom": {
+          "name": "Level",
+          "description": "From P1 (alarm) to P4 (information)."
+        },
+        "naglowek": {
+          "name": "Headline",
+          "description": "Always prefixed with TEST."
+        }
+      }
+    }
+  },
+  "selector": {
+    "typ": {
+      "options": {
+        "new": "New",
+        "updated": "Updated",
+        "cancelled": "Cancelled",
+        "all_clear": "All clear"
       }
     }
   }

@@ -27,13 +27,18 @@ Nie trzeba konta ani klucza. Do serwera trafia tylko kod TERYT wybranego obszaru
 | Zmiana ostrzeżenia | encja zdarzeń: nowe, zmienione, odwołane, koniec zagrożenia |
 | Połączenie | czy ostatnie sprawdzenie się udało |
 
-Gdy przez 5 minut nie ma świeżych danych, encje stają się **niedostępne**. Brak danych nigdy nie jest pokazywany jako brak ostrzeżeń.
+Gdy przez ustawiony czas (domyślnie 5 minut) nie ma świeżych danych, encje stają się **niedostępne**. Brak danych nigdy nie jest pokazywany jako brak ostrzeżeń.
 
 ## Opcje
 
 - **Uwzględniaj poziomy:** od samego P1 do wszystkich.
 - **Uwzględniaj ćwiczenia i testy:** domyślnie wyłączone.
-- **Sprawdzaj co:** domyślnie 60 s.
+- **Sprawdzaj co:** suwak 30–300 s, domyślnie 60 s.
+- **Uznaj brak danych po:** suwak 2–30 min, domyślnie 5 min.
+
+## Próba
+
+Akcja **Wyślij próbne ostrzeżenie** (`alarm_gov_pl.wyslij_probne`) wysyła zdarzenie z polami `test: true` i `exercise: true` oraz nagłówkiem zaczynającym się od TEST. Lista obowiązujących ostrzeżeń się nie zmienia.
 
 ## Automatyzacja
 
@@ -44,6 +49,7 @@ triggers:
   - trigger: event
     event_type: alarm_gov_pl_alert
 conditions:
+  - "{{ not trigger.event.data.test }}"
   - "{{ trigger.event.data.type in ['new', 'updated'] and trigger.event.data.priority in ['P1', 'P2'] }}"
 actions:
   - action: notify.notify
@@ -52,7 +58,17 @@ actions:
       message: "{{ trigger.event.data.area }}. {{ trigger.event.data.instruction }} (alarm.gov.pl)"
 ```
 
-Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`.
+Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`.
+
+### Rozdzielanie według zasięgu
+
+Pole `scope` mówi, jak duży jest obszar: `powiat`, `wojewodztwo` (więcej niż jeden powiat), `kraj` albo `nieznany`. Do tego `voivodeships` (nazwy), `voivodeship_codes` i `teryt` (wszystkie kody). Wystarczy dodać obszar „cała Polska” i jedną automatyzacją wysyłać ostrzeżenia na różne kanały:
+
+```yaml
+conditions:
+  - "{{ not trigger.event.data.test }}"
+  - "{{ '30' in trigger.event.data.voivodeship_codes }}"
+```
 
 Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz kilka obszarów, to samo ostrzeżenie przyjdzie dla każdego z nich; rozpoznasz je po `identifier`.
 
