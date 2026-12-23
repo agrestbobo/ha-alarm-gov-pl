@@ -1,7 +1,12 @@
 {
   "domain": "alarm_gov_pl",
   "name": "Ostrzeżenia alarm.gov.pl (nieoficjalna)",
-  "codeowners": ["@agrestbobo"],
+  "categories": [
+    "weather_alerts.public_warnings"
+  ],
+  "codeowners": [
+    "@agrestbobo"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/agrestbobo/ha-alarm-gov-pl",
   "integration_type": "service",
