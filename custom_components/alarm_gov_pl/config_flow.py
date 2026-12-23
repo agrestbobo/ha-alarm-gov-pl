@@ -81,12 +81,12 @@ def _slider(low: int, high: int, step: int, unit: str) -> NumberSelector:
 
 
 def _pretty(name: str) -> str:
-    """POWIAT POZNAŃSKI -> powiat poznański."""
+    """POWIAT KRAKOWSKI -> powiat krakowski."""
     return name.lower()
 
 
 def _commune(code: str, name: str) -> str:
-    """GMINA POWIDZ -> Powidz (gmina miejsko-wiejska)."""
+    """GMINA KRZESZOWICE -> Krzeszowice (gmina miejsko-wiejska)."""
     first, _, rest = name.partition(" ")
     short = (rest if first in ("GMINA", "MIASTO") and rest else name).title()
     kind = COMMUNE_KINDS.get(code[-1:])

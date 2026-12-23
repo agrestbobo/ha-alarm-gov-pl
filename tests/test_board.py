@@ -62,7 +62,7 @@ def alert(identifier, priority="P1", kind="new"):
         "priority": priority,
         "type": kind,
         "headline": "Zagrożenie",
-        "area": "powiat poznański",
+        "area": "powiat krakowski",
         "color": "#e53935",
     }
 

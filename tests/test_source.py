@@ -54,8 +54,8 @@ class Client:
         self.calls = []
         self.error = False
         self.alerts = [
-            {"identifier": "wlkp", "geocodes": [{"value": "30"}]},
-            {"identifier": "slupca", "geocodes": [{"value": "3023012"}]},
+            {"identifier": "malopolska", "geocodes": [{"value": "12"}]},
+            {"identifier": "gmina", "geocodes": [{"value": "1217012"}]},
         ]
 
     async def active(self, teryt="PL"):
@@ -80,7 +80,7 @@ class SourceTest(unittest.IsolatedAsyncioTestCase):
 
     async def ask(self):
         return await asyncio.gather(
-            *(self.source.alerts(t) for t in ("3064", "3021", "3023", "PL")),
+            *(self.source.alerts(t) for t in ("1261", "1219", "1217", "PL")),
             return_exceptions=True,
         )
 
@@ -109,7 +109,7 @@ class SourceTest(unittest.IsolatedAsyncioTestCase):
     async def test_full_list_asks_per_area(self):
         self.client.alerts = self.client.alerts * 100
         await self.ask()
-        self.assertEqual(sorted(self.client.calls), ["3021", "3023", "3064", "PL"])
+        self.assertEqual(sorted(self.client.calls), ["1217", "1219", "1261", "PL"])
 
     async def test_details_once(self):
         await asyncio.gather(*(self.source.details("a") for _ in range(4)))

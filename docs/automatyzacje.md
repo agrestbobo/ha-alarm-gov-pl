@@ -13,7 +13,7 @@ Powiadomienia na telefon, syrenę i światła dodasz bez pisania, z [gotowych sc
 | pokazać lub przeczytać treść | Aktywne ostrzeżenia | lista w atrybucie `alerts` |
 | wiedzieć, że czujnik działa | Połączenie | włączone |
 
-Każdy obszar ma własny komplet. W przykładach jest Poznań (`ostrzezenia_poznan`), zamień go na swój. Nazwy swoich encji znajdziesz w **Ustawienia → Urządzenia i usługi → Ostrzeżenia dla Polski**.
+Każdy obszar ma własny komplet. W przykładach jest Kraków (`ostrzezenia_krakow`), zamień go na swój. Nazwy swoich encji znajdziesz w **Ustawienia → Urządzenia i usługi → Ostrzeżenia dla Polski**.
 
 ## Jak wkleić przykład
 
@@ -27,7 +27,7 @@ Każdy obszar ma własny komplet. W przykładach jest Poznań (`ostrzezenia_pozn
 alias: Ostrzeżenie - zamknij rolety
 triggers:
   - trigger: state
-    entity_id: binary_sensor.ostrzezenia_poznan_pilne_ostrzezenie
+    entity_id: binary_sensor.ostrzezenia_krakow_pilne_ostrzezenie
     to: "on"
 actions:
   - action: cover.close_cover
@@ -62,7 +62,7 @@ Wyzwalacz zależy od przycisku, najłatwiej wybrać go z listy w edytorze. Bez p
 alias: Ostrzeżenia - brak danych
 triggers:
   - trigger: state
-    entity_id: binary_sensor.ostrzezenia_poznan_polaczenie
+    entity_id: binary_sensor.ostrzezenia_krakow_polaczenie
     to: "off"
     for: "00:15:00"
 actions:
@@ -79,7 +79,7 @@ Na dashboardzie dodaj kartę **Ręcznie** i wklej:
 ```yaml
 type: markdown
 content: >-
-  {% for a in state_attr('sensor.ostrzezenia_poznan_aktywne_ostrzezenia', 'alerts') or [] %}
+  {% for a in state_attr('sensor.ostrzezenia_krakow_aktywne_ostrzezenia', 'alerts') or [] %}
 
   ## {{ a.priority }}: {{ a.headline }}
 
@@ -88,7 +88,7 @@ content: >-
   {% endfor %}
 visibility:
   - condition: state
-    entity: binary_sensor.ostrzezenia_poznan_pilne_ostrzezenie
+    entity: binary_sensor.ostrzezenia_krakow_pilne_ostrzezenie
     state: "on"
 ```
 
@@ -102,7 +102,7 @@ Na co dzień karty nie ma. Podczas ostrzeżenia pokazuje tytuł i instrukcję.
 alias: Ostrzeżenie - domek
 triggers:
   - trigger: state
-    entity_id: binary_sensor.ostrzezenia_powiat_slupecki_pilne_ostrzezenie
+    entity_id: binary_sensor.ostrzezenia_powiat_tatrzanski_pilne_ostrzezenie
     to: "on"
 conditions:
   - condition: state
@@ -113,7 +113,7 @@ actions:
     data:
       title: Ostrzeżenie dla domku
       message: >-
-        {{ (state_attr('sensor.ostrzezenia_powiat_slupecki_aktywne_ostrzezenia', 'alerts') or [{'headline': 'sprawdź alarm.gov.pl'}])[0].headline }}
+        {{ (state_attr('sensor.ostrzezenia_powiat_tatrzanski_aktywne_ostrzezenia', 'alerts') or [{'headline': 'sprawdź alarm.gov.pl'}])[0].headline }}
 ```
 
 `Domek` to nazwa strefy z **Ustawienia → Obszary, etykiety i strefy**.
@@ -134,7 +134,7 @@ actions:
     data:
       media_player_entity_id: media_player.kuchnia
       message: >-
-        {% set s = 'sensor.ostrzezenia_poznan_aktywne_ostrzezenia' %}
+        {% set s = 'sensor.ostrzezenia_krakow_aktywne_ostrzezenia' %}
         {% if not has_value(s) %}Nie mam danych o ostrzeżeniach.
         {% elif states(s) | int == 0 %}Nie ma ostrzeżeń.
         {% else %}Obowiązuje: {{ state_attr(s, 'alerts') | map(attribute='headline') | join('. ') }}.{% endif %}
@@ -152,7 +152,7 @@ triggers:
       - czy są [jakieś] ostrzeżenia
 actions:
   - set_conversation_response: >-
-      {% set s = 'sensor.ostrzezenia_poznan_aktywne_ostrzezenia' %}
+      {% set s = 'sensor.ostrzezenia_krakow_aktywne_ostrzezenia' %}
       {% if not has_value(s) %}Nie mam danych o ostrzeżeniach.
       {% elif states(s) | int == 0 %}Nie ma ostrzeżeń.
       {% else %}Obowiązuje: {{ state_attr(s, 'alerts') | map(attribute='headline') | join('. ') }}.{% endif %}
@@ -170,7 +170,7 @@ triggers:
   - trigger: event
     event_type: alarm_gov_pl_alert
     event_data:
-      monitored_teryt: "3064"
+      monitored_teryt: "1261"
 conditions:
   - "{{ not trigger.event.data.test and not trigger.event.data.exercise }}"
   - "{{ trigger.event.data.type in ['new', 'updated'] }}"
