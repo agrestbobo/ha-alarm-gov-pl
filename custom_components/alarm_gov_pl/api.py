@@ -1,0 +1,82 @@
+"""Klient publicznego API alarm.gov.pl."""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from typing import Any
+
+from aiohttp import ClientError, ClientSession, ClientTimeout
+
+from .const import API_TIMEOUT, API_URL, MAX_DATA_AGE, USER_AGENT, WHOLE_COUNTRY
+
+_IDENTIFIER = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
+
+
+class AlarmGovPlError(Exception):
+    """Nie udało się pobrać poprawnych danych."""
+
+
+class AlarmGovPlClient:
+    """Tylko odczyt, bez klucza i bez rejestracji."""
+
+    def __init__(self, session: ClientSession) -> None:
+        """Zapamiętaj sesję HTTP."""
+        self._session = session
+
+    async def _get(self, path: str, params: dict[str, str] | None = None) -> Any:
+        try:
+            async with self._session.get(
+                f"{API_URL}/{path}",
+                params=params,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                timeout=ClientTimeout(total=API_TIMEOUT),
+            ) as response:
+                if response.status != 200:
+                    raise AlarmGovPlError(f"HTTP {response.status} dla {path}")
+                # Przy awarii serwera pośredniego można dostać kopię sprzed wielu godzin
+                age = response.headers.get("Age", "0")
+                if age.isdigit() and int(age) > MAX_DATA_AGE.total_seconds():
+                    raise AlarmGovPlError(f"Nieaktualna kopia danych ({age} s)")
+                return await response.json()
+        except (ClientError, asyncio.TimeoutError, ValueError) as err:
+            raise AlarmGovPlError(f"{type(err).__name__} dla {path}") from err
+
+    async def alerts(self, teryt: str) -> list[dict[str, Any]]:
+        """Obowiązujące komunikaty dla obszaru, razem z odwołaniami."""
+        if teryt == WHOLE_COUNTRY:
+            data = await self._get("feed.json")
+        else:
+            data = await self._get("alerts", {"active": "true", "teryt": teryt})
+        alerts = data.get("alerts") if isinstance(data, dict) else None
+        if not isinstance(alerts, list):
+            raise AlarmGovPlError("Odpowiedź bez listy alerts")
+        return [
+            alert
+            for alert in alerts
+            if isinstance(alert, dict)
+            and _IDENTIFIER.match(str(alert.get("identifier", "")))
+        ]
+
+    async def details(self, identifier: str) -> dict[str, Any]:
+        """Pełna treść jednego komunikatu."""
+        if not _IDENTIFIER.match(identifier):
+            raise AlarmGovPlError("Niepoprawny identyfikator")
+        data = await self._get(f"alerts/{identifier}")
+        if not isinstance(data, dict):
+            raise AlarmGovPlError("Niepoprawny opis komunikatu")
+        return data
+
+    async def _areas(self, path: str, params: dict[str, str] | None) -> dict[str, str]:
+        data = await self._get(f"teryt-dictionary/{path}", params)
+        if not isinstance(data, list) or not data:
+            raise AlarmGovPlError("Pusty słownik obszarów")
+        return {item["teryt"]: item["name"] for item in data}
+
+    async def voivodeships(self) -> dict[str, str]:
+        """Kod TERYT i nazwa województw."""
+        return await self._areas("wojewodztwa", None)
+
+    async def counties(self, voivodeship: str) -> dict[str, str]:
+        """Kod TERYT i nazwa powiatów w województwie."""
+        return await self._areas("powiaty", {"wojewodztwo": voivodeship})

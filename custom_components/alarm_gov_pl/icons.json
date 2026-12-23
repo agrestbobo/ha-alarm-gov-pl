@@ -1,0 +1,23 @@
+{
+  "entity": {
+    "sensor": {
+      "active": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "level": {
+        "default": "mdi:shield-alert",
+        "state": {
+          "none": "mdi:shield-check"
+        }
+      },
+      "latest": {
+        "default": "mdi:message-alert"
+      }
+    },
+    "event": {
+      "alert": {
+        "default": "mdi:bullhorn"
+      }
+    }
+  }
+}

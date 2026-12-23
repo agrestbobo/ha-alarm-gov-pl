@@ -1,0 +1,84 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Area",
+        "description": "Unofficial integration. It does not replace sirens, Alert RCB or the ALARM.SOIA app.",
+        "data": {
+          "wojewodztwo": "Voivodeship"
+        }
+      },
+      "powiat": {
+        "title": "County or city",
+        "description": "Warnings for the voivodeship and the whole country are included.",
+        "data": {
+          "powiat": "County"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This area is already configured.",
+      "cannot_connect": "Cannot connect to alarm.gov.pl. Try again later."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "najnizszy_poziom": "Include levels",
+          "cwiczenia": "Include exercises and tests",
+          "odpytywanie": "Check every"
+        },
+        "data_description": {
+          "cwiczenia": "Exercises look like real alarms. Enable for testing only.",
+          "odpytywanie": "60 s recommended. The server caches responses for up to a minute."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "active": {
+        "name": "Active warnings"
+      },
+      "level": {
+        "name": "Highest level",
+        "state": {
+          "none": "No warnings",
+          "p1": "P1 – alarm",
+          "p2": "P2 – warning",
+          "p3": "P3 – advisory",
+          "p4": "P4 – information",
+          "other": "Unknown level"
+        }
+      },
+      "latest": {
+        "name": "Latest message"
+      }
+    },
+    "binary_sensor": {
+      "danger": {
+        "name": "Urgent warning"
+      },
+      "connection": {
+        "name": "Connection"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Warning change",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "new": "New",
+              "updated": "Updated",
+              "cancelled": "Cancelled",
+              "all_clear": "All clear"
+            }
+          }
+        }
+      }
+    }
+  }
+}

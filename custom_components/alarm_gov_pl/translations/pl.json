@@ -1,0 +1,84 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Obszar",
+        "description": "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.",
+        "data": {
+          "wojewodztwo": "Województwo"
+        }
+      },
+      "powiat": {
+        "title": "Powiat lub miasto",
+        "description": "Ostrzeżenia dla województwa i całego kraju też będą pokazywane.",
+        "data": {
+          "powiat": "Powiat"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Ten obszar jest już dodany.",
+      "cannot_connect": "Nie można połączyć się z alarm.gov.pl. Spróbuj później."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje",
+        "data": {
+          "najnizszy_poziom": "Uwzględniaj poziomy",
+          "cwiczenia": "Uwzględniaj ćwiczenia i testy",
+          "odpytywanie": "Sprawdzaj co"
+        },
+        "data_description": {
+          "cwiczenia": "Ćwiczenia wyglądają jak prawdziwe alarmy. Włączaj tylko do prób.",
+          "odpytywanie": "Zalecane 60 s. Częściej nie przyspiesza ostrzeżeń, bo serwer trzyma kopię do minuty."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "active": {
+        "name": "Aktywne ostrzeżenia"
+      },
+      "level": {
+        "name": "Najwyższy poziom",
+        "state": {
+          "none": "Brak ostrzeżeń",
+          "p1": "P1 – alarm",
+          "p2": "P2 – ostrzeżenie",
+          "p3": "P3 – uwaga",
+          "p4": "P4 – informacja",
+          "other": "Nieznany poziom"
+        }
+      },
+      "latest": {
+        "name": "Ostatni komunikat"
+      }
+    },
+    "binary_sensor": {
+      "danger": {
+        "name": "Pilne ostrzeżenie"
+      },
+      "connection": {
+        "name": "Połączenie"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Zmiana ostrzeżenia",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "new": "Nowe",
+              "updated": "Zmienione",
+              "cancelled": "Odwołane",
+              "all_clear": "Koniec zagrożenia"
+            }
+          }
+        }
+      }
+    }
+  }
+}
