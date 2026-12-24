@@ -541,6 +541,7 @@ class AlarmGovPlPanel extends HTMLElement {
       this._renderSetup();
     } catch (err) {
       this._setup.hidden = true; // same podpowiedzi, reszta widoku działa bez nich
+      if (this.isConnected) setTimeout(() => this._checkSetup(), 30000); // np. HA dopiero się uruchamia
     }
   }
 
