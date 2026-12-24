@@ -35,6 +35,15 @@ def inputs(items):
 
 
 class YamlTest(unittest.TestCase):
+    def test_version_is_the_same(self):
+        # Od tego numeru zależy, czy przeglądarki pobiorą nowe skrypty
+        base = ROOT / "custom_components/alarm_gov_pl"
+        manifest = json.loads((base / "manifest.json").read_text("utf-8"))
+        self.assertIn(
+            'VERSION = "' + manifest["version"] + '"\n',
+            (base / "const.py").read_text("utf-8"),
+        )
+
     def test_blueprints(self):
         files = sorted(BLUEPRINTS.glob("*.yaml"))
         self.assertEqual(

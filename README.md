@@ -211,6 +211,8 @@ Zasłania cały ekran treścią ostrzeżenia, z przyciskami „Potwierdzam” i 
 
 > **Na jednym kanale publicznym powinna nadawać jedna osoba.** Najpierw zapytaj na kanale albo poobserwuj go przez jakiś czas, czy ktoś już to robi. Jeśli tak, nie uruchamiaj tego schematu.
 
+**Funkcja próbna.** Działa tylko, gdy sam dodasz tę automatyzację. Sprawdzona na udawanych ostrzeżeniach, prawdziwego jeszcze nie nadała.
+
 Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajesz na telefon pytanie z gotową, krótką treścią i dopiero przycisk „Wyślij” nadaje ją w eter. Bez kliknięcia nic nie idzie, chyba że wybierzesz inaczej. Na kanał prywatny, np. rodzinny, ostrzeżenia mogą iść od razu.
 
 1. Dodaj w integracji obszar **cała Polska**, wtedy zadziała każda reguła.
