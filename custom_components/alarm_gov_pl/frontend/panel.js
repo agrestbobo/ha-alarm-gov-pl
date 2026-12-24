@@ -141,7 +141,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._checkSetup(); }
+    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._checkSetup(); }
     this._renderNow();
     this._renderAreas();
     this._renderHistory();
@@ -183,6 +183,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._chips = el("div", { className: "chips" });
     this._colors = el("div", { className: "colors" });
     this._screens = el("div", { className: "colors" });
+    this._silencers = el("div", { className: "colors" });
     const admin = this._hass.user?.is_admin;
     const test = (level) =>
       el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
@@ -223,6 +224,9 @@ class AlarmGovPlPanel extends HTMLElement {
           el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
               el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje")),
+            el("div", { className: "group" }, el("b", {}, "Kto może wyciszyć alarm w tym widoku"),
+              el("div", { className: "muted" }, "Zaznaczone konta mają na zakładce Mapa przycisk „Wycisz alarm”. Nowe konta mają go od razu, administrator zawsze. Nie dotyczy przycisku „Potwierdzam” w telefonie."),
+              this._silencers),
             el("div", { className: "group" }, el("b", {}, "Plansza na ekranach"),
               el("div", { className: "muted" }, "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie. Po zmianie wersji integracji odśwież tam stronę."),
               this._screens,
@@ -315,8 +319,11 @@ class AlarmGovPlPanel extends HTMLElement {
       const users = await this._hass.callWS({ type: "alarm_gov_pl/screens" });
       this._screens.replaceChildren(...users.map((user) =>
         el("label", {}, el("input", { type: "checkbox", value: user.id, checked: user.selected, onchange: () => this._saveScreens() }), user.name)));
+      this._silencers.replaceChildren(...users.map((user) =>
+        el("label", {}, el("input", { type: "checkbox", value: user.id, checked: user.silence, disabled: user.admin, onchange: () => this._saveSilencers() }), user.name)));
     } catch (err) {
       this._screens.textContent = "Nie udało się wczytać kont.";
+      this._silencers.textContent = "Nie udało się wczytać kont.";
     }
   }
 
@@ -328,6 +335,24 @@ class AlarmGovPlPanel extends HTMLElement {
     } catch (err) {
       this._toast(`Nie udało się: ${err.message}`);
     }
+  }
+
+  async _saveSilencers() {
+    try {
+      await this._hass.callWS({ type: "alarm_gov_pl/set_silence", blocked: [...this._silencers.querySelectorAll("input:not(:checked)")].map((node) => node.value) });
+      this._toast("Zapisane");
+    } catch (err) {
+      this._toast(`Nie udało się zapisać: ${err.message}`);
+      this._loadScreens();
+    }
+  }
+
+  // W razie wątpliwości przycisk zostaje, bo syrenę musi się dać uciszyć
+  async _loadSilence() {
+    try {
+      this._noSilence = await this._hass.callWS({ type: "alarm_gov_pl/silence" }) === false;
+      this._renderNow();
+    } catch (err) { /* przycisk zostaje */ }
   }
 
   async _saveScreens() {
@@ -386,7 +411,7 @@ class AlarmGovPlPanel extends HTMLElement {
         el("span", {}, el("b", {}, area.name), `: ${text}`));
     });
     if (!rows.length) rows.push(el("div", { className: "muted" }, "Dodaj pierwszy obszar w ustawieniach integracji."));
-    if (this._hass.user?.is_admin) rows.push(el("button", { className: "b", title: "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.", onclick: () => this._silence() }, "Wycisz alarm"));
+    if (!this._noSilence) rows.push(el("button", { className: "b", title: "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.", onclick: () => this._silence() }, "Wycisz alarm"));
     this._now.replaceChildren(...rows);
 
     const acks = areas[0]?.acks || [];

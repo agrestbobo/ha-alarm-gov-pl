@@ -54,18 +54,30 @@ class Boards:
         self._hass = hass
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.ekrany")
         self.users: list[str] = []
+        # Konta bez przycisku „Wycisz alarm”. Nowe konta go mają
+        self.blocked: list[str] = []
         self._recent: dict[str, tuple[float, dict[str, Any]]] = {}
         self._shown: dict[str, CALLBACK_TYPE] = {}
         self._listeners: set[Callable[[], None]] = set()
 
     async def async_load(self) -> None:
         """Wczytaj wybrane konta."""
-        self.users = (await self._store.async_load() or {}).get("users", [])
+        data = await self._store.async_load() or {}
+        self.users = data.get("users", [])
+        self.blocked = data.get("blocked", [])
 
     async def async_set_users(self, users: list[str]) -> None:
         """Zapisz konta, na których pokazuje się plansza."""
         self.users = list(dict.fromkeys(users))
-        await self._store.async_save({"users": self.users})
+        await self._async_save()
+
+    async def async_set_blocked(self, users: list[str]) -> None:
+        """Zapisz konta bez przycisku „Wycisz alarm”."""
+        self.blocked = list(dict.fromkeys(users))
+        await self._async_save()
+
+    async def _async_save(self) -> None:
+        await self._store.async_save({"users": self.users, "blocked": self.blocked})
         self._notify()
 
     @callback
@@ -224,7 +236,7 @@ async def async_setup_boards(hass: HomeAssistant) -> None:
     hass.bus.async_listen(EVENT_ACK, boards.async_on_ack)
     hass.bus.async_listen(EVENT_ALERT, boards.async_on_alert)
     hass.http.register_view(BoardImageView)
-    for command in (_ws_board, _ws_users, _ws_set_users):
+    for command in (_ws_board, _ws_users, _ws_set_users, _ws_silence, _ws_set_silence):
         websocket_api.async_register_command(hass, command)
 
 
@@ -267,7 +279,13 @@ async def _ws_users(
     connection.send_result(
         msg["id"],
         [
-            {"id": user.id, "name": user.name, "selected": user.id in boards.users}
+            {
+                "id": user.id,
+                "name": user.name,
+                "selected": user.id in boards.users,
+                "admin": user.is_admin,
+                "silence": user.is_admin or user.id not in boards.blocked,
+            }
             for user in await hass.auth.async_get_users()
             if user.is_active and not user.system_generated
         ],
@@ -289,4 +307,35 @@ async def _ws_set_users(
 ) -> None:
     """Zapisz konta, na których pokazuje się plansza."""
     await (await async_get_boards(hass)).async_set_users(msg["users"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/silence"})
+@websocket_api.async_response
+async def _ws_silence(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Czy to konto ma w widoku Alerty przycisk „Wycisz alarm”."""
+    boards = await async_get_boards(hass)
+    user = connection.user
+    connection.send_result(msg["id"], user.is_admin or user.id not in boards.blocked)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_silence",
+        vol.Required("blocked"): vol.All([str], vol.Length(max=100)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_set_silence(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Zapisz konta bez przycisku „Wycisz alarm”."""
+    await (await async_get_boards(hass)).async_set_blocked(msg["blocked"])
     connection.send_result(msg["id"])
