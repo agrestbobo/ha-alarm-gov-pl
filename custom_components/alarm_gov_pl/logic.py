@@ -421,6 +421,8 @@ def merge_history(
             "state": alert.get("state") or old.get("state"),
             "exercise": is_exercise(alert),
             "event_code": alert.get("eventCode") or old.get("event_code"),
+            "voivodeship_codes": coverage(area_codes(alert))["voivodeship_codes"]
+            or old.get("voivodeship_codes", []),
         }
     oldest = now - timedelta(days=days)
     result = []

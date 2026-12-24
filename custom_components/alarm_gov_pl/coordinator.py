@@ -186,8 +186,12 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             _LOGGER.debug("Historia bez zmian: %s", err)
             return False
         self._history_at = now
-        # Rodzaj zagrożenia jest tylko w pełnej treści, potrzebny do filtrowania
-        codes = {e["identifier"]: e.get("event_code") for e in self._history}
+        # Rodzaj zagrożenia i województwa są tylko w pełnej treści, potrzebne do filtrowania
+        known = {
+            e["identifier"]
+            for e in self._history
+            if e.get("event_code") and e.get("voivodeship_codes")
+        }
         recent = [
             alert
             for alert in alerts
@@ -196,7 +200,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         ][: self._history_max]
         kept = self._details
         await self._load_details(
-            self._raw + [a for a in recent if not codes.get(a["identifier"])]
+            self._raw + [a for a in recent if a["identifier"] not in known]
         )
         alerts = [self._full(alert) for alert in alerts]
         self._details = kept | self._details

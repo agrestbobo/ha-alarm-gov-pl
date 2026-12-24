@@ -160,6 +160,12 @@ class LogicTest(unittest.TestCase):
         history = logic.merge_history([], [ALARM, CANCEL, NOTICE], NOW, 30, 50)
         self.assertEqual([h["identifier"] for h in history], [ALARM["identifier"]])
         self.assertEqual(logic.history_status(history[0], NOW), "active")
+        placed = ALARM | {"geocodes": [{"value": "0604"}, {"value": "14"}]}
+        full = logic.merge_history(history, [placed], NOW, 30, 50)
+        self.assertEqual(full[0]["voivodeship_codes"], ["06", "14"])
+        # lista z API bez obszarów nie może skasować znanych województw
+        again = logic.merge_history(full, [ALARM], NOW, 30, 50)
+        self.assertEqual(again[0]["voivodeship_codes"], ["06", "14"])
         cancelled = {**ALARM, "state": "Cancelled"}
         history = logic.merge_history(history, [cancelled], NOW, 30, 50)
         self.assertEqual(logic.history_status(history[0], NOW), "cancelled")

@@ -14,6 +14,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 - **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni także przy wyciszonym telefonie i powtarza się do potwierdzenia.
 - **Alarm w domu:** syrena i komunikat głosowy na głośnikach, światła w kolorze ostrzeżenia.
 - **Karta na dashboard**, dodawana z listy, bez kodu.
+- **Mapa Polski na całą zakładkę**, z trwającymi ostrzeżeniami i historią z całego kraju.
 - **Plansza na cały ekran** na tablecie, komputerze lub telewizorze z otwartym Home Assistantem oraz na ekranach Google Cast.
 - **Odwołania:** gdy zagrożenie minie, alarm milknie i dostajesz informację.
 - **Próby:** każdy element sprawdzisz bez czekania na prawdziwy alarm.
@@ -115,6 +116,22 @@ Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsz
 - dotknięcie otwiera widok Alerty, na tablecie na ścianie włącz **Nie otwieraj widoku Alerty po dotknięciu**.
 
 Kolory są te same co w widoku Alerty. Nazwy obszarów pochodzą z urządzeń integracji, więc zmienisz je w ustawieniach urządzenia, np. na „Dom”. Jeśli karty nie ma na liście, odśwież stronę.
+
+### Mapa na całą zakładkę
+
+Dla ciekawych, co się gdzie dzieje. Karta **Ostrzeżenia dla Polski – mapa** pokazuje województwa w kolorze najwyższego ostrzeżenia, listę trwających i historię.
+
+1. Dodaj w integracji obszar **cała Polska**. Bez niego zobaczysz tylko swoje obszary.
+2. **Edytuj dashboard → + (nowa zakładka) → Typ widoku: Panel (jedna karta).**
+3. Dodaj kartę **Ostrzeżenia dla Polski – mapa**.
+
+- Dotknięcie województwa zostawia na listach tylko jego ostrzeżenia, dotknięcie ostrzeżenia rozwija pełną treść.
+- Mapę przełączysz między „Trwa teraz” i całym okresem. Historia: 1, 7 lub 30 dni.
+- Poziomy włączasz i wyłączasz przyciskami na górze.
+- Ćwiczenia są podpisane i nie barwią mapy.
+- Karta jest tylko do oglądania, nie włącza powiadomień ani alarmu.
+
+Historia sięga tak daleko, jak ustawisz w opcjach obszaru „cała Polska”. Granice województw pochodzą z [Natural Earth](https://www.naturalearthdata.com) (domena publiczna).
 
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 

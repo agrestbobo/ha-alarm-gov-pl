@@ -1,0 +1,343 @@
+// Karta „Ostrzeżenia – mapa Polski” na całą zakładkę dashboardu. Tylko do oglądania. Bez zewnętrznych bibliotek.
+const TYPE = "alarm-gov-pl-mapa";
+const LEVELS = { P1: "alarm", P2: "ostrzeżenie", P3: "uwaga", P4: "informacja" };
+const DEFAULT_COLORS = { P1: "#e53935", P2: "#fb8c00", P3: "#fbc02d", P4: "#1e88e5" };
+const STATUS = { active: "trwa", cancelled: "odwołane", updated: "zmienione", expired: "zakończone" };
+const DEFAULTS = { days: 7, levels: Object.keys(LEVELS), exercises: true };
+const DAY = 864e5;
+const VERSION = new URL(import.meta.url).search;
+
+const levelOf = (alert) => (LEVELS[alert.priority] ? alert.priority : "P1"); // nieznany poziom traktuj jak pilny
+const worst = (alerts) => alerts.map(levelOf).sort()[0];
+
+// Dane z obszaru „cała Polska”, a gdy go nie ma, ze wszystkich dodanych obszarów
+export function collect(hass) {
+  const areas = {};
+  for (const entity of Object.values(hass.entities)) {
+    if (entity.platform !== "alarm_gov_pl" || !entity.device_id) continue;
+    const area = areas[entity.device_id] ??= {};
+    const state = hass.states[entity.entity_id];
+    if (entity.translation_key === "active") area.active = state?.attributes.alerts ?? null;
+    if (entity.translation_key === "history") area.history = state?.attributes.history ?? [];
+    if (entity.translation_key === "connection") area.teryt = state?.attributes.teryt;
+  }
+  const all = Object.values(areas).filter((area) => area.active !== undefined);
+  const country = all.find((area) => area.teryt === "PL");
+  const used = country ? [country] : all;
+  const active = new Map(), past = new Map();
+  for (const area of used) for (const alert of area.active || []) active.set(alert.identifier, { ...alert, status: "active" });
+  for (const area of used) {
+    for (const entry of area.history || []) {
+      if (!active.has(entry.identifier)) past.set(entry.identifier, entry);
+    }
+  }
+  const newest = (a, b) => String(b.sent).localeCompare(String(a.sent));
+  return {
+    areas: used.length, whole: !!country, missing: used.some((area) => !Array.isArray(area.active)),
+    active: [...active.values()].sort((a, b) => levelOf(a).localeCompare(levelOf(b)) || newest(a, b)),
+    past: [...past.values()].sort(newest),
+  };
+}
+
+export function filter(data, { levels, days, exercises, region }, now = Date.now()) {
+  const fits = (alert) => levels.includes(levelOf(alert)) && (exercises || !alert.exercise)
+    && (!region || (alert.voivodeship_codes || []).includes(region));
+  return {
+    active: data.active.filter(fits),
+    past: data.past.filter((entry) => fits(entry) && now - new Date(entry.sent) < days * DAY),
+  };
+}
+
+const CSS = `
+:host{display:block}
+ha-card{display:block;container-type:inline-size;padding:16px;box-sizing:border-box;font-size:14px;line-height:1.4;color:var(--primary-text-color)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,path:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.level{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--divider-color);background:none}
+.level i{width:12px;height:12px;border-radius:50%;flex:none}
+.level b{font-weight:600;font-variant-numeric:tabular-nums}
+.level[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+.seg{display:flex;border:1px solid var(--divider-color);border-radius:20px;overflow:hidden}
+.seg button{min-height:40px;padding:4px 14px;border:0;background:none}
+.seg [aria-pressed=true]{background:var(--primary-color);color:var(--text-primary-color,#fff)}
+.push{margin-left:auto}
+.body{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.maphead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;min-height:42px}
+svg{display:block;width:100%;max-height:72vh;margin-top:8px}
+path{stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:3;stroke-linejoin:round;cursor:pointer;transition:opacity .15s;outline-offset:-2px}
+path:hover{opacity:.8}
+.dim{opacity:.35}
+.picked{stroke:var(--primary-text-color);stroke-width:5}
+text{pointer-events:none;text-anchor:middle;font-family:inherit;font-size:34px;font-weight:500}
+text.name{display:none}
+h3{font-size:16px;font-weight:500;margin:0 0 4px;display:flex;gap:8px;align-items:baseline}
+h3 span{color:var(--secondary-text-color);font-weight:400}
+h3:not(:first-child){margin-top:24px}
+h4{font-size:13px;font-weight:500;margin:16px 0 0;color:var(--secondary-text-color)}
+details{border-left:5px solid;padding:10px 0 10px 12px;margin-top:8px}
+details.over{opacity:.75}
+summary{cursor:pointer;list-style:none;display:grid;gap:2px}
+summary::-webkit-details-marker{display:none}
+.title{font-weight:500;overflow-wrap:anywhere}
+.muted{color:var(--secondary-text-color);overflow-wrap:anywhere}
+.more{margin-top:8px;white-space:pre-line;overflow-wrap:anywhere;display:grid;gap:8px}
+.note{padding:12px;border:1px solid var(--warning-color,#ffa600);border-radius:8px;margin-bottom:16px}
+.foot{margin-top:24px;font-size:12px}
+@container (min-width:560px){text{font-size:24px}text.name{display:block}}
+@container (min-width:900px){.body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.map{position:sticky;top:72px;align-self:start}text{font-size:22px}}`;
+
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((child) => child || child === 0));
+  return node;
+};
+const pressed = (node, value) => { node.setAttribute("aria-pressed", String(value)); return node; };
+const svg = (tag, attributes, text) => {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  if (text) node.textContent = text;
+  return node;
+};
+const ink = (color) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  return r * 299 + g * 587 + b * 114 > 150000 ? "#000" : "#fff";
+};
+const hour = (iso) => new Date(iso).toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" });
+const midnight = (value) => new Date(value).setHours(0, 0, 0, 0);
+const dayName = (iso) => {
+  const ago = Math.round((midnight(Date.now()) - midnight(iso)) / DAY);
+  const date = new Date(iso).toLocaleDateString("pl", { weekday: "long", day: "numeric", month: "long" });
+  return ago === 0 ? "dziś" : ago === 1 ? "wczoraj" : date;
+};
+const moment = (iso) => (midnight(iso) === midnight(Date.now()) ? hour(iso)
+  : `${new Date(iso).toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })} ${hour(iso)}`);
+
+class AlarmGovPlMapa extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._colors = DEFAULT_COLORS;
+    this._open = new Set();
+    this._texts = {};
+    this._view = { region: "", period: false };
+    this._reload = () => this._loadColors();
+  }
+
+  static getStubConfig() { return { ...DEFAULTS, days: "7" }; } // lista wyboru zna tylko teksty
+
+  static getConfigForm() {
+    const labels = { days: "Historia z ostatnich", levels: "Poziomy", exercises: "Pokazuj ćwiczenia" };
+    const helpers = {
+      days: "Na karcie możesz to w każdej chwili przełączyć.",
+      levels: "Nic nie zaznaczone = wszystkie. Na karcie też można je włączać i wyłączać.",
+    };
+    return {
+      schema: [
+        { name: "days", selector: { select: { mode: "dropdown", options: [
+          { value: "1", label: "1 dzień" }, { value: "7", label: "7 dni" }, { value: "30", label: "30 dni" }] } } },
+        { name: "levels", selector: { select: { multiple: true, mode: "list",
+          options: Object.entries(LEVELS).map(([value, name]) => ({ value, label: `${value} ${name}` })) } } },
+        { name: "exercises", selector: { boolean: {} } },
+      ],
+      computeLabel: (field) => labels[field.name],
+      computeHelper: (field) => helpers[field.name],
+    };
+  }
+
+  setConfig(config) {
+    this._config = { ...DEFAULTS, ...config };
+    this._levels = new Set(this._config.levels?.length ? this._config.levels : DEFAULTS.levels);
+    this._days = Number(this._config.days) || DEFAULTS.days;
+    this._update();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._asked) {
+      this._asked = true;
+      this._loadColors();
+      import(`./wojewodztwa.js${VERSION}`).then((shapes) => { this._shapes = shapes; this._update(); }, () => {});
+    }
+    // Rysuj od nowa tylko po zmianie ostrzeżeń albo dnia
+    const key = JSON.stringify([collect(hass), midnight(Date.now())]);
+    if (key === this._key) return;
+    this._key = key;
+    this._update();
+  }
+
+  getCardSize() { return 12; }
+  getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
+  connectedCallback() { window.addEventListener("alarm-gov-pl-kolory", this._reload); }
+  disconnectedCallback() { window.removeEventListener("alarm-gov-pl-kolory", this._reload); }
+
+  async _loadColors() {
+    try {
+      this._colors = { ...DEFAULT_COLORS, ...await this._hass.callWS({ type: "alarm_gov_pl/colors" }) };
+      this._update();
+    } catch (err) { /* zostają domyślne */ }
+  }
+
+  _set(change) {
+    Object.assign(this, change);
+    this._update();
+  }
+
+  _update() {
+    if (!this._hass || !this._config) return;
+    const data = collect(this._hass);
+    const options = { levels: [...this._levels], days: this._days, exercises: this._config.exercises };
+    const everywhere = filter(data, options);
+    const shown = filter(data, { ...options, region: this._view.region });
+    const focus = this.shadowRoot.activeElement?.dataset?.id;
+    this.shadowRoot.replaceChildren(el("style", {}, CSS), el("ha-card", {},
+      this._bar(data),
+      this._warning(data),
+      el("div", { className: "body" }, this._map(everywhere), this._lists(shown)),
+      el("div", { className: "foot muted" }, "Dane: alarm.gov.pl. Karta nieoficjalna i tylko do oglądania, nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.")));
+    if (focus) this.shadowRoot.querySelector(`[data-id="${focus}"]`)?.focus();
+  }
+
+  _warning(data) {
+    const text = !data.areas ? "Najpierw dodaj w integracji obszar „cała Polska”."
+      : data.missing ? "Brak aktualnych danych z alarm.gov.pl. Mapa może nie pokazywać wszystkiego."
+        : !data.whole ? "Widać tylko dodane obszary. Żeby zobaczyć cały kraj, dodaj w integracji obszar „cała Polska”." : "";
+    return text && el("div", { className: "note" }, text);
+  }
+
+  _bar(data) {
+    const count = (level) => data.active.filter((alert) => levelOf(alert) === level && !alert.exercise).length;
+    const levels = Object.entries(LEVELS).map(([level, name]) => {
+      const dot = el("i");
+      dot.style.background = this._colors[level];
+      const node = el("button", { className: "level", title: `${level}: pokaż albo ukryj`, onclick: () => {
+        const next = new Set(this._levels);
+        if (!next.delete(level)) next.add(level);
+        this._set({ _levels: next });
+      } }, dot, `${level} ${name}`, el("b", {}, count(level)));
+      node.dataset.id = level;
+      return pressed(node, this._levels.has(level));
+    });
+    const days = [[1, "1 dzień"], [7, "7 dni"], [30, "30 dni"]].map(([value, name]) => {
+      const node = el("button", { onclick: () => this._set({ _days: value }) }, name);
+      node.dataset.id = `d${value}`;
+      return pressed(node, this._days === value);
+    });
+    return el("div", { className: "bar" }, ...levels, el("div", { className: "seg push", role: "group", ariaLabel: "Historia z ostatnich" }, ...days));
+  }
+
+  _map(alerts) {
+    const { region, period } = this._view;
+    const choose = (change) => this._set({ _view: { ...this._view, ...change } });
+    const tab = (value, name) => {
+      const node = el("button", { onclick: () => choose({ period: value }) }, name);
+      node.dataset.id = `m${value}`;
+      return pressed(node, period === value);
+    };
+    const head = el("div", { className: "maphead" },
+      el("div", { className: "seg", role: "group", ariaLabel: "Co pokazuje mapa" }, tab(false, "Trwa teraz"), tab(true, this._days === 1 ? "Ostatni dzień" : `Ostatnie ${this._days} dni`)));
+    const box = el("section", { className: "map" }, head);
+    if (!this._shapes) return box;
+    const { SHAPES, VIEW } = this._shapes;
+    if (region) {
+      const back = el("button", { className: "level", onclick: () => choose({ region: "" }) }, `✕ ${SHAPES[region][0]}`);
+      back.title = "Pokaż cały kraj";
+      head.append(back);
+    }
+    // Ćwiczenie nie może wyglądać na mapie jak prawdziwy alarm
+    const list = (period ? [...alerts.active, ...alerts.past] : alerts.active).filter((alert) => !alert.exercise);
+    const image = svg("svg", { viewBox: VIEW, role: "group", "aria-label": "Mapa województw" });
+    const names = [];
+    // Wybrane na końcu, żeby sąsiedzi nie zasłonili jego obrysu
+    for (const code of Object.keys(SHAPES).sort((a, b) => (a === region) - (b === region))) {
+      const [name, path, x, y] = SHAPES[code];
+      const here = list.filter((alert) => (alert.voivodeship_codes || []).includes(code));
+      const level = here.length ? worst(here) : "";
+      const color = level && this._colors[level];
+      const label = `${name}: ${here.length ? `${level}, ostrzeżenia: ${here.length}` : "brak ostrzeżeń"}`;
+      const shape = svg("path", { d: path, tabindex: 0, role: "button", "aria-label": label, "aria-pressed": code === region, "data-id": `w${code}`,
+        class: `${region && code !== region ? "dim" : ""} ${code === region ? "picked" : ""}` });
+      shape.style.fill = color || "var(--disabled-color,#9e9e9e)";
+      if (!color) shape.style.fillOpacity = ".45";
+      shape.append(svg("title", {}, label));
+      const pick = () => choose({ region: code === region ? "" : code });
+      shape.addEventListener("click", pick);
+      shape.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+      image.append(shape);
+      const fill = color && !(region && code !== region) ? ink(color) : "var(--primary-text-color)";
+      names.push(svg("text", { x, y: here.length ? y : y + 8, class: "name", style: `fill:${fill}` }, name));
+      if (here.length) names.push(svg("text", { x, y: y + 28, style: `fill:${fill}` }, here.length > 1 ? `${level} · ${here.length}` : level));
+    }
+    image.append(...names);
+    box.append(image);
+    return box;
+  }
+
+  _lists({ active, past }) {
+    const box = el("section", {});
+    const where = this._view.region && this._shapes ? `, ${this._shapes.SHAPES[this._view.region][0]}` : "";
+    box.append(el("h3", {}, `Trwa teraz${where}`, el("span", {}, active.length)));
+    if (!active.length) box.append(el("div", { className: "muted" }, "Brak ostrzeżeń."));
+    box.append(...active.map((alert) => this._item(alert)));
+    box.append(el("h3", {}, this._days === 1 ? "Ostatni dzień" : `Ostatnie ${this._days} dni`, el("span", {}, past.length)));
+    if (!past.length) box.append(el("div", { className: "muted" }, "Nic więcej w tym czasie."));
+    let day = "";
+    for (const entry of past) {
+      const name = dayName(entry.sent);
+      if (name !== day) box.append(el("h4", {}, day = name));
+      box.append(this._item(entry));
+    }
+    return box;
+  }
+
+  // Długą listę powiatów zastępują województwa, pełna jest po rozwinięciu
+  _area(alert) {
+    const names = (alert.voivodeship_codes || []).map((code) => this._shapes?.SHAPES[code]?.[0]).filter(Boolean);
+    if (names.length === 16) return "cała Polska";
+    if (!names.length || String(alert.area || "").length <= 70) {
+      const known = names.length === 1 && !String(alert.area).includes(names[0]);
+      return [alert.area, known && `woj. ${names[0]}`].filter(Boolean).join(", ");
+    }
+    return names.length > 4 ? `${names.slice(0, 3).join(", ")} i ${names.length - 3} ${names.length < 8 ? "inne województwa" : "innych województw"}` : names.join(", ");
+  }
+
+  _item(alert) {
+    const id = alert.identifier, over = alert.status !== "active";
+    const time = over ? `${hour(alert.sent)} · ${STATUS[alert.status] || alert.status}`
+      : `od ${moment(alert.sent)} ${alert.expires ? `do ${moment(alert.expires)}` : "do odwołania"}`;
+    const more = el("div", { className: "more" });
+    const node = el("details", { className: over || alert.exercise ? "over" : "", open: this._open.has(id) },
+      el("summary", {},
+        el("div", { className: "title" }, `${alert.exercise ? "ĆWICZENIE " : ""}${alert.priority}: ${alert.headline}`),
+        el("div", { className: "muted" }, this._area(alert)),
+        el("div", { className: "muted" }, time)), more);
+    node.style.borderColor = this._colors[levelOf(alert)];
+    node.addEventListener("toggle", () => {
+      if (node.open) { this._open.add(id); this._fill(id, more); } else this._open.delete(id);
+    });
+    if (node.open) this._fill(id, more);
+    return node;
+  }
+
+  async _fill(id, box) {
+    if (box.childNodes.length) return;
+    box.append("Pobieram treść…");
+    try {
+      const data = this._texts[id] ??= await this._hass.callWS({ type: "alarm_gov_pl/details", identifier: id });
+      box.replaceChildren(...[data.description, data.instruction && `Co robić: ${data.instruction}`,
+        data.areaDesc && `Obszar: ${data.areaDesc}`, data.senderName && `Nadawca: ${data.senderName}`].filter(Boolean).map((text) => el("div", {}, text)));
+    } catch (err) {
+      box.replaceChildren("Nie udało się pobrać treści. Sprawdź na alarm.gov.pl.");
+    }
+  }
+}
+
+if (!customElements.get(TYPE)) {
+  customElements.define(TYPE, AlarmGovPlMapa);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: TYPE, name: "Ostrzeżenia dla Polski – mapa", preview: false,
+    description: "Mapa województw, trwające ostrzeżenia i historia, najlepiej na całą zakładkę",
+    documentationURL: "https://github.com/agrestbobo/ha-alarm-gov-pl#mapa-na-całą-zakładkę",
+  });
+}
