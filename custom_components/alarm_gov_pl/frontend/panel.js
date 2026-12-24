@@ -14,7 +14,7 @@ const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const schemaVersion = (text) => Number(/Wersja schematu: (\d+)/.exec(text || "")?.[1] || 0);
 // Listy w schemacie MeshCore: linia po takim komentarzu dostaje aktualne obszary i kanały
 const fillList = (yaml, name, options) =>
-  yaml.replace(new RegExp(`(# lista: ${name}\\n\\s*options: ).*`), (_, start) => start + JSON.stringify(options));
+  yaml.replace(new RegExp(`(# lista: ${name}\\n\\s*options: ).*`, "g"), (_, start) => start + JSON.stringify(options));
 const nodeChannels = (states) => [...new Set(Object.entries(states)
   .filter(([id, state]) => id.startsWith("select.") && id.includes("meshcore") && Array.isArray(state.attributes.options))
   .flatMap(([, state]) => state.attributes.options)

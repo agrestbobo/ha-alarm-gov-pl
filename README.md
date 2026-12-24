@@ -204,6 +204,8 @@ Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajes
 
 Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pochodzi z Twojego węzła, a obszarów ze słownika alarm.gov.pl. Obie odświeżają się po otwarciu widoku Alerty.
 
+**Regiony kanałów (nieobowiązkowe).** Jeśli na Twoim kanale używa się regionu, dodaj w schemacie parę kanał i region, na przykład #malopolskie → `pl-ma` i #polska → `pl`. Wiadomość przekazują wtedy tylko przekaźniki, które mają ten region, i nie rozchodzi się po całej sieci. Kanał bez pary nadaje bez regionu. Nazwy na liście pochodzą z ustaleń społeczności MeshCore Polska, inne możesz wpisać ręcznie. Zły region sprawi, że wiadomość może nigdzie nie dotrzeć. Wymaga integracji MeshCore 2.7 lub nowszej.
+
 - „Zapytaj, a bez odpowiedzi wyślij samo” przydaje się w nocy. Działa tylko dla P1, po czasie ustawionym w wierszu (1–30 min). Nie wyśle, gdy ktoś inny nadał już to samo albo ostrzeżenie w tym czasie odwołano lub zmieniono.
 - „Od razu” działa tylko na kanałach prywatnych. Kanały z # i Public słyszą obcy, więc schemat zawsze najpierw zapyta.
 - Ostrzeżenie dla całego kraju idzie tylko na kanały z wierszy „cała Polska”.

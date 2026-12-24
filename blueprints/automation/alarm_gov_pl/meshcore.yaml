@@ -19,7 +19,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 4
+    Wersja schematu: 5
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -88,6 +88,64 @@ blueprint:
                   step: 1
                   unit_of_measurement: min
                   mode: slider
+    regiony:
+      name: Regiony kanałów (nieobowiązkowe)
+      description: >-
+        Region ogranicza, jak daleko niesie się wiadomość: przekazują ją dalej tylko
+        przekaźniki, które mają ustawiony ten region. Kanał spoza tej listy nadaje bez
+        regionu, czyli w całą sieć. Ustaw taki region, jakiego używają inni na tym
+        kanale, bo ze złym wiadomość może nigdzie nie dotrzeć. Kanał i region wybierz
+        z listy albo wpisz własne. Public i „#emergency” są zawsze bez regionu. Wymaga
+        integracji MeshCore 2.7 lub nowszej.
+      default: []
+      selector:
+        object:
+          multiple: true
+          label_field: kanal
+          description_field: region
+          fields:
+            kanal:
+              label: Kanał
+              required: true
+              selector:
+                select:
+                  mode: dropdown
+                  custom_value: true
+                  # lista: kanaly
+                  options: ["#polska"]
+            region:
+              label: Region
+              required: true
+              selector:
+                select:
+                  mode: dropdown
+                  custom_value: true
+                  options:
+                    - {label: "pl (cała Polska)", value: pl}
+                    - {label: "pl-ds (dolnośląskie)", value: pl-ds}
+                    - {label: "pl-kp (kujawsko-pomorskie)", value: pl-kp}
+                    - {label: "pl-lu (lubelskie)", value: pl-lu}
+                    - {label: "pl-lb (lubuskie)", value: pl-lb}
+                    - {label: "pl-ld (łódzkie)", value: pl-ld}
+                    - {label: "pl-ma (małopolskie)", value: pl-ma}
+                    - {label: "pl-mz (mazowieckie)", value: pl-mz}
+                    - {label: "pl-op (opolskie)", value: pl-op}
+                    - {label: "pl-pk (podkarpackie)", value: pl-pk}
+                    - {label: "pl-pd (podlaskie)", value: pl-pd}
+                    - {label: "pl-pm (pomorskie)", value: pl-pm}
+                    - {label: "pl-sl (śląskie)", value: pl-sl}
+                    - {label: "pl-sk (świętokrzyskie)", value: pl-sk}
+                    - {label: "pl-wn (warmińsko-mazurskie)", value: pl-wn}
+                    - {label: "wlkp (wielkopolskie)", value: wlkp}
+                    - {label: "pl-zp (zachodniopomorskie)", value: pl-zp}
+                    - {label: "zachod (zachodnia Polska)", value: zachod}
+                    - {label: "bzg (Bydgoszcz i okolice)", value: bzg}
+                    - {label: "gdn (Trójmiasto i okolice)", value: gdn}
+                    - {label: "ldz (Łódź i okolice)", value: ldz}
+                    - {label: "rze (Rzeszów i okolice)", value: rze}
+                    - {label: "waw (Warszawa)", value: waw}
+                    - {label: "wro (Wrocław i okolice)", value: wro}
+                    - {label: "zgora (Zielona Góra i okolice)", value: zgora}
     telefony:
       name: Telefony
       description: Tu przychodzi pytanie z przyciskami i informacja, co wysłano.
@@ -186,6 +244,7 @@ variables:
   zrodlo: !input zrodlo
   gotowe: !input gotowe
   pary: !input pary
+  regiony: !input regiony
   pamiec: !input pamiec
   telefony: !input telefony
   waznosc: !input waznosc
@@ -215,6 +274,9 @@ actions:
       reguly: >-
         {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set ns.l = ns.l + [[k[0], p.kanal | string | trim, p.poziomy | default([], true), 'pytaj' if p.wysylanie | default('') == 'od razu' and p.kanal | string | trim | lower | regex_search('^(#|public$)') else p.wysylanie | default('pytaj', true), p.minuty | default(2, true) | int(2)]] %}{% endif %}{% endfor %}{{ ns.l }}
       zle: "{{ pary | count - reguly | count }}"
+      # Kanał małymi literami -> region bez #; nazwa z niedozwolonym znakiem jest pomijana
+      region_kanalu: >-
+        {% set ns = namespace(d={}) %}{% for p in regiony %}{% set k = p.kanal | default('', true) | string | trim | lower %}{% set g = p.region | default('', true) | string | trim | lower | regex_replace('^#', '') %}{% if k and k not in ['public', '#public', '#emergency'] and g | regex_search('^[a-z0-9-]{1,28}$') %}{% set ns.d = dict(ns.d, **{k: g}) %}{% endif %}{% endfor %}{{ ns.d }}
       # Reguły dla tego ostrzeżenia; po zmianie kanałów w węźle sprawdzamy wszystkie
       pasuje: >-
         {% if trigger.platform != 'event' %}{{ reguly }}{% elif odwolanie %}{{ [] }}{% else %}
@@ -537,11 +599,25 @@ actions:
                   then:
                     - delay:
                         seconds: 8
-                - action: meshcore.send_channel_message
-                  continue_on_error: true
-                  data:
-                    channel_idx: "{{ repeat.item }}"
-                    message: "{{ tekst }}"
+                - variables:
+                    region: "{{ region_kanalu.get(kanaly[repeat.index - 1] | lower, '') }}"
+                # Bez regionu nie podajemy go wcale, starsza integracja MeshCore go nie zna
+                - if:
+                    - condition: template
+                      value_template: "{{ region | string | length > 0 }}"
+                  then:
+                    - action: meshcore.send_channel_message
+                      continue_on_error: true
+                      data:
+                        channel_idx: "{{ repeat.item }}"
+                        message: "{{ tekst }}"
+                        scope: "{{ '#' ~ region }}"
+                  else:
+                    - action: meshcore.send_channel_message
+                      continue_on_error: true
+                      data:
+                        channel_idx: "{{ repeat.item }}"
+                        message: "{{ tekst }}"
       - sequence:
           - variables:
               # numer kanału: [id wysyłki, ile powtórzeń, czy koniec liczenia, powód błędu]

@@ -60,9 +60,9 @@ class YamlTest(unittest.TestCase):
 
     def test_meshcore_lists(self):
         text = (BLUEPRINTS / "meshcore.yaml").read_text(encoding="utf-8")
-        for name in ("obszary", "kanaly"):
+        for name, count in (("obszary", 1), ("kanaly", 2)):
             self.assertEqual(
-                len(re.findall(rf"# lista: {name}\n\s*options: \[.*\]\n", text)), 1
+                len(re.findall(rf"# lista: {name}\n\s*options: \[.*\]\n", text)), count
             )
         fields = yaml.load(text, Loader=Loader)["blueprint"]["input"]["pary"]
         fields = fields["selector"]["object"]["fields"]
@@ -73,6 +73,20 @@ class YamlTest(unittest.TestCase):
             fields["obszar"]["selector"]["select"]["options"],
             logic.area_options(counties),
         )
+
+    def test_meshcore_regions(self):
+        text = (BLUEPRINTS / "meshcore.yaml").read_text(encoding="utf-8")
+        data = yaml.load(text, Loader=Loader)
+        pairs = data["blueprint"]["input"]["regiony"]
+        self.assertEqual(pairs["default"], [])
+        options = pairs["selector"]["object"]["fields"]["region"]["selector"]
+        values = [option["value"] for option in options["select"]["options"]]
+        self.assertEqual(len(values), len(set(values)))
+        for value in values:
+            self.assertRegex(value, r"^[a-z0-9-]{1,28}$")
+        # region tylko tam, gdzie go ustawiono
+        self.assertEqual(text.count("action: meshcore.send_channel_message"), 2)
+        self.assertEqual(text.count("scope: "), 1)
 
     def test_examples(self):
         text = (ROOT / "docs/automatyzacje.md").read_text(encoding="utf-8")
