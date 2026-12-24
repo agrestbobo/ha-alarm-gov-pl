@@ -161,7 +161,10 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             save = seen != self._seen
             self._seen = seen
             for event in events:
-                self._publish(event)
+                try:
+                    self._publish(event)
+                except Exception:  # Pozostałe ostrzeżenia muszą wyjść
+                    _LOGGER.exception("Nie zgłoszono %s", event.alert["identifier"])
         if self.connected:
             save = await self._update_history(now, bool(events)) or save
         if save:
@@ -266,7 +269,10 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         reported: dict[str, list[str]] = self.hass.data.setdefault(
             f"{DOMAIN}_zgloszone", {}
         )
-        earlier = reported.setdefault(f"{event.type} {full['identifier']}", [])
+        # Jedno odwołanie może dotyczyć kilku ostrzeżeń
+        earlier = reported.setdefault(
+            f"{event.type} {full['identifier']} {event.original_id}", []
+        )
         data = {
             **describe(full),
             "type": event.type,

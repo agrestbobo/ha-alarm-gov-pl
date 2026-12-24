@@ -32,7 +32,7 @@ export function collect(hass) {
       if (!active.has(entry.identifier)) past.set(entry.identifier, entry);
     }
   }
-  const newest = (a, b) => String(b.sent).localeCompare(String(a.sent));
+  const newest = (a, b) => (Date.parse(b.sent) || 0) - (Date.parse(a.sent) || 0);
   return {
     areas: used.length, whole: !!country, missing: used.some((area) => !Array.isArray(area.active)),
     active: [...active.values()].sort((a, b) => levelOf(a).localeCompare(levelOf(b)) || newest(a, b)),

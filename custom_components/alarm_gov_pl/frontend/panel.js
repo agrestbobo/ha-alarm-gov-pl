@@ -431,7 +431,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const acks = areas[0]?.acks || [];
     const since = f.days ? Date.now() - Number(f.days) * 864e5 : 0;
     const text = f.text.trim().toLowerCase();
-    const all = [...items.values()].sort((a, b) => String(b.sent).localeCompare(String(a.sent)));
+    const all = [...items.values()].sort((a, b) => (Date.parse(b.sent) || 0) - (Date.parse(a.sent) || 0));
     const found = all.filter((entry) =>
       (f.levels.includes(entry.priority) || !LEVELS[entry.priority]) &&
       (!f.status || entry.status === f.status) &&
@@ -659,6 +659,7 @@ class AlarmGovPlPanel extends HTMLElement {
     }
     if (this._old.length) {
       const button = el("button", { className: "b wide", onclick: async () => {
+        if (!confirm("Zaktualizować schematy? Ustawienia automatyzacji zostaną. Jeśli ktoś zmieniał sam plik schematu, te zmiany przepadną.")) return;
         button.disabled = true;
         try {
           for (const [kind, yaml] of this._old) await this._saveBlueprint(kind, yaml);

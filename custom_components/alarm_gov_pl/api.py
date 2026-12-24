@@ -9,12 +9,21 @@ from typing import Any
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
 from .const import API_TIMEOUT, API_URL, MAX_CACHE_AGE, USER_AGENT, WHOLE_COUNTRY
+from .logic import clean_alert
 
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 
 
 class AlarmGovPlError(Exception):
     """Nie udało się pobrać poprawnych danych."""
+
+
+def _usable(alerts: list[Any]) -> list[dict[str, Any]]:
+    return [
+        alert
+        for item in alerts
+        if (alert := clean_alert(item)) and _IDENTIFIER.match(alert["identifier"])
+    ]
 
 
 class AlarmGovPlClient:
@@ -51,12 +60,7 @@ class AlarmGovPlClient:
         alerts = data.get("alerts") if isinstance(data, dict) else None
         if not isinstance(alerts, list):
             raise AlarmGovPlError("Odpowiedź bez listy alerts")
-        return [
-            alert
-            for alert in alerts
-            if isinstance(alert, dict)
-            and _IDENTIFIER.match(str(alert.get("identifier", "")))
-        ]
+        return _usable(alerts)
 
     async def recent(self, teryt: str) -> list[dict[str, Any]]:
         """Ostatnie komunikaty dla obszaru, także zakończone (najwyżej 200)."""
@@ -65,12 +69,7 @@ class AlarmGovPlClient:
         alerts = data.get("alerts") if isinstance(data, dict) else None
         if not isinstance(alerts, list):
             raise AlarmGovPlError("Odpowiedź bez listy alerts")
-        return [
-            alert
-            for alert in alerts
-            if isinstance(alert, dict)
-            and _IDENTIFIER.match(str(alert.get("identifier", "")))
-        ]
+        return _usable(alerts)
 
     async def details(self, identifier: str) -> dict[str, Any]:
         """Pełna treść jednego komunikatu."""
@@ -79,13 +78,18 @@ class AlarmGovPlClient:
         data = await self._get(f"alerts/{identifier}")
         if not isinstance(data, dict):
             raise AlarmGovPlError("Niepoprawny opis komunikatu")
-        return data
+        return clean_alert({**data, "identifier": identifier}) or {}
 
     async def _areas(self, path: str, params: dict[str, str] | None) -> dict[str, str]:
         data = await self._get(f"teryt-dictionary/{path}", params)
-        if not isinstance(data, list) or not data:
+        areas = {
+            str(item["teryt"]): str(item["name"])
+            for item in (data if isinstance(data, list) else [])
+            if isinstance(item, dict) and item.get("teryt") and item.get("name")
+        }
+        if not areas:
             raise AlarmGovPlError("Pusty słownik obszarów")
-        return {item["teryt"]: item["name"] for item in data}
+        return areas
 
     async def voivodeships(self) -> dict[str, str]:
         """Kod TERYT i nazwa województw."""

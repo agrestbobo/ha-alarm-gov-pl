@@ -145,6 +145,53 @@ class LogicTest(unittest.TestCase):
         self.assertNotIn(CANCEL["identifier"], seen)
         self.assertEqual(run([CANCEL], seen)[0], ["cancelled"])
 
+    def test_cancel_of_a_series(self):
+        """Odwołanie wskazuje pierwszy komunikat i jego nowszą wersję."""
+        refs = [f"rcb,{key},x" for key in ("A", "B")]
+        first = ALARM | {"identifier": "A"}
+        second = ALARM | {"identifier": "B", "msgType": "Update"}
+        end = CANCEL | {"identifier": "C", "references": " ".join(refs)}
+        _, _, seen = run([first])
+        self.assertEqual(run([end], seen)[1][0].original_id, "A")
+        types, events, updated = run([second | {"references": refs[0]}], seen)
+        self.assertEqual((types, events[0].original_id), (["updated"], "A"))
+        types, events, after = run([end], updated)
+        self.assertEqual((types, events[0].original_id), (["cancelled"], "B"))
+        # Powtórzone odwołanie i odwołanie tylko pierwszej wersji też nie giną
+        for odd, state in (
+            (end | {"identifier": "D"}, after),
+            (end | {"references": refs[0]}, updated),
+        ):
+            self.assertEqual(run([odd], state)[0], ["cancelled"])
+        # Dwa osobne ostrzeżenia odwołane razem
+        _, _, seen = run([first, ALARM | {"identifier": "B"}])
+        _, events, _ = run([end], seen)
+        self.assertEqual({event.original_id for event in events}, {"A", "B"})
+
+    def test_order_uses_time_not_text(self):
+        first = ALARM | {"identifier": "A", "sentAt": "2026-12-20T20:00:00+01:00"}
+        update = ALARM | {
+            "identifier": "B",
+            "msgType": "Update",
+            "references": "rcb,A,x",
+            "sentAt": "2026-12-20T19:30:00Z",
+        }
+        self.assertEqual(run([update, first])[0], ["new", "updated"])
+
+    def test_odd_alert_does_not_stop_others(self):
+        odd = ALARM | {"geocodes": ["3064", None, 14], "eventCode": ["X"], "sentAt": 5}
+        clean = logic.clean_alert(odd)
+        self.assertEqual(logic.area_codes(clean), ["3064", "14"])
+        self.assertEqual(run([clean])[0], ["new"])
+        self.assertTrue(logic.covers(clean, "3064"))
+        none = logic.clean_alert(ALARM | {"geocodes": 1})
+        self.assertEqual(logic.area_codes(none), [])
+        self.assertEqual(logic.clean_alert(ALARM), ALARM)
+        short = {k: v for k, v in CANCEL.items() if k != "references"}
+        self.assertNotIn("references", logic.clean_alert(short))
+        for junk in (None, "x", {}, {"identifier": 7}):
+            self.assertIsNone(logic.clean_alert(junk))
+
     def test_hazard_filter(self):
         air = {**ALARM, "eventCode": "SECURITY-AIR"}
         for wanted, expected in ((["MET-BURZA"], []), (["SECURITY-AIR"], ["new"])):

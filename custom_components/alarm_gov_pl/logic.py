@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import re
 from typing import Any
 
@@ -15,6 +15,27 @@ TYPE_ALL_CLEAR = "all_clear"
 EVENT_TYPES = [TYPE_NEW, TYPE_UPDATED, TYPE_CANCELLED, TYPE_ALL_CLEAR]
 
 SEEN_KEEP = timedelta(days=7)
+
+# Pola tekstowe komunikatu, na których polega reszta kodu
+_TEXTS = (
+    "identifier",
+    "msgType",
+    "capStatus",
+    "state",
+    "priority",
+    "headline",
+    "event",
+    "eventCode",
+    "description",
+    "instruction",
+    "shortMessage",
+    "areaDesc",
+    "senderName",
+    "sentAt",
+    "effectiveAt",
+    "expiresAt",
+    "references",
+)
 
 # Słownik zdarzeń PL-CAP, wersja 2026.3
 HAZARDS = {
@@ -164,6 +185,33 @@ def parse_time(value: Any) -> datetime | None:
     except ValueError:
         return None
     return parsed if parsed.tzinfo else None
+
+
+def moment(value: Any) -> datetime:
+    """Czas do sortowania. Bez poprawnego czasu komunikat jest najstarszy."""
+    return parse_time(value) or datetime.min.replace(tzinfo=UTC)
+
+
+def clean_alert(alert: Any) -> dict[str, Any] | None:
+    """Komunikat z polami oczekiwanych typów albo None, gdy nie da się go użyć.
+
+    Jeden dziwny komunikat nie może zatrzymać pozostałych.
+    """
+    if not isinstance(alert, dict) or not isinstance(alert.get("identifier"), str):
+        return None
+    result = {
+        key: value if isinstance(value, str) or value is None else str(value)
+        for key, value in alert.items()
+        if key in _TEXTS
+    }
+    if "geocodes" in alert:
+        codes = alert["geocodes"]
+        result["geocodes"] = [
+            code if isinstance(code, dict) else {"value": code}
+            for code in (codes if isinstance(codes, list) else [])
+            if isinstance(code, dict | str | int)
+        ]
+    return {**alert, **result}
 
 
 def rank(priority: Any) -> int:
@@ -325,7 +373,7 @@ def active_alerts(
         and alert["identifier"] not in replaced
     ]
     return sorted(
-        sorted(result, key=lambda a: str(a.get("sentAt")), reverse=True),
+        sorted(result, key=lambda a: moment(a.get("sentAt")), reverse=True),
         key=lambda a: rank(a.get("priority")),
     )
 
@@ -347,7 +395,7 @@ def find_events(
     seen = {key: value for key, value in seen.items() if value.get("at", "") >= oldest}
     events: list[AlertEvent] = []
 
-    for alert in sorted(alerts, key=lambda a: str(a.get("sentAt"))):
+    for alert in sorted(alerts, key=lambda a: moment(a.get("sentAt"))):
         identifier = alert["identifier"]
         if identifier in seen or is_expired(alert, now):
             continue
@@ -356,20 +404,23 @@ def find_events(
         if alert.get("msgType") == "Cancel" and "references" not in alert:
             continue
 
+        # Od najstarszego. Rejestr ma kolejność zgłaszania
+        refs = references(alert)
         previous = [
-            (ref, seen[ref])
-            for ref in references(alert)
-            if ref in seen and seen[ref].get("notified")
+            (ref, old)
+            for ref, old in seen.items()
+            if ref in refs and old.get("notified")
         ]
         priority = alert.get("priority")
-        event: AlertEvent | None = None
+        found: list[AlertEvent] = []
 
         if alert.get("msgType") == "Cancel":
-            if previous:
-                ref, old = previous[0]
-                event = AlertEvent(
-                    TYPE_CANCELLED, alert, old["priority"], ref, old["headline"]
-                )
+            # Odwołanie może wskazać całą serię. Zastąpionych już nie odwołuj osobno
+            still = [item for item in previous if not item[1].get("closed")]
+            found = [
+                AlertEvent(TYPE_CANCELLED, alert, old["priority"], ref, old["headline"])
+                for ref, old in still or previous[-1:]
+            ]
         elif exercises or not is_exercise(alert):
             wanted = rank(priority) <= rank(min_level)
             if previous or (wanted and hazard_wanted(alert, hazards or [])):
@@ -378,20 +429,23 @@ def find_events(
                     kind = TYPE_ALL_CLEAR
                 elif previous or alert.get("msgType") == "Update":
                     kind = TYPE_UPDATED
-                event = AlertEvent(
-                    kind,
-                    alert,
-                    priority,
-                    previous[0][0] if previous else None,
-                    previous[0][1]["headline"] if previous else None,
-                )
+                found = [
+                    AlertEvent(
+                        kind,
+                        alert,
+                        priority,
+                        previous[-1][0] if previous else None,
+                        previous[-1][1]["headline"] if previous else None,
+                    )
+                ]
 
-        if event:
-            events.append(event)
+        events += found
+        if found:
+            seen |= {ref: {**old, "closed": True} for ref, old in previous}
         seen[identifier] = {
             "at": now.isoformat(),
-            "notified": event is not None,
-            "priority": event.priority if event else priority,
+            "notified": bool(found),
+            "priority": found[-1].priority if found else priority,
             "headline": alert.get("headline"),
         }
 
@@ -430,7 +484,7 @@ def merge_history(
         sent = parse_time(entry["sent"])
         if sent is None or sent >= oldest:
             result.append(entry)
-    result.sort(key=lambda entry: str(entry["sent"]), reverse=True)
+    result.sort(key=lambda entry: moment(entry["sent"]), reverse=True)
     return result[:limit]
 
 

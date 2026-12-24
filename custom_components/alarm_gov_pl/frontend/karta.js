@@ -37,7 +37,7 @@ export function summarize(hass, config) {
   const rank = (alert) => LEVELS.indexOf(alert.priority);
   return {
     areas: areas.map((area) => area.name), missing,
-    alerts: [...alerts.values()].sort((a, b) => rank(a) - rank(b) || String(b.sent).localeCompare(String(a.sent))),
+    alerts: [...alerts.values()].sort((a, b) => rank(a) - rank(b) || (Date.parse(b.sent) || 0) - (Date.parse(a.sent) || 0)),
   };
 }
 
