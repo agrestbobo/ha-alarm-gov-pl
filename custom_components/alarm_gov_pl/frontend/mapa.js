@@ -1,5 +1,6 @@
 // Karta „Ostrzeżenia – mapa Polski” na całą zakładkę dashboardu. W czasie alarmu ma też „Wycisz alarm”. Bez zewnętrznych bibliotek.
-const TYPE = "alarm-gov-pl-mapa";
+// Bez „-map” w nazwie: Kiosk Satellite uznałby kartę za mapę do przesuwania i blokował zmianę zakładek palcem
+const TYPE = "alarm-gov-pl-kraj";
 const LEVELS = { P1: "alarm", P2: "ostrzeżenie", P3: "uwaga", P4: "informacja" };
 const DEFAULT_COLORS = { P1: "#e53935", P2: "#fb8c00", P3: "#fbc02d", P4: "#1e88e5" };
 const STATUS = { active: "trwa", cancelled: "odwołane", updated: "zmienione", expired: "zakończone" };

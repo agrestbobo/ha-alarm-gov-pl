@@ -55,8 +55,9 @@ assert.deepStrictEqual(ids({ region: "14" }), ["3", "4"]);
 assert.deepStrictEqual(ids({ levels: ["P3"] }), ["1", ""]);
 area("pl", "PL", null, []);
 assert.ok(collect(hass).missing);
-const Card = defined["alarm-gov-pl-mapa"];
+const Card = defined["alarm-gov-pl-kraj"];
 assert.deepStrictEqual(Object.keys(Card.getStubConfig()).sort(), Card.getConfigForm().schema.map((field) => field.name).sort());
+assert.ok(!Object.keys(defined).some((name) => name.includes("-map"))); // patrz TYPE w mapa.js
 assert.strictEqual(window.customCards.length, 1);
 const alarm = { allowed: true, board: false, automations: ["automation.dom"] };
 const runs = (current) => ({ "automation.dom": { attributes: { current } } });

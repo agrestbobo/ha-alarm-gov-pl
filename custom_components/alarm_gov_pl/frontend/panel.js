@@ -202,7 +202,7 @@ class AlarmGovPlPanel extends HTMLElement {
         this._nav = el("nav", { "aria-label": "Zakładki" }),
         this._helpButton = el("button", { className: "help-button", onclick: () => this._toggleHelp() }, "? Pomoc")),
       this._main = el("main", {}, this._setup));
-    this._map = document.createElement("alarm-gov-pl-mapa");
+    this._map = document.createElement("alarm-gov-pl-kraj");
     this._tabs = { Mapa: el("div", { className: "tab" }, this._now, this._map) };
     if (admin) {
       this._tabs.Ustawienia = el("div", { className: "tab two" },
