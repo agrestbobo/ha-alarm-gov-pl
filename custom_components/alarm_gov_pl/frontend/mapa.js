@@ -327,7 +327,8 @@ class AlarmGovPlMapa extends HTMLElement {
     box.append("Pobieram treść…");
     try {
       const data = this._texts[id] ??= await this._hass.callWS({ type: "alarm_gov_pl/details", identifier: id });
-      box.replaceChildren(...[data.description, status !== "active" && data.instruction && `Co robić: ${data.instruction}`,
+      const same = data.description === data.instruction; // instrukcja trwającego jest już widoczna wyżej
+      box.replaceChildren(...[!(same && status === "active") && data.description, status !== "active" && !same && data.instruction && `Co robić: ${data.instruction}`,
         data.areaDesc && `Obszar: ${data.areaDesc}`, data.senderName && `Nadawca: ${data.senderName}`].filter(Boolean).map((text) => el("div", {}, text)));
     } catch (err) {
       box.replaceChildren("Nie udało się pobrać treści. Sprawdź na alarm.gov.pl.");
