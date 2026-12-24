@@ -1,9 +1,9 @@
-// Karta „Ostrzeżenia – mapa Polski” na całą zakładkę dashboardu. Tylko do oglądania. Bez zewnętrznych bibliotek.
+// Karta „Ostrzeżenia – mapa Polski” na całą zakładkę dashboardu. W czasie alarmu ma też „Wycisz alarm”. Bez zewnętrznych bibliotek.
 const TYPE = "alarm-gov-pl-mapa";
 const LEVELS = { P1: "alarm", P2: "ostrzeżenie", P3: "uwaga", P4: "informacja" };
 const DEFAULT_COLORS = { P1: "#e53935", P2: "#fb8c00", P3: "#fbc02d", P4: "#1e88e5" };
 const STATUS = { active: "trwa", cancelled: "odwołane", updated: "zmienione", expired: "zakończone" };
-const DEFAULTS = { days: 7, levels: Object.keys(LEVELS), exercises: true };
+const DEFAULTS = { days: 7, levels: Object.keys(LEVELS), exercises: true, silence: true };
 const DAY = 864e5;
 const VERSION = new URL(import.meta.url).search;
 
@@ -48,11 +48,18 @@ export function filter(data, { levels, days, exercises, region }, now = Date.now
   };
 }
 
+// Jest co wyciszać: wisi plansza albo działa automatyzacja „Alarm w domu”
+export function ringing(alarm, states) {
+  return !!alarm?.allowed && (alarm.board || alarm.automations.some((id) => states[id]?.attributes.current > 0));
+}
+
 const CSS = `
 :host{display:block}
 ha-card{display:block;container-type:inline-size;padding:16px;box-sizing:border-box;background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px);font-size:14px;line-height:1.4;color:var(--primary-text-color)}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,summary:focus-visible,path:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+.silence{display:block;width:100%;min-height:64px;margin-bottom:16px;padding:12px 16px;border:0;border-radius:12px;background:#c62828;color:#fff;font-size:22px;font-weight:600}
+.silence:disabled{opacity:.7}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .level{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--divider-color);background:none}
 .level i{width:12px;height:12px;border-radius:50%;flex:none}
@@ -128,10 +135,11 @@ class AlarmGovPlMapa extends HTMLElement {
   static getStubConfig() { return { ...DEFAULTS, days: "7" }; } // lista wyboru zna tylko teksty
 
   static getConfigForm() {
-    const labels = { days: "Historia z ostatnich", levels: "Poziomy", exercises: "Pokazuj ćwiczenia" };
+    const labels = { days: "Historia z ostatnich", levels: "Poziomy", exercises: "Pokazuj ćwiczenia", silence: "Pokazuj przycisk „Wycisz alarm”" };
     const helpers = {
       days: "Na karcie możesz to w każdej chwili przełączyć.",
       levels: "Nic nie zaznaczone = wszystkie. Na karcie też można je włączać i wyłączać.",
+      silence: "Pojawia się tylko podczas alarmu w domu i tylko na kontach, które mogą go wyciszyć (Alerty → Ustawienia).",
     };
     return {
       schema: [
@@ -140,6 +148,7 @@ class AlarmGovPlMapa extends HTMLElement {
         { name: "levels", selector: { select: { multiple: true, mode: "list",
           options: Object.entries(LEVELS).map(([value, name]) => ({ value, label: `${value} ${name}` })) } } },
         { name: "exercises", selector: { boolean: {} } },
+        { name: "silence", selector: { boolean: {} } },
       ],
       computeLabel: (field) => labels[field.name],
       computeHelper: (field) => helpers[field.name],
@@ -150,18 +159,20 @@ class AlarmGovPlMapa extends HTMLElement {
     this._config = { ...DEFAULTS, ...config };
     this._levels = new Set(this._config.levels?.length ? this._config.levels : DEFAULTS.levels);
     this._days = Number(this._config.days) || DEFAULTS.days;
+    this._watch();
     this._update();
   }
 
   set hass(hass) {
     this._hass = hass;
+    this._watch();
     if (!this._asked) {
       this._asked = true;
       this._loadColors();
       import(`./wojewodztwa.js${VERSION}`).then((shapes) => { this._shapes = shapes; this._update(); }, () => {});
     }
     // Rysuj od nowa tylko po zmianie ostrzeżeń albo dnia
-    const key = JSON.stringify([collect(hass), midnight(Date.now())]);
+    const key = JSON.stringify([collect(hass), midnight(Date.now()), ringing(this._alarm, hass.states)]);
     if (key === this._key) return;
     this._key = key;
     this._update();
@@ -169,8 +180,67 @@ class AlarmGovPlMapa extends HTMLElement {
 
   getCardSize() { return 12; }
   getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
-  connectedCallback() { window.addEventListener("alarm-gov-pl-kolory", this._reload); }
-  disconnectedCallback() { window.removeEventListener("alarm-gov-pl-kolory", this._reload); }
+  connectedCallback() {
+    window.addEventListener("alarm-gov-pl-kolory", this._reload);
+    this._watch();
+  }
+  disconnectedCallback() {
+    window.removeEventListener("alarm-gov-pl-kolory", this._reload);
+    this._unwatch();
+  }
+
+  // Słuchaj, czy trwa alarm. Po restarcie HA integracja wstaje później niż połączenie, stąd ponawianie
+  _watch() {
+    const conn = this._hass?.connection;
+    if (!conn || !this._config?.silence || !this.isConnected) { this._unwatch(); return; }
+    if (this._conn === conn) return;
+    this._unwatch();
+    this._conn = conn;
+    conn.addEventListener("ready", this._again = () => this._subscribe(conn));
+    this._subscribe(conn);
+  }
+
+  async _subscribe(conn) {
+    const mine = this._try = {};
+    clearTimeout(this._later);
+    try {
+      const stop = await conn.subscribeMessage((alarm) => {
+        if (this._try !== mine) return;
+        this._alarm = alarm;
+        this.hass = this._hass;
+      }, { type: "alarm_gov_pl/alarm" }, { resubscribe: false });
+      if (this._try === mine) this._stop = stop; else stop().catch(() => {});
+    } catch (err) {
+      if (this._try === mine) this._later = setTimeout(() => this._subscribe(conn), 5000);
+    }
+  }
+
+  _unwatch() {
+    if (!this._conn) return;
+    this._conn.removeEventListener("ready", this._again);
+    clearTimeout(this._later);
+    this._stop?.()?.catch?.(() => {});
+    this._conn = this._stop = this._try = this._alarm = null;
+  }
+
+  async _silence(button) {
+    button.disabled = true;
+    button.textContent = "Wyciszam…";
+    try {
+      await this._hass.callService("alarm_gov_pl", "potwierdz", { kto: this._hass.user?.name || "ktoś", wszystkie: true });
+      button.textContent = "Wyciszone";
+    } catch (err) {
+      button.disabled = false;
+      button.textContent = "Nie udało się, spróbuj ponownie";
+    }
+  }
+
+  _button() {
+    if (!ringing(this._alarm, this._hass.states)) return "";
+    const node = el("button", { className: "silence", onclick: () => this._silence(node) }, "Wycisz alarm");
+    node.dataset.id = "cisza";
+    return node;
+  }
 
   async _loadColors() {
     try {
@@ -192,10 +262,11 @@ class AlarmGovPlMapa extends HTMLElement {
     const shown = filter(data, { ...options, region: this._view.region });
     const focus = this.shadowRoot.activeElement?.dataset?.id;
     this.shadowRoot.replaceChildren(el("style", {}, CSS), el("ha-card", {},
+      this._button(),
       this._bar(data),
       this._warning(data),
       el("div", { className: "body" }, this._map(everywhere), this._lists(shown)),
-      el("div", { className: "foot muted" }, "Dane: alarm.gov.pl. Karta nieoficjalna i tylko do oglądania, nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.")));
+      el("div", { className: "foot muted" }, "Dane: alarm.gov.pl. Karta nieoficjalna, nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.")));
     if (focus) this.shadowRoot.querySelector(`[data-id="${focus}"]`)?.focus();
   }
 

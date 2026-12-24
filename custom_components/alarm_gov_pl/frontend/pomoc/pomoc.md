@@ -97,7 +97,7 @@ W alarmie w domu ustaw **Światła → Efekt** na **Pulsowanie**, a jeśli to ni
 
 ## Alarm nie milknie
 
-Kliknij **Wycisz alarm** na zakładce Mapa. Telefon milknie po **Potwierdzam** na tym telefonie, chyba że w jego ustawieniach pozwolisz wyciszać go z tego widoku.
+Kliknij **Wycisz alarm** na zakładce Mapa albo na karcie z mapą (tam przycisk jest tylko podczas alarmu). Telefon milknie po **Potwierdzam** na tym telefonie, chyba że w jego ustawieniach pozwolisz wyciszać go z tego widoku.
 
 ## Przy obszarze jest „brak danych”
 

@@ -224,8 +224,8 @@ class AlarmGovPlPanel extends HTMLElement {
           el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
               el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje")),
-            el("div", { className: "group" }, el("b", {}, "Kto może wyciszyć alarm w tym widoku"),
-              el("div", { className: "muted" }, "Zaznaczone konta mają na zakładce Mapa przycisk „Wycisz alarm”. Nowe konta mają go od razu, administrator zawsze. Nie dotyczy przycisku „Potwierdzam” w telefonie."),
+            el("div", { className: "group" }, el("b", {}, "Kto może wyciszyć alarm"),
+              el("div", { className: "muted" }, "Zaznaczone konta mają przycisk „Wycisz alarm” na zakładce Mapa, a podczas alarmu także na karcie z mapą. Nowe konta mają go od razu, administrator zawsze. Nie dotyczy przycisku „Potwierdzam” w telefonie."),
               this._silencers),
             el("div", { className: "group" }, el("b", {}, "Plansza na ekranach"),
               el("div", { className: "muted" }, "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie. Po zmianie wersji integracji odśwież tam stronę."),
@@ -261,7 +261,7 @@ class AlarmGovPlPanel extends HTMLElement {
   async _loadMap() {
     try {
       await import(new URL(`mapa.js${new URL(BASE).search}`, BASE).href);
-      this._map.setConfig({});
+      this._map.setConfig({ silence: false }); // widok ma własny przycisk
       this._map.hass = this._hass;
       this._mapReady = true;
     } catch (err) {

@@ -98,7 +98,7 @@ Zakładka **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, s
 Zakładka **Ustawienia** (tylko dla administratora):
 
 - **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon, dom, MeshCore), ich stan (włączone, wyłączone, nie działa), dodawanie nowych, próby i ostatnie potwierdzenia.
-- **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm**, a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
+- **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
 
@@ -134,7 +134,8 @@ Dla ciekawych, co się gdzie dzieje. Karta **Ostrzeżenia dla Polski – mapa** 
 - Mapę przełączysz między „Trwa teraz” i całym okresem. Historia: 1, 7 lub 30 dni.
 - Poziomy włączasz i wyłączasz przyciskami na górze.
 - Ćwiczenia są podpisane i nie barwią mapy.
-- Karta jest tylko do oglądania, nie włącza powiadomień ani alarmu.
+- Gdy w domu trwa alarm, na górze pojawia się duży przycisk **Wycisz alarm**: przy działającej automatyzacji „Alarm w domu” albo niepotwierdzonej planszy. Widzą go tylko konta wybrane w Alerty → Ustawienia → **Kto może wyciszyć alarm**, a w ustawieniach karty możesz go wyłączyć.
+- Poza tym karta jest tylko do oglądania, nie włącza powiadomień ani alarmu.
 
 Historia sięga tak daleko, jak ustawisz w opcjach obszaru „cała Polska”. Granice województw pochodzą z [Natural Earth](https://www.naturalearthdata.com) (domena publiczna).
 

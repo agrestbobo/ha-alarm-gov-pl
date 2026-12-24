@@ -10,7 +10,7 @@ const load = (name) => {
   const code = readFileSync(new URL(`../custom_components/alarm_gov_pl/frontend/${name}.js`, import.meta.url), "utf8");
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 };
-const { collect, filter } = await load("mapa");
+const { collect, filter, ringing } = await load("mapa");
 const { SHAPES, VIEW } = await load("wojewodztwa");
 
 const logic = readFileSync(new URL("../custom_components/alarm_gov_pl/logic.py", import.meta.url), "utf8");
@@ -58,4 +58,9 @@ assert.ok(collect(hass).missing);
 const Card = defined["alarm-gov-pl-mapa"];
 assert.deepStrictEqual(Object.keys(Card.getStubConfig()).sort(), Card.getConfigForm().schema.map((field) => field.name).sort());
 assert.strictEqual(window.customCards.length, 1);
+const alarm = { allowed: true, board: false, automations: ["automation.dom"] };
+const runs = (current) => ({ "automation.dom": { attributes: { current } } });
+assert.ok(!ringing(null, {}) && !ringing(alarm, {}) && !ringing(alarm, runs(0)));
+assert.ok(ringing(alarm, runs(1)) && ringing({ ...alarm, board: true }, {}));
+assert.ok(!ringing({ ...alarm, allowed: false, board: true }, runs(1)));
 console.log("OK");

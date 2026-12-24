@@ -122,6 +122,24 @@ class BoardTest(unittest.TestCase):
         self.boards.async_remember(alert("inny region"))
         self.assertEqual(self.boards.async_recent(), ["inny region", "dom"])
 
+    def test_alarm_for_card(self):
+        self.hass.config.components = set()
+        self.boards.blocked = ["dziecko"]
+        self.assertFalse(self.boards.async_alarm("tablet", False)["board"])
+        self.boards.async_remember(alert("a"))
+        self.boards.async_show("a", 7200)
+        self.assertEqual(
+            self.boards.async_alarm("tablet", False),
+            {"allowed": True, "board": True, "automations": []},
+        )
+        self.assertFalse(self.boards.async_alarm("dziecko", False)["allowed"])
+        self.assertTrue(self.boards.async_alarm("dziecko", True)["allowed"])
+        # Plansza może wisieć dłużej niż godzinę i dalej da się ją wyciszyć
+        self.hass.loop.time.return_value = 6000
+        self.assertEqual(self.boards.async_recent(), ["a"])
+        self.boards.async_on_ack(self.event(identifier="a"))
+        self.assertFalse(self.boards.async_alarm("tablet", False)["board"])
+
     def test_image(self):
         from PIL import Image
 

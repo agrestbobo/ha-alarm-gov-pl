@@ -30,6 +30,7 @@ _LOGGER = logging.getLogger(__name__)
 _DATA = f"{DOMAIN}_plansza"
 _IMAGE_URL = f"/api/{DOMAIN}/plansza"
 _RECENT = 3600
+_HOME_ALARM = "agrestbobo/dom.yaml"
 _KEEP = 200
 _FIELDS = (
     "identifier",
@@ -90,9 +91,26 @@ class Boards:
 
     @callback
     def async_recent(self) -> list[str]:
-        """Zgłoszone w ostatniej godzinie i nieodwołane, od najnowszego."""
+        """Z ostatniej godziny i te z widoczną planszą, bez odwołanych, od najnowszego."""
         oldest = self._hass.loop.time() - _RECENT
-        return [key for key, (at, _) in reversed(self._recent.items()) if at >= oldest]
+        return [
+            key
+            for key, (at, _) in reversed(self._recent.items())
+            if at >= oldest or key in self._shown
+        ]
+
+    @callback
+    def async_alarm(self, user_id: str, is_admin: bool) -> dict[str, Any]:
+        """Co karta z mapą musi wiedzieć, żeby pokazać „Wycisz alarm”.
+
+        Alarm trwa, gdy wisi plansza albo działa automatyzacja „Alarm w domu”.
+        Stan automatyzacji ekran zna sam, więc dostaje tylko jej nazwę.
+        """
+        return {
+            "allowed": is_admin or user_id not in self.blocked,
+            "board": bool(self._shown),
+            "automations": _home_alarms(self._hass),
+        }
 
     @callback
     def async_get(self, identifier: str) -> dict[str, Any] | None:
@@ -199,6 +217,15 @@ class Boards:
             return None
 
 
+def _home_alarms(hass: HomeAssistant) -> list[str]:
+    """Automatyzacje ze schematu „Alarm w domu”."""
+    if "automation" not in hass.config.components:
+        return []
+    from homeassistant.components.automation import automations_with_blueprint
+
+    return automations_with_blueprint(hass, _HOME_ALARM)
+
+
 def _draw(alert: dict[str, Any]) -> bytes:
     from .image import render
 
@@ -236,7 +263,14 @@ async def async_setup_boards(hass: HomeAssistant) -> None:
     hass.bus.async_listen(EVENT_ACK, boards.async_on_ack)
     hass.bus.async_listen(EVENT_ALERT, boards.async_on_alert)
     hass.http.register_view(BoardImageView)
-    for command in (_ws_board, _ws_users, _ws_set_users, _ws_silence, _ws_set_silence):
+    for command in (
+        _ws_board,
+        _ws_alarm,
+        _ws_users,
+        _ws_set_users,
+        _ws_silence,
+        _ws_set_silence,
+    ):
         websocket_api.async_register_command(hass, command)
 
 
@@ -264,6 +298,30 @@ async def _ws_board(
     # Pierwszy stan zawsze, żeby po przerwie w sieci stara plansza nie została
     last[0] = boards.async_current(user.id)
     connection.send_event(msg["id"], {"board": last[0], "user": user.name})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/alarm"})
+@websocket_api.async_response
+async def _ws_alarm(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Przekazuj karcie z mapą, czy jest co wyciszać i czy to konto może."""
+    boards = await async_get_boards(hass)
+    user = connection.user
+    last: list[Any] = [None]
+
+    @callback
+    def update() -> None:
+        alarm = boards.async_alarm(user.id, user.is_admin)
+        if alarm != last[0]:
+            last[0] = alarm
+            connection.send_event(msg["id"], alarm)
+
+    connection.subscriptions[msg["id"]] = boards.async_listen(update)
+    connection.send_result(msg["id"])
+    update()
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/screens"})
