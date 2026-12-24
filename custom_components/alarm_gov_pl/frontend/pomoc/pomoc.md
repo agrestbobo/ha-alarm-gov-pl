@@ -4,7 +4,7 @@
 
 Bez tego ostrzeżenia widać tylko w tym widoku.
 
-1. W karcie **Powiadomienia** kliknij **+ Dodaj osobę**.
+1. W zakładce **Ustawienia** kliknij **+ Dodaj osobę**.
 2. Wybierz z listy **Ostrzeżenia dla Polski – na telefon**.
 3. Wskaż telefon i obszar („Zmiana ostrzeżenia”), potem zapisz.
 
@@ -12,13 +12,13 @@ Dla każdej osoby zrób osobną automatyzację. Wtedy każdy ma własne poziomy,
 
 ## 2. Wyślij próbę
 
-Kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
+W zakładce **Ustawienia** kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
 
 Potem kliknij **Próba P1**. Telefon powinien zadzwonić także przy wyciszeniu. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
 
 ## 3. Ustaw syrenę w telefonie (Android)
 
-1. Kliknij **Pobierz dźwięk** i przenieś plik do folderu `Notifications`.
+1. W zakładce **Ustawienia** kliknij **Pobierz dźwięk** i przenieś plik do folderu `Notifications`.
 2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
 3. Aplikacja Home Assistant → **Ustawienia → Aplikacja towarzysząca → Kanały powiadomień → alarm_stream**.
 4. Dotknij **Dźwięk** i wybierz syrenę.
@@ -34,11 +34,13 @@ Po zapisaniu zrób próbę P1 i **popatrz na żarówki**. Niektóre zgłaszają,
 
 ## 5. Włącz planszę na tablecie
 
-W karcie **Ustawienia** zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
+W zakładce **Ustawienia** zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
 
 ## 6. Dodaj kartę na dashboard
 
 Na dowolnym dashboardzie wybierz **Edytuj → Dodaj kartę → Ostrzeżenia dla Polski**, zaznacz obszary i zapisz. Na tablecie na ścianie włącz **Nie otwieraj widoku Alerty po dotknięciu**.
+
+Chcesz widzieć, co się dzieje w całym kraju? Karta **Ostrzeżenia dla Polski – mapa** to ta sama mapa co w tym widoku. Najlepiej dodać dla niej nową zakładkę typu **Panel (jedna karta)**.
 
 Nazwę obszaru, np. na „Dom”, zmienisz w **Ustawienia → Urządzenia i usługi → Ostrzeżenia dla Polski** → urządzenie → ołówek.
 
@@ -95,7 +97,7 @@ W alarmie w domu ustaw **Światła → Efekt** na **Pulsowanie**, a jeśli to ni
 
 ## Alarm nie milknie
 
-Kliknij **Wycisz alarm** w karcie Powiadomienia. Telefon milknie po **Potwierdzam** na tym telefonie, chyba że w jego ustawieniach pozwolisz wyciszać go z tego widoku.
+Kliknij **Wycisz alarm** na zakładce Mapa. Telefon milknie po **Potwierdzam** na tym telefonie, chyba że w jego ustawieniach pozwolisz wyciszać go z tego widoku.
 
 ## Przy obszarze jest „brak danych”
 

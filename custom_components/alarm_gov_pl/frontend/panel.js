@@ -49,22 +49,28 @@ const DEFAULTS = { text: "", levels: ["P1", "P2", "P3", "P4"], status: "", area:
 
 const CSS = `
 :host{display:block;min-height:100vh;background:var(--primary-background-color);color:var(--primary-text-color);font-family:var(--ha-font-family-body,Roboto,sans-serif)}
-header{display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);position:sticky;top:0;z-index:2}
-header h1{font-size:20px;font-weight:400;margin:0;flex:1}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:56px;padding:0 12px;background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);position:sticky;top:0;z-index:2}
+header h1{font-size:20px;font-weight:400;margin:0 16px 0 4px}
+nav{display:flex;flex:1;gap:4px;align-self:stretch}
+nav button{font:inherit;font-size:14px;font-weight:500;color:inherit;opacity:.75;background:none;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;padding:0 16px;min-height:48px;cursor:pointer}
+nav button[aria-selected=true]{opacity:1;border-bottom-color:currentColor}
+.narrow header h1{flex:1}.narrow nav{order:9;flex:0 0 100%}.narrow nav button{flex:1;padding:0 4px}
 .menu{display:none;background:none;border:0;color:inherit;padding:8px;cursor:pointer}
 .narrow .menu{display:block}
 .help-button{font:inherit;font-size:14px;color:inherit;background:none;border:1px solid currentColor;border-radius:16px;padding:6px 14px;cursor:pointer}
 [hidden]{display:none!important}
-main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}
-.narrow main{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}
+main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.narrow main{padding:8px;gap:8px}
+.tab{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}.narrow .tab{gap:8px}
+.tab.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.narrow .tab.two{grid-template-columns:minmax(0,1fr)}
+.mine{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 16px}.mine .row{padding:0}.mine button{margin-left:auto}
 .col{display:grid;gap:16px;min-width:0}.narrow .col{gap:8px}
 .card{background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,12px);border:1px solid var(--ha-card-border-color,var(--divider-color));padding:16px;min-width:0}
 h2{font-size:16px;font-weight:500;margin:0 0 12px}
 .row{display:flex;align-items:baseline;gap:10px;padding:6px 0;line-height:1.35}
 .dot{flex:none;width:12px;height:12px;border-radius:50%;align-self:flex-start;margin-top:4px}
 .muted{color:var(--secondary-text-color);font-size:14px}
-.alert{border-left:5px solid;padding:10px 12px;margin:10px 0;background:var(--secondary-background-color);border-radius:6px;white-space:pre-line;line-height:1.4}
-.alert b,.item b{font-weight:500}
+.item b{font-weight:500}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 button.b:hover,a.b:hover{border-color:var(--primary-color)}
@@ -131,6 +137,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._hass = hass;
     if (this._used && this._setupState() !== this._shownState) this._renderSetup();
     this._showMeshcore();
+    if (this._mapReady) this._map.hass = hass;
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
@@ -166,7 +173,7 @@ class AlarmGovPlPanel extends HTMLElement {
   }
 
   _build() {
-    this._now = el("div");
+    this._now = el("section", { className: "card mine" });
     this._setup = el("div", { className: "setup", hidden: true });
     this._status = { telefon: el("div"), dom: el("div"), meshcore: el("div") };
     this._acks = el("div");
@@ -191,14 +198,15 @@ class AlarmGovPlPanel extends HTMLElement {
         el("button", { className: "menu", title: "Menu", "aria-label": "Menu", onclick: () =>
           this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })) }, "☰"),
         this._title = el("h1", {}, "Alerty"),
+        this._nav = el("nav", { "aria-label": "Zakładki" }),
         this._helpButton = el("button", { className: "help-button", onclick: () => this._toggleHelp() }, "? Pomoc")),
-      this._main = el("main", {},
+      this._main = el("main", {}, this._setup));
+    this._map = document.createElement("alarm-gov-pl-mapa");
+    this._tabs = { Mapa: el("div", { className: "tab" }, this._now, this._map) };
+    if (admin) {
+      this._tabs.Ustawienia = el("div", { className: "tab two" },
         el("div", { className: "col" },
-          this._setup,
-          el("section", { className: "card" }, el("h2", {}, "Teraz"), this._now),
-          admin ? el("section", { className: "card" }, el("h2", {}, "Powiadomienia"),
-            group("W trakcie alarmu", "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.", null,
-              el("button", { className: "b wide", onclick: () => this._silence() }, "Wycisz alarm")),
+          el("section", { className: "card" }, el("h2", {}, "Powiadomienia"),
             group("Telefony", "Kto dostaje ostrzeżenia, o jakich poziomach i jak głośno. Jedna automatyzacja na osobę.", this._status.telefon,
               ...list("telefon", "+ Dodaj osobę")),
             group("Dom", "Syrena na głośnikach i kolorowe światła. Jedna automatyzacja na dom.", this._status.dom,
@@ -210,8 +218,9 @@ class AlarmGovPlPanel extends HTMLElement {
             group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
               el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
               el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
-            this._acks) : null,
-          admin ? el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
+            this._acks)),
+        el("div", { className: "col" },
+          el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
               el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje")),
             el("div", { className: "group" }, el("b", {}, "Plansza na ekranach"),
@@ -221,15 +230,39 @@ class AlarmGovPlPanel extends HTMLElement {
             el("div", { className: "group" }, el("b", {}, "Kolory poziomów"),
               el("div", { className: "muted" }, "Dla tego widoku, karty na dashboardzie i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne."),
               this._colors,
-              el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne")))) : null,
+              el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne")))),
           el("section", { className: "card muted" },
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
-            el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))),
-        el("div", { className: "col" },
-          el("section", { className: "card" }, el("h2", {}, "Historia"), this._chips, this._filters, this._count, this._list))));
+            el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))));
+    }
+    this._tabs.Historia = el("div", { className: "tab" },
+      el("section", { className: "card" }, this._chips, this._filters, this._count, this._list));
+    this._main.append(...Object.values(this._tabs));
+    this._nav.append(...Object.keys(this._tabs).map((name) => el("button", { onclick: () => this._show(name) }, name)));
+    this._show("Mapa");
+    this._loadMap();
     this.shadowRoot.append(el("style", {}, CSS), this._root);
     this._renderFilters();
     this._showMeshcore();
+  }
+
+  _show(name) {
+    if (this._help) this._toggleHelp();
+    for (const [key, tab] of Object.entries(this._tabs)) tab.hidden = key !== name;
+    for (const button of this._nav.children) button.setAttribute("aria-selected", String(button.textContent === name));
+    this.scrollIntoView();
+  }
+
+  // Ta sama karta, którą można wstawić na dowolny dashboard
+  async _loadMap() {
+    try {
+      await import(new URL(`mapa.js${new URL(BASE).search}`, BASE).href);
+      this._map.setConfig({});
+      this._map.hass = this._hass;
+      this._mapReady = true;
+    } catch (err) {
+      this._map.replaceWith(el("section", { className: "card" }, `Nie udało się wczytać mapy: ${err.message}`));
+    }
   }
 
   // Po restarcie MeshCore może wstać później niż ten widok
@@ -345,9 +378,7 @@ class AlarmGovPlPanel extends HTMLElement {
 
   _renderNow() {
     const areas = this._areas();
-    const active = new Map();
     const rows = areas.map((area) => {
-      (area.alerts || []).forEach((alert) => active.set(alert.identifier, alert));
       const top = area.alerts?.[0];
       const [tint, text] = !area.alerts ? ["#9e9e9e", "brak danych, sprawdź alarm.gov.pl"]
         : top ? [color(top.priority), `aktywne: ${area.alerts.length}`] : ["#43a047", "brak ostrzeżeń"];
@@ -355,12 +386,8 @@ class AlarmGovPlPanel extends HTMLElement {
         el("span", {}, el("b", {}, area.name), `: ${text}`));
     });
     if (!rows.length) rows.push(el("div", { className: "muted" }, "Dodaj pierwszy obszar w ustawieniach integracji."));
-    const cards = [...active.values()].sort((a, b) => a.priority.localeCompare(b.priority)).slice(0, 20).map((alert) =>
-      el("div", { className: "alert", style: `border-color:${color(alert.priority)}` },
-        el("b", {}, `${alert.priority}: ${alert.headline}`),
-        `\n${shortArea(alert.area)}\n${alert.instruction || ""}\n`,
-        el("span", { className: "muted" }, `${alert.expires ? `do ${when(alert.expires)}` : "do odwołania"} · ${alert.sender || "alarm.gov.pl"}`)));
-    this._now.replaceChildren(...rows, ...cards);
+    if (this._hass.user?.is_admin) rows.push(el("button", { className: "b", title: "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.", onclick: () => this._silence() }, "Wycisz alarm"));
+    this._now.replaceChildren(...rows);
 
     const acks = areas[0]?.acks || [];
     this._acks.replaceChildren(...(acks.length ? [el("h2", { style: "margin-top:16px" }, "Ostatnie potwierdzenia")] : []),
@@ -443,7 +470,7 @@ class AlarmGovPlPanel extends HTMLElement {
           areas[device].teryt ??= this._hass.states[id]?.attributes.teryt;
         }
         this._help = await buildHelp({
-          el, hass: this._hass, base: BASE, version: new URL(BASE).searchParams.get("v"),
+          el, hass: this._hass, base: BASE, go: (path) => this._go(path), version: new URL(BASE).searchParams.get("v"),
           // Najpierw najmniejsze obszary. Cały kraj na końcu, bo rzadko o niego chodzi
           areas: Object.values(areas).sort((a, b) => areaSize(a.teryt) - areaSize(b.teryt) || a.name.localeCompare(b.name, "pl")),
         });
@@ -455,6 +482,7 @@ class AlarmGovPlPanel extends HTMLElement {
       this._helpButton.disabled = false;
     }
     this._main.hidden = !!this._help;
+    this._nav.hidden = !!this._help;
     this._title.textContent = this._help ? "Pomoc" : "Alerty";
     this._helpButton.textContent = this._help ? "← Alerty" : "? Pomoc";
     this.scrollIntoView();

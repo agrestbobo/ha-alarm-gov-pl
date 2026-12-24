@@ -63,6 +63,17 @@ export function parse(markdown) {
   return parts;
 }
 
+// Encje, jakie dostanie obszar po dodaniu go w integracji, np. "powiat bielski, śląskie (2402)"
+export function future(option) {
+  const [, full, teryt] = /^(.+) \((PL|\d{2,7})\)$/.exec(option) || [];
+  if (!teryt) return null;
+  const name = full.split(",")[0];
+  const slug = name.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_");
+  const domains = { danger: "binary_sensor", connection: "binary_sensor", alert: "event" };
+  return { name, teryt, missing: true, entities: Object.fromEntries(Object.entries(SUFFIXES)
+    .map(([key, suffix]) => [key, `${domains[key] || "sensor"}.ostrzezenia_${slug}_${suffix}`])) };
+}
+
 // Encje i kod obszaru z przykładów zamień na wybrane przez użytkownika
 export function personalize(code, area) {
   if (!area) return code;
@@ -96,7 +107,7 @@ async function copy(text, root) {
   }
 }
 
-export async function buildHelp({ el, hass, areas, base, version }) {
+export async function buildHelp({ el, hass, areas, base, version, go }) {
   const load = async (name) => {
     const response = await fetch(new URL(name, base), { cache: "no-cache" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -106,7 +117,16 @@ export async function buildHelp({ el, hass, areas, base, version }) {
   if (hass.user?.is_admin) parts.splice(2, 0, ...await load("pomoc/automatyzacje.md"));
 
   const root = el("div", { className: "help" });
-  let area = areas[0];
+  // Najpierw obszary użytkownika, potem wszystkie pozostałe z kraju
+  const choices = new Map(areas.map((item) => [`${item.name}${item.teryt ? ` (${item.teryt})` : ""}`, item]));
+  try {
+    const mine = new Set(areas.map((item) => item.teryt));
+    for (const option of await hass.callWS({ type: "alarm_gov_pl/areas" })) {
+      const item = future(option);
+      if (item && !mine.has(item.teryt)) choices.set(option, item);
+    }
+  } catch (err) { /* zostają własne obszary */ }
+  let area = [...choices.values()][0];
   const examples = [];
   const cells = (line) => line.split("|").slice(1, -1).map((cell) => cell.trim());
 
@@ -120,7 +140,7 @@ export async function buildHelp({ el, hass, areas, base, version }) {
       } }, "Kopiuj");
       examples.push(() => {
         code.textContent = personalize(block.text, area);
-        const left = placeholders(code.textContent, hass.states);
+        const left = placeholders(code.textContent, hass.states).filter((id) => !Object.values(area?.entities || {}).includes(id));
         todo.replaceChildren(...(left.length ? ["Zamień na swoje: ", ...left.flatMap((id, i) => [i ? ", " : "", el("code", {}, id)])] : []));
         todo.hidden = !left.length;
       });
@@ -138,12 +158,27 @@ export async function buildHelp({ el, hass, areas, base, version }) {
 
   for (const part of parts) {
     const card = el("section", { className: "card" }, el("h2", {}, part.title), ...part.intro.map(render));
-    if (part.items.some((item) => item.blocks.some((block) => block.type === "code")) && areas.length) {
-      const select = el("select", { onchange: () => {
-        area = areas[select.selectedIndex];
+    if (part.items.some((item) => item.blocks.some((block) => block.type === "code")) && choices.size) {
+      const list = el("datalist", { id: "obszary" }, ...[...choices.keys()].map((value) => el("option", { value })));
+      const input = el("input", { type: "search", autocomplete: "off", value: [...choices.keys()][0] });
+      input.setAttribute("list", "obszary");
+      const note = el("p", { className: "muted", hidden: true }, "Tego obszaru jeszcze nie obserwujesz. Przykłady zadziałają, gdy go dodasz. ",
+        el("button", { className: "b", onclick: () => go("/config/integrations/integration/alarm_gov_pl") }, "Dodaj obszar"));
+      let last = input.value;
+      const pick = () => {
+        if (!choices.has(input.value)) return;
+        last = input.value;
+        area = choices.get(last);
+        note.hidden = !area.missing;
         examples.forEach((update) => update());
-      } }, ...areas.map((item) => el("option", {}, item.name)));
-      card.append(el("label", {}, "Przygotuj przykłady dla obszaru", select));
+      };
+      input.addEventListener("input", pick);
+      // Puste pole pokazuje całą listę, a bez wyboru wraca poprzedni obszar
+      input.addEventListener("focus", () => { input.placeholder = last; input.value = ""; });
+      input.addEventListener("blur", () => { input.value = last; });
+      input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") input.blur(); });
+      card.append(el("label", {}, "Przygotuj przykłady dla obszaru (wpisz kilka liter, np. pozn)", input, list), note);
+      note.hidden = !area.missing;
     }
     card.append(...part.items.map((item) => el("details", {}, el("summary", {}, item.title), ...item.blocks.map(render))));
     root.append(card);

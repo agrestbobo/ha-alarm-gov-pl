@@ -10,7 +10,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 ## Co potrafi
 
 - **Ostrzeżenia dla Twojej okolicy:** gmina, powiat, województwo lub cały kraj, tyle obszarów, ile chcesz.
-- **Widok „Alerty”** w menu bocznym: co trwa teraz, historia z filtrami, ustawienia i [pomoc](#pomoc).
+- **Widok „Alerty”** w menu bocznym: mapa kraju, ustawienia, historia z filtrami i [pomoc](#pomoc).
 - **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni także przy wyciszonym telefonie i powtarza się do potwierdzenia.
 - **Alarm w domu:** syrena i komunikat głosowy na głośnikach, światła w kolorze ostrzeżenia.
 - **Karta na dashboard**, dodawana z listy, bez kodu.
@@ -47,7 +47,7 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 3. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski**.
 4. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo.
 5. Zgódź się na dodanie widoku „Alerty” do menu bocznego.
-6. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „+ Dodaj osobę”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
+6. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „Dodaj telefon”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
 7. Kliknij **Próba P2** i sprawdź, czy telefon się odezwał. [Więcej o powiadomieniach](#powiadomienia-na-telefon)
 
 Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wybranego obszaru (przy konfiguracji i pobieraniu historii).
@@ -91,9 +91,13 @@ Historia uzupełnia się z serwera (do 200 ostatnich komunikatów), więc od raz
 
 Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, później zmienisz to w opcjach obszaru („Widok Alerty w menu bocznym”).
 
-- **Teraz:** stan każdego obszaru i treść obowiązujących ostrzeżeń.
-- **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
-- **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon i dom), ich stan (włączone, wyłączone, nie działa), dodawanie nowych, wyciszenie alarmu, próby i ostatnie potwierdzenia.
+Zakładka **Mapa** otwiera się pierwsza: stan Twoich obszarów, przycisk **Wycisz alarm** i ta sama [mapa](#mapa-na-całą-zakładkę), którą można wstawić na dashboard.
+
+Zakładka **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
+
+Zakładka **Ustawienia** (tylko dla administratora):
+
+- **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon, dom, MeshCore), ich stan (włączone, wyłączone, nie działa), dodawanie nowych, próby i ostatnie potwierdzenia.
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
 
@@ -103,7 +107,7 @@ Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsz
 
 - **Pierwsze kroki:** telefon, próba, syrena, alarm w domu i plansza, krok po kroku.
 - **Co oznaczają poziomy:** P1–P4 i skąd są dane.
-- **Przykłady automatyzacji** (tylko dla administratora): wybierasz obszar, a kod od razu ma **Twoje encje**. Pod nim widać, co jeszcze zamienić na swoje, np. rolety. Potem **Kopiuj** i wklejasz w edytorze automatyzacji. Te same przykłady są w [docs/automatyzacje.md](docs/automatyzacje.md).
+- **Przykłady automatyzacji** (tylko dla administratora): wybierasz obszar z listy całego kraju z wyszukiwaniem, a kod od razu ma **właściwe encje**. Jeśli tego obszaru jeszcze nie obserwujesz, pomoc podpowie, żeby go dodać. Pod nim widać, co jeszcze zamienić na swoje, np. rolety. Potem **Kopiuj** i wklejasz w edytorze automatyzacji. Te same przykłady są w [docs/automatyzacje.md](docs/automatyzacje.md).
 - **Coś nie działa?** Telefon milczy, nie ma planszy, żarówka gaśnie, głośnik nie gra, alarm nie milknie.
 
 ### Karta na dashboard
@@ -151,7 +155,7 @@ W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0�
 
 **Android.** Home Assistant nie może wskazać dźwięku, wybiera się go raz w telefonie:
 
-1. Pobierz na telefon dźwięk z widoku Alerty („Pobierz dźwięk syreny”) albo użyj własnego pliku MP3 lub OGG. Przenieś go do folderu `Notifications`.
+1. Pobierz na telefon dźwięk z widoku Alerty → **Ustawienia** („Pobierz dźwięk”) albo użyj własnego pliku MP3 lub OGG. Przenieś go do folderu `Notifications`.
 2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
 3. Aplikacja Home Assistant → **Ustawienia** → **Aplikacja towarzysząca** → **Kanały powiadomień** → `alarm_stream`.
 4. Dotknij **Dźwięk** i wybierz syrenę.
@@ -209,7 +213,7 @@ Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajes
 
 1. Dodaj w integracji obszar **cała Polska**, wtedy zadziała każda reguła.
 2. Utwórz pomocnik **Tekst** z limitem 255 znaków. Schemat zapisuje w nim, co i gdzie wysłano.
-3. W widoku Alerty, w części **MeshCore**, kliknij **+ Dodaj kanały**.
+3. W widoku Alerty → **Ustawienia**, w części **MeshCore**, kliknij **+ Dodaj kanały**.
 4. Dodaj wiersze: obszar, kanał, poziomy i sposób wysyłania, na przykład:
 
 | Obszar | Kanał | Poziomy | Wysyłanie |
@@ -246,7 +250,7 @@ Pola „Dodatkowe akcje” w schematach przyjmują dowolne akcje Home Assistanta
 
 ## Próba
 
-Najprościej: **Próba P1** i **Próba P2** w widoku Alerty. Reagują automatyzacje, które mają włączone próby.
+Najprościej: **Próba P1** i **Próba P2** w widoku Alerty → **Ustawienia**. Reagują automatyzacje, które mają włączone próby.
 
 
 Akcja **Wyślij próbne ostrzeżenie** (`alarm_gov_pl.wyslij_probne`) wysyła zdarzenie z polami `test: true` i `exercise: true` oraz nagłówkiem zaczynającym się od TEST. Lista obowiązujących ostrzeżeń się nie zmienia.

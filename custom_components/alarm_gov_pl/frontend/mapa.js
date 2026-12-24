@@ -50,7 +50,7 @@ export function filter(data, { levels, days, exercises, region }, now = Date.now
 
 const CSS = `
 :host{display:block}
-ha-card{display:block;container-type:inline-size;padding:16px;box-sizing:border-box;font-size:14px;line-height:1.4;color:var(--primary-text-color)}
+ha-card{display:block;container-type:inline-size;padding:16px;box-sizing:border-box;background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px);font-size:14px;line-height:1.4;color:var(--primary-text-color)}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,summary:focus-visible,path:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
@@ -81,6 +81,7 @@ summary{cursor:pointer;list-style:none;display:grid;gap:2px}
 summary::-webkit-details-marker{display:none}
 .title{font-weight:500;overflow-wrap:anywhere}
 .muted{color:var(--secondary-text-color);overflow-wrap:anywhere}
+.do{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
 .more{margin-top:8px;white-space:pre-line;overflow-wrap:anywhere;display:grid;gap:8px}
 .note{padding:12px;border:1px solid var(--warning-color,#ffa600);border-radius:8px;margin-bottom:16px}
 .foot{margin-top:24px;font-size:12px}
@@ -310,21 +311,23 @@ class AlarmGovPlMapa extends HTMLElement {
       el("summary", {},
         el("div", { className: "title" }, `${alert.exercise ? "ĆWICZENIE " : ""}${alert.priority}: ${alert.headline}`),
         el("div", { className: "muted" }, this._area(alert)),
-        el("div", { className: "muted" }, time)), more);
+        el("div", { className: "muted" }, time),
+        // Przy trwającym ostrzeżeniu instrukcja musi być widoczna bez klikania
+        !over && alert.instruction && el("div", { className: "do" }, alert.instruction)), more);
     node.style.borderColor = this._colors[levelOf(alert)];
     node.addEventListener("toggle", () => {
-      if (node.open) { this._open.add(id); this._fill(id, more); } else this._open.delete(id);
+      if (node.open) { this._open.add(id); this._fill(alert, more); } else this._open.delete(id);
     });
-    if (node.open) this._fill(id, more);
+    if (node.open) this._fill(alert, more);
     return node;
   }
 
-  async _fill(id, box) {
+  async _fill({ identifier: id, status }, box) {
     if (box.childNodes.length) return;
     box.append("Pobieram treść…");
     try {
       const data = this._texts[id] ??= await this._hass.callWS({ type: "alarm_gov_pl/details", identifier: id });
-      box.replaceChildren(...[data.description, data.instruction && `Co robić: ${data.instruction}`,
+      box.replaceChildren(...[data.description, status !== "active" && data.instruction && `Co robić: ${data.instruction}`,
         data.areaDesc && `Obszar: ${data.areaDesc}`, data.senderName && `Nadawca: ${data.senderName}`].filter(Boolean).map((text) => el("div", {}, text)));
     } catch (err) {
       box.replaceChildren("Nie udało się pobrać treści. Sprawdź na alarm.gov.pl.");
