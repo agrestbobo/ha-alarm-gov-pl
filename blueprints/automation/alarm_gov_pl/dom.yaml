@@ -418,7 +418,7 @@ actions:
         - condition: template
           value_template: "{{ stan != 'koniec' }}"
         - variables:
-            sekunda: "{{ ((repeat.index - 1 - poczatek) * tempo) | int }}"
+            sekunda: "{{ (repeat.index - 1 - poczatek) * tempo }}"
             swieci: "{{ (repeat.index - poczatek) % 2 == 1 }}"
             nowy_kolor: "{{ repeat.first or stan in ['przejecie', 'zmiana'] }}"
         - if:

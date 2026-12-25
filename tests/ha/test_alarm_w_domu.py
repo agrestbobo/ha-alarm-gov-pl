@@ -17,7 +17,7 @@ from custom_components.alarm_gov_pl.source import async_get_source
 from homeassistant.setup import async_setup_component
 
 ROOT = Path(__file__).parents[2]
-STEP = 0.2
+STEP = 0.5
 
 
 @pytest.fixture(autouse=True)
@@ -93,7 +93,7 @@ async def house(hass, tmp_path):
     inputs = {
         "obszary": [event],
         "poziomy": ["P1", "P2"],
-        "czas": 3,
+        "czas": 5,
         "tempo": STEP,
         "glosniki": ["media_player.salon"],
         "swiatla": ["light.salon"],
@@ -115,7 +115,12 @@ async def house(hass, tmp_path):
         await asyncio.sleep(STEP * 3)
 
     yield report, calls
-    await hass.services.async_call("automation", "turn_off", {"entity_id": "all"})
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
+    boards = hass.data["alarm_gov_pl_plansza"]
+    for name in list(boards._shown):
+        boards.async_hide(name)
 
 
 def running(hass):
@@ -188,11 +193,11 @@ async def test_new_time_after_taking_over(hass, house):
     report, _calls = house
     first = warning("a")
     await report(first)
-    await asyncio.sleep(1.5)
-    await report(first, warning("b"))
-    await asyncio.sleep(1.5)
-    assert running(hass)  # od pierwszego minęły już ponad 3 sekundy
     await asyncio.sleep(2)
+    await report(first, warning("b"))
+    await asyncio.sleep(2)
+    assert running(hass)  # od pierwszego minęły już ponad 5 sekund
+    await asyncio.sleep(3)
     assert not running(hass)
 
 
