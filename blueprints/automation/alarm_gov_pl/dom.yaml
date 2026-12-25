@@ -493,10 +493,10 @@ actions:
                   {% set pole = pola.get(s.attributes.get('color_mode') | string, '') %}
                   {% set d = {} if s.attributes.get('brightness') is none else {'brightness': s.attributes.brightness} %}
                   {% set d = d if not pole or s.attributes.get(pole) is none else dict(d, **{pole: s.attributes[pole] | list if s.attributes[pole] is iterable else s.attributes[pole]}) %}
-                  {% set ns.l = ns.l + [{'d': d, 'e': s.entity_id}] %}
+                  {% set ns.l = ns.l + [{'d': d | to_json(sort_keys=true), 'e': s.entity_id}] %}
                   {% endfor %}
                   {% set ng = namespace(l=[]) %}
-                  {% for d, grupa in ns.l | groupby('d') if d %}{% set ng.l = ng.l + [{'swiatlo': d, 'zarowki': grupa | map(attribute='e') | list}] %}{% endfor %}
+                  {% for d, grupa in ns.l | groupby('d') if d != '{}' %}{% set ng.l = ng.l + [{'swiatlo': d | from_json, 'zarowki': grupa | map(attribute='e') | list}] %}{% endfor %}
                   {{ ng.l }}
         - if:
             - condition: template
