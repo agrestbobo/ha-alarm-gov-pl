@@ -101,6 +101,36 @@ class BoardTest(unittest.TestCase):
         timers[1][1](None)
         self.assertEqual(self.shown(), "p2")
 
+    def test_what_the_alarm_does_next(self):
+        everything = lambda _alert: True  # noqa: E731
+        remember = lambda name, level, at, **more: self.boards.async_remember(  # noqa: E731
+            alert(name, level) | {"reported_at": at} | more
+        )
+        ask = lambda name, since, acked=(), wanted=everything: (  # noqa: E731
+            lambda found: (found[0], found[1].get("identifier"))
+        )(self.boards.async_next(name, since, wanted, set(acked)))
+        remember("a", "P2", 10)
+        self.assertEqual(ask("a", 10), ("trwa", None))
+        self.assertEqual(ask("a", 10, ["a"]), ("koniec", None))
+        remember("b", "P3", 11)  # mniej pilne
+        self.assertEqual(ask("a", 10), ("trwa", None))
+        remember("c", "P1", 12)
+        self.assertEqual(ask("a", 10), ("przejecie", "c"))
+        self.assertEqual(ask("a", 10, ["c"]), ("trwa", None))
+        nothing = lambda _alert: False  # noqa: E731
+        self.assertEqual(ask("a", 10, wanted=nothing), ("trwa", None))
+        # Obecne odwołano, a przyszło nowe
+        self.boards._recent.pop("a")
+        self.assertEqual(ask("a", 10, ["c"]), ("przejecie", "b"))
+        self.assertEqual(ask("a", 12), ("koniec", None))
+        remember("d", "P1", 13, type="updated", original_identifier="c")
+        self.assertEqual(ask("c", 12), ("zmiana", "d"))
+        # Ten sam komunikat z drugiego obszaru nie jest nowy
+        remember("c", "P1", 20, entry_id="drugi")
+        self.assertEqual(self.boards.async_get("c")["reported_at"], 12)
+        remember("e", "P1", 30, expires="2020-01-01T00:00:00+00:00")
+        self.assertEqual(ask("d", 13), ("trwa", None))
+
     def test_update_and_cancel(self):
         self.boards.async_remember(alert("a"))
         self.boards.async_show("a", 60)

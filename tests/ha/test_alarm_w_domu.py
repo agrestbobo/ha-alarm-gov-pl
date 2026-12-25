@@ -182,9 +182,9 @@ async def test_two_at_once_and_less_urgent(hass, house):
     report, calls = house
     both = [warning("a"), warning("b")]
     await report(*both)
-    assert sirens(calls) == 2
+    assert sirens(calls) == 1  # przyszły razem, więc od razu alarmuje nowsze
     await report(*both, warning("c", "P2"))
-    assert sirens(calls) == 2
+    assert sirens(calls) == 1
     await ack(hass, "b")
     assert not running(hass)
 
