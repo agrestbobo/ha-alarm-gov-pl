@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntryState
@@ -14,6 +16,7 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
@@ -26,6 +29,7 @@ from .const import (
     DEFAULT_INTERVAL,
     DOMAIN,
     SERVICE_ACK,
+    SERVICE_ALARM,
     SERVICE_BOARD,
     SERVICE_RADIO,
     SERVICE_TEST,
@@ -71,6 +75,18 @@ RADIO_SCHEMA = vol.Schema(
     {
         vol.Required("naglowek"): cv.string,
         vol.Required("kanaly"): vol.All(cv.ensure_list, [cv.string]),
+    }
+)
+
+
+ALARM_SCHEMA = vol.Schema(
+    {
+        vol.Required("identyfikator"): cv.string,
+        vol.Required("od"): vol.Coerce(float),
+        vol.Required("obszary"): cv.entity_ids,
+        vol.Required("poziomy"): vol.All(cv.ensure_list, [vol.In(LEVELS)]),
+        vol.Optional("proby", default=False): cv.boolean,
+        vol.Optional("cwiczenia", default=False): cv.boolean,
     }
 )
 
@@ -124,6 +140,42 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         boards.async_show(identifier, call.data["minuty"] * 60)
 
     hass.services.async_register(DOMAIN, SERVICE_BOARD, show_board, schema=BOARD_SCHEMA)
+
+    async def alarm_state(call: ServiceCall) -> ServiceResponse:
+        registry = er.async_get(hass)
+        entries = {
+            entity.config_entry_id
+            for entity_id in call.data["obszary"]
+            if (entity := registry.async_get(entity_id))
+        }
+        levels = call.data["poziomy"]
+
+        def wanted(alert: dict[str, Any]) -> bool:
+            # Te same warunki, od których zaczyna się alarm w schemacie
+            if alert.get("test"):
+                return call.data["proby"] and alert["priority"] in levels
+            return (
+                bool(entries & set(alert["entries"]))
+                and (alert["priority"] in levels or alert["priority"] not in LEVELS)
+                and (call.data["cwiczenia"] or not alert.get("exercise"))
+            )
+
+        acks = await async_get_acks(hass)
+        state, alert = boards.async_next(
+            call.data["identyfikator"],
+            call.data["od"],
+            wanted,
+            {item["identifier"] for item in acks.items},
+        )
+        return {"stan": state, "alert": alert}
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_ALARM,
+        alarm_state,
+        schema=ALARM_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
 
     radio = async_get_radio(hass)
 

@@ -380,6 +380,12 @@ def hazard_wanted(alert: dict[str, Any], hazards: list[str]) -> bool:
     return not hazards or code not in HAZARDS or code in hazards
 
 
+def is_over(expires: Any) -> bool:
+    """Czy minął podany czas końca."""
+    at = parse_time(expires)
+    return at is not None and at <= datetime.now(UTC)
+
+
 def is_expired(alert: dict[str, Any], now: datetime) -> bool:
     """Czy minął czas obowiązywania. Brak czasu oznacza: nadal obowiązuje."""
     expires = parse_time(alert.get("expiresAt"))

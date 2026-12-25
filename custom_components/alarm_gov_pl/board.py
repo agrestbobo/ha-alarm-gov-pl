@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import logging
+import time
 from typing import Any
 
 from aiohttp import web
@@ -18,9 +19,12 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, EVENT_ACK, EVENT_ALERT
 from .logic import (
+    LEVELS,
+    TYPE_ALL_CLEAR,
     TYPE_CANCELLED,
     TYPE_NEW,
     TYPE_UPDATED,
+    is_over,
     rank,
     text_color,
 )
@@ -85,6 +89,15 @@ class Boards:
     def async_remember(self, alert: dict[str, Any]) -> None:
         """Zapamiętaj zgłoszone ostrzeżenie. Wywoływać przed zdarzeniem."""
         if alert["type"] in (TYPE_NEW, TYPE_UPDATED):
+            # Ten sam komunikat może zgłosić kilka obszarów, liczy się pierwszy raz
+            old = self.async_get(alert["identifier"]) or {}
+            alert = {
+                **alert,
+                "reported_at": old.get("reported_at")
+                or alert.get("reported_at")
+                or time.time(),
+                "entries": [*old.get("entries", []), alert.get("entry_id")],
+            }
             self._recent[alert["identifier"]] = (self._hass.loop.time(), alert)
         while len(self._recent) > _KEEP:
             self._recent.pop(next(iter(self._recent)))
@@ -117,6 +130,55 @@ class Boards:
         """Zwróć zapamiętane ostrzeżenie."""
         found = self._recent.get(identifier)
         return found[1] if found else None
+
+    @callback
+    def async_next(
+        self,
+        identifier: str,
+        since: float,
+        wanted: Callable[[dict[str, Any]], bool],
+        acked: set[str],
+    ) -> tuple[str, dict[str, Any]]:
+        """Co ma zrobić trwający alarm w domu.
+
+        trwa, koniec, zmiana (nowa treść tego samego ostrzeżenia, syrena bez przerwy)
+        albo przejecie (nowe, co najmniej tak samo pilne: alarm zaczyna się od początku).
+        """
+        current = self.async_get(identifier)
+        # Bez obecnego (odwołane) każde nowe jest wystarczająco pilne
+        level = rank(current["priority"]) if current else len(LEVELS) + 1
+        fresh = [
+            alert
+            for _, alert in self._recent.values()
+            if alert["reported_at"] > since
+            and alert["identifier"] != identifier
+            and alert["identifier"] not in acked
+            and not is_over(alert.get("expires"))
+        ]
+        other = [
+            alert
+            for alert in fresh
+            if alert.get("original_identifier") != identifier
+            and wanted(alert)
+            and rank(alert["priority"]) <= level
+        ]
+        if other:
+            # Przy równych najnowsze, tak jak na planszy
+            return "przejecie", min(
+                reversed(other), key=lambda alert: rank(alert["priority"])
+            )
+        if identifier in acked:
+            return "koniec", {}
+        for alert in reversed(fresh):
+            if alert.get("original_identifier") != identifier:
+                continue
+            if not wanted(alert):
+                return "koniec", {}
+            urgent = rank(alert["priority"]) < level
+            return "przejecie" if urgent and current else "zmiana", alert
+        if current is None or is_over(current.get("expires")):
+            return "koniec", {}
+        return "trwa", {}
 
     @callback
     def async_area(self, headline: str) -> str:
@@ -198,7 +260,7 @@ class Boards:
         original = event.data.get("original_identifier")
         if not original:
             return
-        if event.data["type"] == TYPE_CANCELLED:
+        if event.data["type"] in (TYPE_CANCELLED, TYPE_ALL_CLEAR):
             self._recent.pop(original, None)
             self.async_hide(original)
         elif event.data["type"] == TYPE_UPDATED and self._drop(original):

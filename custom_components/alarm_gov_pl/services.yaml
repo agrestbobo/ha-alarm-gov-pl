@@ -61,3 +61,39 @@ sprawdz_meshcore:
       selector:
         text:
           multiple: true
+stan_alarmu:
+  fields:
+    identyfikator:
+      required: true
+      selector:
+        text:
+    od:
+      required: true
+      selector:
+        text:
+    obszary:
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: alarm_gov_pl
+              domain: event
+    poziomy:
+      required: true
+      selector:
+        select:
+          multiple: true
+          options:
+            - P1
+            - P2
+            - P3
+            - P4
+    proby:
+      default: false
+      selector:
+        boolean:
+    cwiczenia:
+      default: false
+      selector:
+        boolean:

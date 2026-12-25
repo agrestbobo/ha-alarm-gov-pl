@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta
 import logging
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -287,14 +288,20 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         }
         self.latest = data
         colors = event_colors(event.priority, self.colors.colors)
-        self.boards.async_remember({**data, **colors})
+        payload = {
+            **data,
+            **colors,
+            "teryt": area_codes(full),
+            "entry_id": entry_id,
+            "image": self.boards.async_image_url(full["identifier"]),
+            "reported_at": (self.boards.async_get(full["identifier"]) or {}).get(
+                "reported_at"
+            )
+            or time.time(),
+        }
+        self.boards.async_remember(payload)
         self.new_events.append(data)
-        self.hass.bus.async_fire(
-            EVENT_ALERT,
-            {**data, "teryt": area_codes(full), "entry_id": entry_id}
-            | {**colors, "image": self.boards.async_image_url(full["identifier"])}
-            | {"reported_by": list(earlier)},
-        )
+        self.hass.bus.async_fire(EVENT_ALERT, {**payload, "reported_by": list(earlier)})
         earlier.append(entry_id)
         while len(reported) > 500:
             reported.pop(next(iter(reported)))

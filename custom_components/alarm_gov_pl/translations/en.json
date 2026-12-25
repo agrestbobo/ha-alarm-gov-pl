@@ -176,6 +176,36 @@
           "description": "Channel names as in the node, for example #polska."
         }
       }
+    },
+    "stan_alarmu": {
+      "name": "House alarm state",
+      "description": "Used by the “Alarm w domu” blueprint: is the alarm still on, or has a newer warning taken over.",
+      "fields": {
+        "identyfikator": {
+          "name": "Identifier",
+          "description": "The warning that is sounding now."
+        },
+        "od": {
+          "name": "Since",
+          "description": "When it was reported, as a Unix timestamp."
+        },
+        "obszary": {
+          "name": "Areas",
+          "description": "Event entities of the watched areas."
+        },
+        "poziomy": {
+          "name": "Levels",
+          "description": "Levels that start the alarm."
+        },
+        "proby": {
+          "name": "Tests",
+          "description": "Whether test warnings count."
+        },
+        "cwiczenia": {
+          "name": "Exercises",
+          "description": "Whether exercises count."
+        }
+      }
     }
   },
   "selector": {

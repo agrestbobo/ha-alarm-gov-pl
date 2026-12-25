@@ -176,6 +176,36 @@
           "description": "Nazwy kanałów takie jak w węźle, np. #polska."
         }
       }
+    },
+    "stan_alarmu": {
+      "name": "Stan alarmu w domu",
+      "description": "Dla schematu „Alarm w domu”: czy alarm nadal trwa, czy przejęło go nowsze ostrzeżenie.",
+      "fields": {
+        "identyfikator": {
+          "name": "Identyfikator",
+          "description": "Ostrzeżenie, które teraz trwa."
+        },
+        "od": {
+          "name": "Od",
+          "description": "Kiedy je zgłoszono, jako znacznik czasu Unix."
+        },
+        "obszary": {
+          "name": "Obszary",
+          "description": "Encje „Zmiana ostrzeżenia” obserwowanych obszarów."
+        },
+        "poziomy": {
+          "name": "Poziomy",
+          "description": "Poziomy, które włączają alarm."
+        },
+        "proby": {
+          "name": "Próby",
+          "description": "Czy liczą się próbne ostrzeżenia."
+        },
+        "cwiczenia": {
+          "name": "Ćwiczenia",
+          "description": "Czy liczą się ćwiczenia."
+        }
+      }
     }
   },
   "selector": {

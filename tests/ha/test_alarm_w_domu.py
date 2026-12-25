@@ -1,0 +1,222 @@
+"""Schemat „Alarm w domu” w prawdziwym Home Assistancie. Światła i głośniki są na niby."""
+
+import asyncio
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+import shutil
+
+import pytest
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_mock_service,
+)
+
+# Wczytane przed startem, inaczej Home Assistant weźmie pusty pakiet z biblioteki testowej
+import custom_components.alarm_gov_pl  # noqa: F401
+from custom_components.alarm_gov_pl.source import async_get_source
+from homeassistant.setup import async_setup_component
+
+ROOT = Path(__file__).parents[2]
+STEP = 0.2
+
+
+@pytest.fixture(autouse=True)
+def _custom(enable_custom_integrations):
+    return
+
+
+def warning(name, level="P1", **more):
+    now = datetime.now(UTC)
+    return {
+        "identifier": name,
+        "msgType": "Alert",
+        "capStatus": "Actual",
+        "state": "Published",
+        "priority": level,
+        "headline": f"Ostrzeżenie {name}",
+        "areaDesc": "Poznań",
+        "geocodes": [{"value": "3064"}],
+        "sentAt": now.isoformat(),
+        "expiresAt": (now + timedelta(hours=1)).isoformat(),
+    } | more
+
+
+class Server:
+    """alarm.gov.pl na niby."""
+
+    def __init__(self):
+        self.alerts = []
+
+    async def active(self, _teryt="PL"):
+        return list(self.alerts)
+
+    async def recent(self, _teryt):
+        return list(self.alerts)
+
+    async def details(self, identifier):
+        return next(a for a in self.alerts if a["identifier"] == identifier)
+
+
+@pytest.fixture
+async def house(hass, tmp_path):
+    """Dom z alarmem. Zwraca funkcję zmieniającą listę ostrzeżeń i zapis tego, co zadziałało."""
+    hass.config.config_dir = str(tmp_path)
+    target = tmp_path / "blueprints/automation/agrestbobo"
+    target.mkdir(parents=True)
+    shutil.copy(ROOT / "blueprints/automation/alarm_gov_pl/dom.yaml", target)
+    assert await async_setup_component(hass, "http", {})
+    source, server = async_get_source(hass), Server()
+    source.client = server
+    entry = MockConfigEntry(
+        domain="alarm_gov_pl",
+        title="Poznań",
+        data={"obszar": "Poznań", "teryt": "3064"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    event = next(iter(hass.states.async_entity_ids("event")))
+    hass.states.async_set("light.salon", "on")
+    hass.states.async_set("media_player.salon", "idle", {"volume_level": 0.3})
+    calls = {
+        name: async_mock_service(hass, *name.split("."))
+        for name in (
+            "light.turn_on",
+            "light.turn_off",
+            "media_player.play_media",
+            "media_player.volume_set",
+            "media_player.media_stop",
+            "scene.create",
+            "scene.turn_on",
+        )
+    }
+    inputs = {
+        "obszary": [event],
+        "poziomy": ["P1", "P2"],
+        "czas": 3,
+        "tempo": STEP,
+        "glosniki": ["media_player.salon"],
+        "swiatla": ["light.salon"],
+        "po_alarmie": "przywroc",
+        "proby": True,
+    }
+    rule = {
+        "id": "alarm",
+        "alias": "Alarm",
+        "use_blueprint": {"path": "agrestbobo/dom.yaml", "input": inputs},
+    }
+    assert await async_setup_component(hass, "automation", {"automation": [rule]})
+    await hass.async_block_till_done()
+
+    async def report(*alerts):
+        server.alerts = list(alerts)
+        source._at = None
+        await entry.runtime_data.async_refresh()
+        await asyncio.sleep(STEP * 3)
+
+    yield report, calls
+    await hass.services.async_call("automation", "turn_off", {"entity_id": "all"})
+
+
+def running(hass):
+    return hass.states.get("automation.alarm").attributes["current"] == 1
+
+
+async def ack(hass, name):
+    await hass.services.async_call(
+        "alarm_gov_pl",
+        "potwierdz",
+        {"identyfikator": name, "kto": "test"},
+        blocking=True,
+    )
+    await asyncio.sleep(STEP * 3)
+
+
+def sirens(calls):
+    return len(calls["media_player.play_media"])
+
+
+def colors(calls):
+    return [
+        tuple(call.data["rgb_color"])
+        for call in calls["light.turn_on"]
+        if "rgb_color" in call.data
+    ]
+
+
+async def test_alarm_until_acknowledged(hass, house):
+    report, calls = house
+    await report(warning("a"))
+    assert running(hass)
+    assert (sirens(calls), len(set(colors(calls)))) == (1, 1)
+    await ack(hass, "a")
+    assert not running(hass)
+    assert len(calls["media_player.media_stop"]) == 1
+    assert calls["media_player.volume_set"][-1].data["volume_level"] == 0.3
+    assert len(calls["scene.create"]) == len(calls["scene.turn_on"]) == 1
+
+
+async def test_more_urgent_takes_over(hass, house):
+    report, calls = house
+    first = warning("a", "P2")
+    await report(first)
+    await report(first, warning("b"))
+    assert running(hass)
+    assert (sirens(calls), len(set(colors(calls)))) == (2, 2)
+    # Potwierdzenie starego nie ucisza nowego
+    await ack(hass, "a")
+    assert running(hass)
+    await ack(hass, "b")
+    assert not running(hass)
+    # Światła i głośność wracają do stanu sprzed pierwszego alarmu
+    assert len(calls["scene.create"]) == len(calls["scene.turn_on"]) == 1
+    assert calls["media_player.volume_set"][-1].data["volume_level"] == 0.3
+
+
+async def test_two_at_once_and_less_urgent(hass, house):
+    report, calls = house
+    both = [warning("a"), warning("b")]
+    await report(*both)
+    assert sirens(calls) == 2
+    await report(*both, warning("c", "P2"))
+    assert sirens(calls) == 2
+    await ack(hass, "b")
+    assert not running(hass)
+
+
+async def test_new_time_after_taking_over(hass, house):
+    report, _calls = house
+    first = warning("a")
+    await report(first)
+    await asyncio.sleep(1.5)
+    await report(first, warning("b"))
+    await asyncio.sleep(1.5)
+    assert running(hass)  # od pierwszego minęły już ponad 3 sekundy
+    await asyncio.sleep(2)
+    assert not running(hass)
+
+
+async def test_changed_text_and_cancel(hass, house):
+    report, calls = house
+    await report(warning("a", "P2"))
+    changed = warning("b", "P2", msgType="Update", references="x,a,y")
+    await report(changed)
+    assert running(hass)
+    assert sirens(calls) == 1  # syrena leci dalej, a nie od nowa
+    worse = warning("c", "P1", msgType="Update", references="x,b,y")
+    await report(worse)
+    assert sirens(calls) == 2
+    await report(worse, warning("d", "P1", msgType="Cancel", references="x,c,y"))
+    assert not running(hass)
+
+
+async def test_trial_warning(hass, house):
+    _report, calls = house
+    data = {"poziom": "P2", "naglowek": "raz"}
+    await hass.services.async_call("alarm_gov_pl", "wyslij_probne", data, blocking=True)
+    await asyncio.sleep(STEP * 3)
+    data = {"poziom": "P1", "naglowek": "dwa"}
+    await hass.services.async_call("alarm_gov_pl", "wyslij_probne", data, blocking=True)
+    await asyncio.sleep(STEP * 3)
+    assert sirens(calls) == 2
+    assert running(hass)

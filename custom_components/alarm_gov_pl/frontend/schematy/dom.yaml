@@ -9,10 +9,14 @@ blueprint:
     alarm” w widoku Alerty), po odwołaniu ostrzeżenia lub po ustawionym czasie.
 
 
+    Nowe ostrzeżenie, co najmniej tak samo pilne, przejmuje trwający alarm i zaczyna go od
+    początku. Zmiana treści tego samego ostrzeżenia nie przerywa syreny.
+
+
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 4
+    Wersja schematu: 5
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -332,13 +336,17 @@ actions:
       cykl: "{{ 26 if glos and plik else 14 }}"
       # Czysta czerwień leży na krawędzi skali barw (x + y = 1) i część żarówek
       # Zigbee przy niej gaśnie. Odrobina pozostałych barw to omija, a jest niewidoczna.
-      kolor: "{{ (alert.light_color if kolory == 'widok' and alert.light_color is defined else {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1)) | map('int') | map('string') | map('regex_replace', '^([0-9]|1[0-5])$', '16') | map('int') | list }}"
+      kolor: &kolor "{{ (alert.light_color if kolory == 'widok' and alert.light_color is defined else {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1)) | map('int') | map('string') | map('regex_replace', '^([0-9]|1[0-5])$', '16') | map('int') | list }}"
       z_obrazem: "{{ glosniki | select('in', integration_entities('cast')) | list if alert.image else [] }}"
       bez_obrazu: "{{ glosniki | reject('in', integration_entities('cast')) | list if alert.image else glosniki }}"
       # Głośność i to, co grało. Radio wróci samo, Spotify trzeba wznowić ręcznie.
       poprzednie: >-
         {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% set u = state_attr(g, 'media_content_id') | string %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level') | float(-1), 'u': u if is_state(g, 'playing') and u.startswith('http') else '', 't': state_attr(g, 'media_content_type') or 'music'}] %}{% endfor %}{{ ns.l }}
-      tekst: "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area if alert.area | length < 80 else '' }}. {{ (alert.instruction or '')[:200] }}"
+      tekst: &tekst "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area if alert.area | length < 80 else '' }}. {{ (alert.instruction or '')[:200] }}"
+      # Przebieg: skąd liczymy czas, co się właśnie dzieje i kiedy zgłoszono to ostrzeżenie
+      poczatek: 0
+      stan: trwa
+      od: "{{ alert.reported_at | default(now().timestamp(), true) }}"
   - if:
       - condition: template
         value_template: "{{ plansza }}"
@@ -373,17 +381,46 @@ actions:
   - repeat:
       while:
         - condition: template
-          value_template: >-
-            {% set ns = namespace(ok=false, trwa=alert.test) %}
-            {% for e in integration_entities('alarm_gov_pl') %}
-            {% if alert.identifier in (state_attr(e, 'acknowledgements') or []) | map(attribute='identifier') %}{% set ns.ok = true %}{% endif %}
-            {% if alert.identifier in (state_attr(e, 'alerts') or []) | map(attribute='identifier') %}{% set ns.trwa = true %}{% endif %}
-            {% endfor %}
-            {{ (repeat.index - 1) * tempo < czas and not ns.ok and (ns.trwa or repeat.index * tempo < 10) }}
+          value_template: "{{ stan != 'koniec' and (repeat.index - 1 - poczatek) * tempo < czas }}"
       sequence:
+        # Czy to ostrzeżenie nadal obowiązuje i czy nie przyszło ważniejsze
+        - action: alarm_gov_pl.stan_alarmu
+          data:
+            identyfikator: "{{ alert.identifier }}"
+            od: "{{ od }}"
+            obszary: "{{ obszary }}"
+            poziomy: "{{ poziomy }}"
+            proby: "{{ proby }}"
+            cwiczenia: "{{ cwiczenia }}"
+          response_variable: teraz
         - variables:
-            sekunda: "{{ ((repeat.index - 1) * tempo) | int }}"
-            swieci: "{{ repeat.index % 2 == 1 }}"
+            stan: "{{ teraz.stan }}"
+        - if:
+            - condition: template
+              value_template: "{{ stan in ['przejecie', 'zmiana'] }}"
+          then:
+            - variables:
+                alert: "{{ teraz.alert }}"
+                poczatek: "{{ repeat.index - 1 if stan == 'przejecie' else poczatek }}"
+                od: "{{ teraz.alert.reported_at }}"
+            - variables:
+                kolor: *kolor
+                tekst: *tekst
+            - if:
+                - condition: template
+                  value_template: "{{ plansza }}"
+              then:
+                - action: alarm_gov_pl.pokaz_plansze
+                  continue_on_error: true
+                  data:
+                    identyfikator: "{{ alert.identifier }}"
+                    minuty: "{{ plansza_czas }}"
+        - condition: template
+          value_template: "{{ stan != 'koniec' }}"
+        - variables:
+            sekunda: "{{ ((repeat.index - 1 - poczatek) * tempo) | int }}"
+            swieci: "{{ (repeat.index - poczatek) % 2 == 1 }}"
+            nowy_kolor: "{{ repeat.first or stan in ['przejecie', 'zmiana'] }}"
         - if:
             - condition: template
               value_template: "{{ glosniki | count > 0 and plik != '' and sekunda % cykl < tempo }}"
@@ -431,17 +468,17 @@ actions:
                 message: "{{ tekst }}"
         - if:
             - condition: template
-              value_template: "{{ swiatla | count > 0 and (efekt != 'ciagle' or repeat.first) }}"
+              value_template: "{{ swiatla | count > 0 and (efekt != 'ciagle' or nowy_kolor) }}"
           then:
             - if:
                 - condition: template
-                  value_template: "{{ swieci or efekt in ['pulsuje', 'plynnie'] }}"
+                  value_template: "{{ swieci or nowy_kolor or efekt in ['pulsuje', 'plynnie'] }}"
               then:
                 # Kolor wysyłamy raz, potem zmieniamy samą jasność. Bez jawnego zera
                 # żarówka użyłaby własnego, powolnego przejścia i nie nadążała.
                 - if:
                     - condition: template
-                      value_template: "{{ repeat.first or efekt not in ['pulsuje', 'plynnie'] }}"
+                      value_template: "{{ nowy_kolor or efekt not in ['pulsuje', 'plynnie'] }}"
                   then:
                     - action: light.turn_on
                       continue_on_error: true
@@ -545,6 +582,6 @@ actions:
   - choose: []
     default: !input na_koniec
 
-# Drugi alarm w trakcie pierwszego niczego nie zmienia: dom już alarmuje
+# Drugi alarm w trakcie pierwszego przejmuje pętla wyżej, więc nie potrzebuje osobnego przebiegu
 mode: single
 max_exceeded: silent

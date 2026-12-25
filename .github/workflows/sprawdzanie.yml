@@ -31,6 +31,20 @@ jobs:
       - run: node tests/test_karta.mjs
       - run: node tests/test_mapa.mjs
 
+  home-assistant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install pytest-homeassistant-custom-component
+      # Te same wersje, z którymi wydano Home Assistanta
+      - run: >-
+          pip install home-assistant-frontend pillow
+          -c "$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')"
+      - run: pytest -q
+
   hassfest:
     runs-on: ubuntu-latest
     steps:
