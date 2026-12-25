@@ -35,8 +35,14 @@ from .const import (
     SERVICE_TEST,
 )
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
+from .kopie import Copies
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
-from .panel import async_setup_panel, async_update_panel
+from .panel import (
+    COPIES,
+    async_current_settings,
+    async_setup_panel,
+    async_update_panel,
+)
 from .radio import async_get_radio
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
@@ -190,6 +196,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         supports_response=SupportsResponse.ONLY,
     )
     await async_get_acks(hass)
+    copies = hass.data[COPIES] = Copies(hass)
+    await copies.async_start(await async_current_settings(hass))
     await async_setup_boards(hass)
     await async_setup_panel(hass)
     return True

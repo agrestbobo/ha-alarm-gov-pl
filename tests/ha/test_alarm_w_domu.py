@@ -225,3 +225,37 @@ async def test_trial_warning(hass, house):
     await asyncio.sleep(STEP * 3)
     assert sirens(calls) == 2
     assert running(hass)
+
+
+async def test_settings_before_update(hass, hass_ws_client, hass_storage, house):
+    """Pierwsze uruchomienie nowej wersji zachowuje ustawienia, a przywrócenie da się cofnąć."""
+    from custom_components.alarm_gov_pl.kopie import Copies
+    from custom_components.alarm_gov_pl.panel import COPIES, async_current_settings
+
+    client = await hass_ws_client(hass)
+
+    async def ask(command, **data):
+        await client.send_json_auto_id({"type": f"alarm_gov_pl/{command}", **data})
+        return (await client.receive_json())["result"]
+
+    async def version(name):
+        hass_storage["alarm_gov_pl.kopie"]["data"]["wersja"] = name
+        hass.data[COPIES] = Copies(hass)
+        await hass.data[COPIES].async_start(await async_current_settings(hass))
+
+    assert len(await ask("copies")) == 1
+    await version("0.1.0")
+    await ask("set_colors", colors={"P1": "#123456"})
+    entry = hass.config_entries.async_entries("alarm_gov_pl")[0]
+    hass.config_entries.async_update_entry(entry, options={"panel": True})
+    copies = await ask("copies")
+    assert [item["version"] for item in copies] == ["0.1.0", ""]
+    copies = await ask("restore", at=copies[0]["at"])
+    await hass.async_block_till_done()
+    assert (await ask("colors"))["P1"] == "#e53935"
+    assert entry.options == {}
+    assert len(copies) == 2
+    await ask("restore", at=copies[0]["at"])
+    await hass.async_block_till_done()
+    assert (await ask("colors"))["P1"] == "#123456"
+    assert entry.options == {"panel": True}

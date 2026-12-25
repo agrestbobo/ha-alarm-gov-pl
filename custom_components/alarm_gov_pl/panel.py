@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
 from .api import AlarmGovPlError
+from .board import async_get_boards
 from .colors import async_get_colors
 from .const import CONF_PANEL, DOMAIN, PANEL_URL, VERSION
 from .logic import LEVELS
@@ -20,6 +21,7 @@ from .obszary import async_get_areas
 from .source import async_get_source
 
 _REGISTERED = f"{DOMAIN}_panel"
+COPIES = f"{DOMAIN}_kopie"
 
 
 async def async_setup_panel(hass: HomeAssistant) -> None:
@@ -34,6 +36,8 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, _ws_colors)
     websocket_api.async_register_command(hass, _ws_set_colors)
     websocket_api.async_register_command(hass, _ws_areas)
+    websocket_api.async_register_command(hass, _ws_copies)
+    websocket_api.async_register_command(hass, _ws_restore)
 
 
 def panel_wanted(hass: HomeAssistant, removed: str | None = None) -> bool:
@@ -154,3 +158,56 @@ async def _ws_set_colors(
     colors = await async_get_colors(hass)
     await colors.async_set(msg["colors"])
     connection.send_result(msg["id"], colors.colors)
+
+
+async def async_current_settings(hass: HomeAssistant) -> dict[str, Any] | None:
+    """Opcje obszarów, kolory i ekrany. None, gdy nie ma jeszcze żadnego obszaru."""
+    entries = hass.config_entries.async_entries(DOMAIN)
+    if not entries:
+        return None
+    boards = await async_get_boards(hass)
+    return {
+        "options": {entry.entry_id: dict(entry.options) for entry in entries},
+        "colors": (await async_get_colors(hass)).colors,
+        "users": boards.users,
+        "blocked": boards.blocked,
+    }
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/copies"})
+@websocket_api.require_admin
+@callback
+def _ws_copies(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Kopie ustawień sprzed aktualizacji."""
+    connection.send_result(msg["id"], hass.data[COPIES].listed())
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/restore", vol.Required("at"): vol.Coerce(float)}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_restore(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Przywróć ustawienia. Obszarów nie dodaje ani nie usuwa."""
+    now = await async_current_settings(hass)
+    data = await hass.data[COPIES].async_take(msg["at"], now or {})
+    if data is None:
+        connection.send_error(msg["id"], "not_found", "Nie ma takiej kopii")
+        return
+    await (await async_get_colors(hass)).async_set(data.get("colors", {}))
+    boards = await async_get_boards(hass)
+    await boards.async_set_users(data.get("users", []))
+    await boards.async_set_blocked(data.get("blocked", []))
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        options = data.get("options", {}).get(entry.entry_id)
+        if options is not None and options != dict(entry.options):
+            hass.config_entries.async_update_entry(entry, options=options)
+    connection.send_result(msg["id"], hass.data[COPIES].listed())

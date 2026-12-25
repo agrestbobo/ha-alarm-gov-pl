@@ -101,6 +101,7 @@ Zakładka **Ustawienia** (tylko dla administratora):
 - **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
+- **Kopia ustawień:** przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory i wybrane konta. Dwie ostatnie kopie przywrócisz przyciskiem.
 
 ### Pomoc
 

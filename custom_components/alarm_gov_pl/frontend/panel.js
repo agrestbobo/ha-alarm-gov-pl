@@ -142,7 +142,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._checkSetup(); }
+    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); if (this._hass.user?.is_admin) this._loadCopies(); this._checkSetup(); }
     this._renderNow();
     this._renderAreas();
     this._renderHistory();
@@ -184,6 +184,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._chips = el("div", { className: "chips" });
     this._colors = el("div", { className: "colors" });
     this._screens = el("div", { className: "colors" });
+    this._copies = el("div", { className: "btns" });
     this._silencers = el("div", { className: "colors" });
     const admin = this._hass.user?.is_admin;
     const test = (level) =>
@@ -235,7 +236,10 @@ class AlarmGovPlPanel extends HTMLElement {
             el("div", { className: "group" }, el("b", {}, "Kolory poziomów"),
               el("div", { className: "muted" }, "Dla tego widoku, karty na dashboardzie i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne."),
               this._colors,
-              el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne")))),
+              el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne"))),
+            el("div", { className: "group" }, el("b", {}, "Kopia ustawień"),
+              el("div", { className: "muted" }, "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory i wybrane konta. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia."),
+              this._copies)),
           el("section", { className: "card muted" },
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
             el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))));
@@ -381,6 +385,29 @@ class AlarmGovPlPanel extends HTMLElement {
       this._renderColors();
       this._toast(`Nie udało się zapisać kolorów: ${err.message}`);
     }
+  }
+
+  async _loadCopies() {
+    try { this._renderCopies(await this._hass.callWS({ type: "alarm_gov_pl/copies" })); } catch (err) {
+      this._copies.textContent = "Nie udało się wczytać kopii.";
+    }
+  }
+
+  _renderCopies(copies) {
+    this._copies.replaceChildren(...(copies.length ? copies.map(({ version, at }) => {
+      const name = `${version ? `wersja ${version}` : "poprzednia wersja"}, ${when(at * 1000)}`;
+      return el("button", { className: "b wide", onclick: () => this._restore(at, name) }, `Przywróć: ${name}`);
+    }) : [el("div", { className: "muted" }, "Pierwsza kopia powstanie przy następnej aktualizacji.")]));
+  }
+
+  async _restore(at, name) {
+    if (!confirm(`Przywrócić ustawienia (${name})? Obecne zostaną zachowane jako kopia, więc można do nich wrócić.`)) return;
+    try {
+      this._renderCopies(await this._hass.callWS({ type: "alarm_gov_pl/restore", at }));
+      this._toast("Przywrócono ustawienia");
+      await this._loadColors();
+      await this._loadScreens();
+    } catch (err) { this._toast(`Nie udało się przywrócić: ${err.message}`); }
   }
 
   _useColors(colors) {
