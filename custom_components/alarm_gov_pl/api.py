@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 from typing import Any
 
@@ -11,6 +12,7 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 from .const import API_TIMEOUT, API_URL, MAX_CACHE_AGE, USER_AGENT, WHOLE_COUNTRY
 from .logic import clean_alert
 
+_BIGGEST = 20_000_000  # bajtów, zwykle jest to ułamek megabajta
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 
 
@@ -47,7 +49,12 @@ class AlarmGovPlClient:
                 age = response.headers.get("Age", "0")
                 if age.isdigit() and int(age) > MAX_CACHE_AGE.total_seconds():
                     raise AlarmGovPlError(f"Nieaktualna kopia danych ({age} s)")
-                return await response.json()
+                body = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    body += chunk
+                    if len(body) > _BIGGEST:
+                        raise AlarmGovPlError(f"Za duża odpowiedź dla {path}")
+                return json.loads(body)
         except (ClientError, asyncio.TimeoutError, ValueError) as err:
             raise AlarmGovPlError(f"{type(err).__name__} dla {path}") from err
 

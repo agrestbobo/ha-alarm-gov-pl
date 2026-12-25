@@ -41,9 +41,15 @@ class Radio:
     def async_find(self, headline: str, channels: list[str]) -> dict[str, str]:
         """Najnowsza cudza wiadomość o tym samym. Puste pola = nikt nie nadał."""
         wanted = {channel.strip().lower() for channel in channels}
+        boards = self._hass.data.get(f"{DOMAIN}_plansza")
+        area = boards.async_area(headline) if boards else ""
         since = self._hass.loop.time() - _KEEP
         for at, channel, sender, message in reversed(self._heard):
-            if at >= since and channel in wanted and same_warning(message, headline):
+            if (
+                at >= since
+                and channel in wanted
+                and same_warning(message, headline, area)
+            ):
                 return {"kto": sender, "kanal": channel, "tresc": message}
         return {"kto": "", "kanal": "", "tresc": ""}
 

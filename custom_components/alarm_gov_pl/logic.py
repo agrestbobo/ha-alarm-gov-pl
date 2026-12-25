@@ -37,6 +37,8 @@ _TEXTS = (
     "references",
 )
 
+_TIMES = ("sentAt", "effectiveAt", "expiresAt")
+
 # Słownik zdarzeń PL-CAP, wersja 2026.3
 HAZARDS = {
     "MET-BURZA": "burza",
@@ -204,6 +206,12 @@ def clean_alert(alert: Any) -> dict[str, Any] | None:
         for key, value in alert.items()
         if key in _TEXTS
     }
+    for key in _TIMES:
+        # Rok 9999 znaczy „bez końca”, a szablony nie umieją go zamienić na czas lokalny
+        if key in result and not (
+            (at := parse_time(result[key])) and 1970 < at.year < 9000
+        ):
+            result[key] = None
     if "geocodes" in alert:
         codes = alert["geocodes"]
         result["geocodes"] = [
@@ -254,11 +262,38 @@ def plain(text: Any) -> str:
     return " ".join(str(text or "").lower().translate(table).split())
 
 
-def same_warning(message: Any, headline: Any) -> bool:
-    """Czy wiadomość z radia mówi o tym samym ostrzeżeniu, a nie o odwołaniu."""
+# Zwykła rozmowa o burzy to nie ostrzeżenie
+_WARNING = re.compile(r"\bp[1-4]\b|alarm|uwaga|ostrzez|komunikat|\brcb\b")
+
+
+def places(text: Any) -> tuple[set[str], set[str]]:
+    """Powiaty i województwa wymienione w tekście, bez polskich znaków."""
+    text = plain(text)
+    counties = set(re.findall(r"\bpow(?:iat|iaty|\.)?\s+([a-z-]{4,})", text))
+    regions = {plain(name) for name in VOIVODESHIPS.values()}
+    return counties, set(re.findall(r"[a-z-]+", text)) & regions
+
+
+def _apart(ours: set[str], theirs: set[str]) -> bool:
+    """Oba teksty podają miejsce i żadne się nie zgadza. Nazwa w radiu bywa ucięta."""
+    return bool(ours and theirs) and not any(
+        a.startswith(b) or b.startswith(a) for a in ours for b in theirs
+    )
+
+
+def same_warning(message: Any, headline: Any, area: Any = "") -> bool:
+    """Czy wiadomość z radia mówi o tym samym ostrzeżeniu, a nie o odwołaniu.
+
+    Początek tytułu bywa taki sam w całej Polsce, więc liczy się też miejsce.
+    """
     start = plain(headline).removeprefix("test: ")[:18].strip()
     text = plain(message)
-    return len(start) > 5 and start in text and "odwol" not in text
+    if len(start) <= 5 or start not in text or "odwol" in text:
+        return False
+    if not _WARNING.search(text):
+        return False
+    ours, theirs = places(f"{headline} {area}"), places(message)
+    return not (_apart(ours[0], theirs[0]) or _apart(ours[1], theirs[1]))
 
 
 def clean_colors(colors: Any) -> dict[str, str]:
@@ -468,9 +503,9 @@ def merge_history(
         entries[alert["identifier"]] = {
             "identifier": alert["identifier"],
             "priority": alert.get("priority"),
-            "headline": alert.get("headline"),
-            "area": alert.get("areaDesc"),
-            "sent": alert.get("sentAt"),
+            "headline": alert.get("headline") or "",
+            "area": alert.get("areaDesc") or "",
+            "sent": alert.get("sentAt") or old.get("sent") or now.isoformat(),
             "expires": alert.get("expiresAt"),
             "state": alert.get("state") or old.get("state"),
             "exercise": is_exercise(alert),

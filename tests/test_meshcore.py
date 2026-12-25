@@ -96,6 +96,22 @@ class RadioTest(unittest.TestCase):
         hass.now += 31 * 60
         self.assertEqual(find("#polska"), "")
 
+    def test_the_same_title_elsewhere(self):
+        """Obszar bierze się z ostrzeżenia, które właśnie zgłoszono."""
+        hass = Hass()
+        listener = radio.async_get_radio(hass)
+        title = "Zagrożenie atakiem z powietrza"
+        hass.hear(
+            message_type="channel",
+            channel="#polska",
+            message="P1 ALARM: Zagrozenie atakiem z powietrza. woj. lubelskie",
+            sender_name="Ala",
+        )
+        for area, expected in (("woj. lubelskie", "Ala"), ("woj. podlaskie", "")):
+            boards = types.SimpleNamespace(async_area=lambda _, area=area: area)
+            hass.data["alarm_gov_pl_plansza"] = boards
+            self.assertEqual(listener.async_find(title, ["#polska"])["kto"], expected)
+
 
 class AreasTest(unittest.IsolatedAsyncioTestCase):
     async def test_monthly_refresh(self):

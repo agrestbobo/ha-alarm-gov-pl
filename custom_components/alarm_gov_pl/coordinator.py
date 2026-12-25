@@ -59,17 +59,18 @@ type AlarmGovPlConfigEntry = ConfigEntry[AlarmGovPlCoordinator]
 
 def describe(alert: dict[str, Any]) -> dict[str, Any]:
     """Pola komunikatu pod stałymi nazwami, niezależnymi od zmian w API."""
+    # Tekst zawsze jest tekstem, bo brak jednego pola nie może zatrzymać syreny
     return {
         "identifier": alert.get("identifier"),
         "priority": alert.get("priority"),
-        "headline": alert.get("headline"),
-        "event": alert.get("event"),
+        "headline": alert.get("headline") or alert.get("event") or "ostrzeżenie",
+        "event": alert.get("event") or "",
         "event_code": alert.get("eventCode"),
-        "description": alert.get("description"),
-        "instruction": alert.get("instruction"),
-        "short_message": alert.get("shortMessage"),
-        "area": alert.get("areaDesc"),
-        "sender": alert.get("senderName"),
+        "description": alert.get("description") or "",
+        "instruction": alert.get("instruction") or "",
+        "short_message": alert.get("shortMessage") or "",
+        "area": alert.get("areaDesc") or "",
+        "sender": alert.get("senderName") or "",
         "sent": alert.get("sentAt"),
         "effective": alert.get("effectiveAt"),
         "expires": alert.get("expiresAt"),

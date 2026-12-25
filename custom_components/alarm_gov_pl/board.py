@@ -119,6 +119,16 @@ class Boards:
         return found[1] if found else None
 
     @callback
+    def async_area(self, headline: str) -> str:
+        """Obszary zgłoszonych ostrzeżeń o tym tytule."""
+        found = [item for _, item in self._recent.values()]
+        return " ".join(
+            f"{item.get('area') or ''} {' '.join(item.get('voivodeships') or [])}"
+            for item in found
+            if item.get("headline") == headline
+        )
+
+    @callback
     def async_show(self, identifier: str, seconds: int) -> None:
         """Pokaż planszę na wybranych ekranach."""
         self._drop(identifier)

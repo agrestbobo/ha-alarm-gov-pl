@@ -272,8 +272,40 @@ class LogicTest(unittest.TestCase):
             ("Cześć, jak zasięg?", False),
         ):
             self.assertEqual(logic.same_warning(message, headline), expected)
-        self.assertTrue(logic.same_warning("silny wiatr dzis", "TEST: Silny wiatr"))
+        self.assertTrue(logic.same_warning("P3 silny wiatr", "TEST: Silny wiatr"))
+        self.assertFalse(logic.same_warning("silny wiatr dzis", "Silny wiatr"))
         self.assertFalse(logic.same_warning("burza", "Burza"))
+
+    def test_same_start_in_another_place(self):
+        fire = "Pożar obiektu — powiat {}, woj. {}"
+        ours = fire.format("bocheński", "małopolskie")
+        for message, expected in (
+            ("P3: Pozar obiektu - pow. bochenski", True),
+            ("P3: Pozar obiektu - pow. boche..", True),
+            ("P3: Pozar obiektu - pow. kielecki", False),
+            ("P3: Pozar obiektu — powiat. Uwaga", True),
+        ):
+            message = message.replace(" - ", " — ")
+            self.assertEqual(logic.same_warning(message, ours), expected, message)
+        air = "Zagrożenie atakiem z powietrza"
+        heard = "P1 ALARM: Zagrozenie atakiem z powietrza. woj. lubelskie i inne"
+        self.assertTrue(logic.same_warning(heard, air, "woj. lubelskie podlaskie"))
+        self.assertFalse(logic.same_warning(heard, air, "podkarpackie"))
+        # „opolskie” jest częścią słowa „małopolskie”
+        self.assertEqual(logic.places("woj. małopolskie")[1], {"malopolskie"})
+
+    def test_strange_times_and_texts(self):
+        alert = {
+            **ALARM,
+            "expiresAt": "9999-12-31T23:59:59Z",
+            "sentAt": "wczoraj",
+            "areaDesc": None,
+        }
+        cleaned = logic.clean_alert(alert)
+        self.assertEqual((cleaned["expiresAt"], cleaned["sentAt"]), (None, None))
+        self.assertFalse(logic.is_expired(cleaned, NOW))
+        entry = logic.merge_history([], [cleaned], NOW, 30, 50)[0]
+        self.assertEqual((entry["area"], entry["sent"]), ("", NOW.isoformat()))
 
     def test_old_entries_are_forgotten(self):
         _, _, seen = run([ALARM])

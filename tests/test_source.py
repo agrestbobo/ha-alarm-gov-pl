@@ -138,5 +138,41 @@ class SourceTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(timers, [])
 
 
+class Answer:
+    """Odpowiedź serwera podana w kawałkach."""
+
+    status = 200
+    headers = {}
+
+    def __init__(self, chunks):
+        self.chunks = chunks
+        self.content = self
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
+        return False
+
+    async def iter_chunked(self, _size):
+        for chunk in self.chunks:
+            yield chunk
+
+
+class ClientTest(unittest.IsolatedAsyncioTestCase):
+    async def test_answers(self):
+        api = importlib.import_module("alarm_gov_pl.api")
+        api.ClientTimeout = lambda **_: None
+
+        async def ask(*chunks):
+            session = types.SimpleNamespace(get=lambda *_, **__: Answer(chunks))
+            return await api.AlarmGovPlClient(session).active()
+
+        self.assertEqual(await ask(b'{"alerts"', b": []}"), [])
+        for bad in ((b"<html>",), (b" " * 11_000_000,) * 2):
+            with self.assertRaises(AlarmGovPlError):
+                await ask(*bad)
+
+
 if __name__ == "__main__":
     unittest.main()

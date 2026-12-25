@@ -107,7 +107,8 @@ const when = (iso) => {
     ? time
     : `${date.toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })} ${time}`;
 };
-const shortArea = (area = "") => {
+const shortArea = (text) => {
+  const area = text || "";
   const cut = area.indexOf(" (");
   if (area.length <= 60 || cut < 0) return area;
   return `${area.slice(0, cut)} (obszary: ${area.split(",").length})`;
