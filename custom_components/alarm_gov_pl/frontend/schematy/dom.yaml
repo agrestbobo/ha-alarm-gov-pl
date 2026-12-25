@@ -16,7 +16,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 5
+    Wersja schematu: 6
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -149,7 +149,7 @@ blueprint:
             color_rgb:
         kolor_p2:
           name: Własny kolor P2 (ostrzeżenie)
-          default: [255, 110, 0]
+          default: [255, 160, 0]
           selector:
             color_rgb:
         kolor_p3:

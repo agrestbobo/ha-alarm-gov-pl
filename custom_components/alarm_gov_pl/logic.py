@@ -66,7 +66,7 @@ DEFAULT_COLORS = {"P1": "#e53935", "P2": "#fb8c00", "P3": "#fbc02d", "P4": "#1e8
 # Żarówka z kolorem ekranowym świeci blado, więc domyślne mają mocniejsze odpowiedniki
 _LIGHT_COLORS = {
     "P1": [255, 0, 0],
-    "P2": [255, 110, 0],
+    "P2": [255, 160, 0],  # przy 110 żarówki wyglądają na czerwone
     "P3": [255, 200, 0],
     "P4": [0, 90, 255],
 }
