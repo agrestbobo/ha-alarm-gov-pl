@@ -11,7 +11,7 @@ Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov
 
 - **Ostrzeżenia dla Twojej okolicy:** gmina, powiat, województwo lub cały kraj, tyle obszarów, ile chcesz.
 - **Widok „Alerty”** w menu bocznym: mapa kraju, ustawienia, historia z filtrami i [pomoc](#pomoc).
-- **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni także przy wyciszonym telefonie i powtarza się do potwierdzenia.
+- **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni jak budzik i powtarza się do potwierdzenia, także na głos.
 - **Alarm w domu:** syrena i komunikat głosowy na głośnikach, światła w kolorze ostrzeżenia.
 - **Karta na dashboard**, dodawana z listy, bez kodu.
 - **Mapa Polski na całą zakładkę**, z trwającymi ostrzeżeniami i historią z całego kraju.
@@ -163,6 +163,8 @@ W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0�
 3. Aplikacja Home Assistant → **Ustawienia** → **Aplikacja towarzysząca** → **Kanały powiadomień** → `alarm_stream`.
 4. Dotknij **Dźwięk** i wybierz syrenę.
 5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu, i wyślij próbę jeszcze raz.
+
+**Wyciszony Samsung** może nie zadzwonić, bo blokuje dźwięk powiadomień nawet na kanale alarmowym. Czytanie na głos działa wtedy nadal, więc włącz **Czytaj głośne na głos**. Domyślnie powtarza się razem z dzwonieniem.
 
 Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, one również dostaną ten dźwięk. Nazwy w menu mogą się trochę różnić między wersjami.
 

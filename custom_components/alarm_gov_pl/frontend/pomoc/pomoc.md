@@ -14,7 +14,7 @@ Dla każdej osoby zrób osobną automatyzację. Wtedy każdy ma własne poziomy,
 
 W zakładce **Ustawienia** kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
 
-Potem kliknij **Próba P1**. Telefon powinien zadzwonić także przy wyciszeniu. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
+Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, więc w ustawieniach powiadomienia włącz **Czytaj głośne na głos**. Czytanie działa mimo wyciszenia i powtarza się do „Potwierdzam”. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
 
 ## 3. Ustaw syrenę w telefonie (Android)
 

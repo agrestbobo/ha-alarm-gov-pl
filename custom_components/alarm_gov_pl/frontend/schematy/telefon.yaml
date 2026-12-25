@@ -14,7 +14,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 3
+    Wersja schematu: 4
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml
@@ -65,7 +65,7 @@ blueprint:
       input:
         glosne:
           name: Głośne poziomy
-          description: Te poziomy zadzwonią także przy wyciszonym telefonie.
+          description: Te poziomy dzwonią jak budzik, także przy wyciszonym telefonie. Samsung bywa wtedy cichy, więc włącz też czytanie na głos.
           default: [P1]
           selector:
             select:
@@ -112,8 +112,14 @@ blueprint:
             boolean:
         czytaj:
           name: Czytaj głośne na głos (Android)
-          description: Telefon przeczyta treść z głośnością budzika.
+          description: Telefon przeczyta treść z głośnością budzika. Działa też na wyciszonym Samsungu, który sam nie dzwoni.
           default: false
+          selector:
+            boolean:
+        czytaj_znowu:
+          name: Czytaj przy każdej powtórce
+          description: Powtarza poziom, tytuł i obszar razem z dzwonieniem, aż klikniesz „Potwierdzam”. Działa, gdy czytanie jest włączone.
+          default: true
           selector:
             boolean:
     dodatkowe:
@@ -164,6 +170,7 @@ variables:
   glosnosc: !input glosnosc
   powtorzenia: !input powtorzenia
   czytaj: !input czytaj
+  czytaj_znowu: !input czytaj_znowu
   otworz: !input otworz
   odwolania: !input odwolania
   cwiczenia: !input cwiczenia
@@ -220,6 +227,17 @@ actions:
                   push:
                     interruption-level: passive
                     sound: none
+      - if:
+          - condition: template
+            value_template: "{{ czytaj }}"
+        then:
+          - repeat:
+              for_each: "{{ android }}"
+              sequence:
+                - action: "{{ repeat.item }}"
+                  continue_on_error: true
+                  data:
+                    message: command_stop_tts
       - stop: Potwierdzone
   - variables:
       glosny: "{{ trigger.id == 'alert' and not koniec and (alert.priority in glosne or alert.priority not in ['P1', 'P2', 'P3', 'P4']) }}"
@@ -352,6 +370,22 @@ actions:
                               - action: URI
                                 title: Sprawdź oficjalnie
                                 uri: https://alarm.gov.pl/
+                - if:
+                    - condition: template
+                      value_template: "{{ czytaj and czytaj_znowu }}"
+                  then:
+                    - repeat:
+                        for_each: "{{ android }}"
+                        sequence:
+                          - action: "{{ repeat.item }}"
+                            continue_on_error: true
+                            data:
+                              message: TTS
+                              data:
+                                ttl: 0
+                                priority: high
+                                media_stream: "{{ glosnosc }}"
+                                tts_text: "{{ 'Próba. ' if alert.test else 'Uwaga! ' }}{{ alert.headline }}. {{ alert.area }}"
 
 mode: parallel
 max: 20
