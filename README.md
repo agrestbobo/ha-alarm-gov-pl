@@ -182,7 +182,7 @@ Syrena na głośnikach, światła i plansza. Wystarczy jedna automatyzacja na do
 - planszę na ekranach i jak długo zostaje,
 - warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
 
-„Potwierdzam” ucisza dom i telefon, na którym je kliknięto, a „Wycisz alarm” w widoku Alerty ucisza dom oraz te telefony, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty” (domyślnie wyłączone). Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, radio internetowe też. Spotify trzeba wznowić ręcznie.
+„Potwierdzam” ucisza dom i telefon, na którym je kliknięto, a „Wycisz alarm” w widoku Alerty ucisza dom oraz te telefony, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty” (domyślnie wyłączone). Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, także kolor żarówek, które były zgaszone, radio internetowe też. Spotify trzeba wznowić ręcznie.
 
 Gdy w trakcie alarmu przyjdzie nowe ostrzeżenie, co najmniej tak samo pilne, przejmuje alarm: nowa treść, kolor i plansza, a czas liczy się od początku. Mniej pilne trafia tylko na telefon. Zmiana treści tego samego ostrzeżenia nie przerywa syreny, chyba że wzrósł poziom.
 

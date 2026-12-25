@@ -16,7 +16,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 6
+    Wersja schematu: 7
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -344,6 +344,9 @@ actions:
         {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% set u = state_attr(g, 'media_content_id') | string %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level') | float(-1), 'u': u if is_state(g, 'playing') and u.startswith('http') else '', 't': state_attr(g, 'media_content_type') or 'music'}] %}{% endfor %}{{ ns.l }}
       tekst: &tekst "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area if alert.area | length < 80 else '' }}. {{ (alert.instruction or '')[:200] }}"
       # Przebieg: skąd liczymy czas, co się właśnie dzieje i kiedy zgłoszono to ostrzeżenie
+      # Zgaszona żarówka nie mówi, jaki ma kolor, a zapali się potem w ostatnim, czyli czerwonym
+      zgaszone: "{{ expand(swiatla) | selectattr('state', 'eq', 'off') | map(attribute='entity_id') | list if po_alarmie == 'przywroc' else [] }}"
+      zapamietane: []
       poczatek: 0
       stan: trwa
       od: "{{ alert.reported_at | default(now().timestamp(), true) }}"
@@ -466,6 +469,35 @@ actions:
               data:
                 media_player_entity_id: "{{ glosniki }}"
                 message: "{{ tekst }}"
+        # Zapal zgaszone żarówki ich własnym światłem i zapamiętaj je. Syrena już gra
+        - if:
+            - condition: template
+              value_template: "{{ repeat.first and zgaszone | count > 0 }}"
+          then:
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: "{{ zgaszone }}"
+            - wait_template: "{{ expand(zgaszone) | rejectattr('state', 'eq', 'on') | list | count == 0 }}"
+              timeout:
+                seconds: 3
+              continue_on_timeout: true
+            - delay:
+                milliseconds: 700
+            - variables:
+                # Żarówki o takim samym świetle razem: {ustawienia: [encje]}
+                zapamietane: >-
+                  {% set pola = {'color_temp': 'color_temp_kelvin', 'hs': 'hs_color', 'xy': 'xy_color', 'rgb': 'rgb_color', 'rgbw': 'rgbw_color', 'rgbww': 'rgbww_color'} %}
+                  {% set ns = namespace(l=[]) %}
+                  {% for s in expand(zgaszone) if s.state == 'on' %}
+                  {% set pole = pola.get(s.attributes.get('color_mode') | string, '') %}
+                  {% set d = {} if s.attributes.get('brightness') is none else {'brightness': s.attributes.brightness} %}
+                  {% set d = d if not pole or s.attributes.get(pole) is none else dict(d, **{pole: s.attributes[pole] | list if s.attributes[pole] is iterable else s.attributes[pole]}) %}
+                  {% set ns.l = ns.l + [{'d': d, 'e': s.entity_id}] %}
+                  {% endfor %}
+                  {% set ng = namespace(l=[]) %}
+                  {% for d, grupa in ns.l | groupby('d') if d %}{% set ng.l = ng.l + [{'swiatlo': d, 'zarowki': grupa | map(attribute='e') | list}] %}{% endfor %}
+                  {{ ng.l }}
         - if:
             - condition: template
               value_template: "{{ swiatla | count > 0 and (efekt != 'ciagle' or nowy_kolor) }}"
@@ -555,6 +587,21 @@ actions:
           - condition: template
             value_template: "{{ po_alarmie == 'przywroc' }}"
         then:
+          # Najpierw kolor, dopiero potem zgaszenie, bo zgaszonej nie da się go ustawić
+          - repeat:
+              for_each: "{{ zapamietane }}"
+              sequence:
+                - action: light.turn_on
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ repeat.item.zarowki }}"
+                  data: "{{ repeat.item.swiatlo }}"
+          - if:
+              - condition: template
+                value_template: "{{ zapamietane | count > 0 }}"
+            then:
+              - delay:
+                  seconds: 1
           - action: scene.turn_on
             continue_on_error: true
             target:

@@ -77,6 +77,7 @@ async def house(hass, tmp_path):
     await hass.async_block_till_done()
     event = next(iter(hass.states.async_entity_ids("event")))
     hass.states.async_set("light.salon", "on")
+    hass.states.async_set("light.blat", "on")
     hass.states.async_set("media_player.salon", "idle", {"volume_level": 0.3})
     calls = {
         name: async_mock_service(hass, *name.split("."))
@@ -96,7 +97,7 @@ async def house(hass, tmp_path):
         "czas": 5,
         "tempo": STEP,
         "glosniki": ["media_player.salon"],
-        "swiatla": ["light.salon"],
+        "swiatla": ["light.salon", "light.blat"],
         "po_alarmie": "przywroc",
         "proby": True,
     }
@@ -225,6 +226,57 @@ async def test_trial_warning(hass, house):
     await asyncio.sleep(STEP * 3)
     assert sirens(calls) == 2
     assert running(hass)
+
+
+async def test_bulbs_keep_their_own_light(hass, house):
+    """Zgaszona żarówka po alarmie ma zapalać się w swoim kolorze, a nie na czerwono."""
+    report, _calls = house
+    memory = {
+        "light.salon": {"color_mode": "color_temp", "color_temp_kelvin": 4700},
+        "light.blat": {"color_mode": "hs", "hs_color": (30.0, 50.0)},
+    }
+    for bulb in memory.values():
+        bulb["brightness"] = 200
+    before = {name: dict(bulb) for name, bulb in memory.items()}
+
+    async def turn_on(call):
+        data = {k: v for k, v in call.data.items() if k != "entity_id"}
+        names = call.data["entity_id"]
+        for name in [names] if isinstance(names, str) else names:
+            bulb = memory[name]
+            if "brightness_pct" in data:
+                bulb["brightness"] = round(data["brightness_pct"] * 2.55)
+            if "brightness" in data:
+                bulb["brightness"] = data["brightness"]
+            for mode, key in (
+                ("rgb", "rgb_color"),
+                ("hs", "hs_color"),
+                ("color_temp", "color_temp_kelvin"),
+            ):
+                if key in data:
+                    level = bulb["brightness"]
+                    bulb.clear()
+                    value = data[key]
+                    value = tuple(value) if isinstance(value, list) else value
+                    bulb |= {"color_mode": mode, key: value, "brightness": level}
+            hass.states.async_set(name, "on", dict(bulb))
+
+    async def scene_off(_call):
+        for name in memory:
+            hass.states.async_set(name, "off")
+
+    await scene_off(None)
+    hass.services.async_register("light", "turn_on", turn_on)
+    hass.services.async_register("scene", "turn_on", scene_off)
+    await report(warning("a"))
+    await asyncio.sleep(1.5)
+    assert memory["light.salon"]["color_mode"] == "rgb"
+    await ack(hass, "a")
+    await asyncio.sleep(1.5)
+    assert not running(hass)
+    assert memory["light.salon"] == before["light.salon"]
+    assert memory["light.blat"] == before["light.blat"]
+    assert hass.states.get("light.salon").state == "off"
 
 
 async def test_settings_before_update(hass, hass_ws_client, hass_storage, house):
