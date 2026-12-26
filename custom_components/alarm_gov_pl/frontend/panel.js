@@ -48,7 +48,7 @@ const STORE = "alarm-gov-pl-filtry";
 const DEFAULTS = { text: "", levels: ["P1", "P2", "P3", "P4"], status: "", area: "", hazard: "", days: "", exercises: true };
 
 const CSS = `
-:host{display:block;min-height:100vh;background:var(--primary-background-color);color:var(--primary-text-color);font-family:var(--ha-font-family-body,Roboto,sans-serif)}
+:host{display:block;min-height:100vh;scroll-margin-top:var(--safe-area-inset-top,0px);background:var(--primary-background-color);color:var(--primary-text-color);font-family:var(--ha-font-family-body,Roboto,sans-serif)}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:56px;padding:0 12px;background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);position:sticky;top:var(--safe-area-inset-top,0px);z-index:2}
 /* Pod paskiem telefonu z godziną: przewijana treść nie może tam przeświecać */
 header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--safe-area-inset-top,0px);background:inherit}
@@ -65,7 +65,22 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .narrow main{padding:8px;gap:8px}
 .tab{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}.narrow .tab{gap:8px}
 .tab.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.narrow .tab.two{grid-template-columns:minmax(0,1fr)}
-.mine{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 16px}.mine .row{padding:0}.mine button{margin-left:auto}
+.mine{padding:14px 16px;border-width:1px}.mine.on{border-width:2px}
+.lead{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.lead+.lead{margin-top:14px}
+.sign{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center}.sign svg{width:26px;height:26px;fill:currentColor}
+.what{flex:1;min-width:200px}.what b{font-size:18px;font-weight:500;line-height:1.35;display:block}.what .do{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
+.lead .b{min-height:44px;padding:10px 18px}.lead .b.quiet{background:#c62828;color:#fff;border:0;font-weight:600}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;border-top:1px solid var(--divider-color);margin-top:14px;padding-top:10px;font-size:14px}
+.foot button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;cursor:pointer;min-height:36px}.foot button.cog{margin-left:auto;color:var(--primary-color)}
+.number{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:12px;padding:0 7px;box-sizing:border-box;font-size:13px;font-weight:600;margin-left:6px}
+.rest{padding-top:6px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.set span{min-width:0}.set select,.set input[type=time]{width:auto;max-width:60%}
+.set.tall{display:grid;gap:6px;padding:8px 0}.set.tall select{width:100%;max-width:none}
+input[type=time]{font:inherit;font-size:14px;padding:8px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--primary-color)}
+.sw{appearance:none;flex:none;margin:0;width:46px;height:26px;border-radius:13px;cursor:pointer;background:radial-gradient(circle at 13px 13px,#fff 9px,transparent 10px),var(--disabled-text-color,#888)}
+.sw:checked{background:radial-gradient(circle at 33px 13px,#fff 9px,transparent 10px),var(--primary-color)}
+.forms{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.forms .group{border-top:1px solid var(--divider-color)}.forms .colors{margin:8px 0}
 .col{display:grid;gap:16px;min-width:0}.narrow .col{gap:8px}
 .card{background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,12px);border:1px solid var(--ha-card-border-color,var(--divider-color));padding:16px;min-width:0}
 h2{font-size:16px;font-weight:500;margin:0 0 12px}
@@ -108,6 +123,22 @@ const when = (iso) => {
   const name = { "-1": "wczoraj, ", 0: "dziś, ", 1: "jutro, " }[days] || "";
   return `${name}${date.toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })}, ${date.toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" })}`;
 };
+const ICONS = {
+  calm: "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4m-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8",
+  alert: "M13 14h-2V9h2m0 9h-2v-2h2M1 21h22L12 2 1 21",
+  unknown: "M11 18h2v-2h-2m1-14A10 10 0 1 0 22 12 10 10 0 0 0 12 2m0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8m0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4",
+};
+const inkOn = (tint) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16));
+  return r * 299 + g * 587 + b * 114 > 150000 ? "#000" : "#fff";
+};
+// „do dziś, 26.12, 22:45 (jeszcze 3 godz.)”
+const lasts = ({ expires }) => {
+  if (!expires) return "do odwołania";
+  const left = Math.round((Date.parse(expires) - Date.now()) / 6e4);
+  const time = left <= 0 ? "" : left < 60 ? ` (jeszcze ${left} min)` : left < 1440 ? ` (jeszcze ${Math.round(left / 60)} godz.)` : "";
+  return `do ${when(expires).replace("jutro", "jutra")}${time}`;
+};
 const shortArea = (text) => {
   const area = text || "";
   const cut = area.indexOf(" (");
@@ -143,7 +174,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); if (this._hass.user?.is_admin) this._loadCopies(); this._checkSetup(); }
+    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); if (this._hass.user?.is_admin) this._loadCopies(); this._checkSetup(); }
     this._renderNow();
     this._renderAreas();
     this._renderHistory();
@@ -163,11 +194,12 @@ class AlarmGovPlPanel extends HTMLElement {
       if (!device) continue;
       const info = this._hass.devices[device] || {};
       areas[device] ??= {
-        name: (info.name_by_user || info.name || "").replace(/^Ostrzeżenia /, ""),
+        name: (info.name_by_user || info.name || "").replace(/^Ostrzeżenia /, ""), teryt: "",
         alerts: null, history: [], acks: [],
       };
       const attrs = this._hass.states[id]?.attributes || {};
       if (attrs.alerts) areas[device].alerts = attrs.alerts;
+      if (attrs.teryt) areas[device].teryt = attrs.teryt;
       if (attrs.history) areas[device].history = attrs.history;
       if (attrs.acknowledgements) areas[device].acks = attrs.acknowledgements;
     }
@@ -176,6 +208,7 @@ class AlarmGovPlPanel extends HTMLElement {
 
   _build() {
     this._now = el("section", { className: "card mine" });
+    this._mineBox = el("section", { className: "card", hidden: true });
     this._setup = el("div", { className: "setup", hidden: true });
     this._status = { telefon: el("div"), dom: el("div"), meshcore: el("div") };
     this._acks = el("div");
@@ -207,7 +240,8 @@ class AlarmGovPlPanel extends HTMLElement {
       this._main = el("main", {}, this._setup));
     this._root.querySelector(".menu").innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     this._map = document.createElement("alarm-gov-pl-kraj");
-    this._tabs = { Mapa: el("div", { className: "tab" }, this._now, this._map) };
+    this._tabs = { Mapa: el("div", { className: "tab" }, this._now, this._mineBox, this._map) };
+    this._map.addEventListener("alarm-gov-pl-dzwoni", (ev) => { this._rings = ev.detail; this._renderNow(); });
     if (admin) {
       this._tabs.Ustawienia = el("div", { className: "tab two" },
         el("div", { className: "col" },
@@ -268,7 +302,7 @@ class AlarmGovPlPanel extends HTMLElement {
   async _loadMap() {
     try {
       await import(new URL(`mapa.js${new URL(BASE).search}`, BASE).href);
-      this._map.setConfig({ silence: false }); // widok ma własny przycisk
+      this._map.setConfig({ silence: "widok" }); // przycisk jest w pasku nad mapą
       this._map.hass = this._hass;
       this._mapReady = true;
     } catch (err) {
@@ -431,18 +465,145 @@ class AlarmGovPlPanel extends HTMLElement {
     this._areaSelect.value = names.includes(this._filter.area) ? this._filter.area : "";
   }
 
+  // Czy coś dotyczy mojej okolicy. Reszta jest w stopce, zwinięta
+  _renderBar(areas) {
+    const country = areas.find((area) => area.teryt === "PL");
+    const chosen = areas.filter((area) => (this._me ? this._me.areas.includes(area.teryt) : area !== country));
+    const near = chosen.length ? chosen : areas, rest = areas.filter((area) => !near.includes(area) && area !== country);
+    const rank = (alert) => Object.keys(LEVELS).indexOf(alert.priority) + 1 || 1;
+    const real = (area) => (area.alerts || []).filter((alert) => !alert.exercise);
+    const found = new Map();
+    for (const area of near) for (const alert of real(area)) found.set(alert.identifier, { alert, where: [...(found.get(alert.identifier)?.where || []), area.name] });
+    const alerts = [...found.values()].sort((a, b) => rank(a.alert) - rank(b.alert));
+    const blind = near.some((area) => !area.alerts), names = near.map((area) => area.name).join(", ");
+    const sign = (icon, tint, ink) => {
+      const node = el("div", { className: "sign", style: `background:${tint};color:${ink}` });
+      node.innerHTML = `<svg viewBox="0 0 24 24"><path d="${ICONS[icon]}"/></svg>`; // stałe rysunki z tego pliku
+      return node;
+    };
+    const lead = (mark, ...lines) => el("div", { className: "lead" }, mark, el("div", { className: "what" }, ...lines.filter(Boolean)));
+    const rows = alerts.slice(0, 3).map(({ alert, where }) => {
+      const tint = color(alert.priority);
+      return lead(sign("alert", tint, inkOn(tint)), el("b", {}, `${alert.priority}: ${alert.headline}`),
+        el("div", { className: "muted" }, `${where.join(", ")} · ${lasts(alert)}`), alert.instruction && el("div", { className: "do" }, alert.instruction));
+    });
+    if (alerts.length > 3) rows.push(el("div", { className: "muted", style: "margin-top:10px" }, `i jeszcze ${alerts.length - 3}, lista jest obok mapy`));
+    if (blind) rows.push(lead(sign("unknown", "#757575", "#fff"), el("b", {}, "Brak aktualnych danych"), el("div", { className: "muted" }, "Sprawdź na alarm.gov.pl. Brak danych nie oznacza, że jest spokojnie.")));
+    if (!rows.length) rows.push(lead(sign("calm", "#2e7d32", "#fff"), el("b", {}, chosen.length ? "W Twojej okolicy spokojnie" : "Spokojnie"), el("div", { className: "muted" }, names)));
+    if (alerts.length) {
+      this._now.classList.add("on");
+      this._now.style.borderColor = color(alerts[0].alert.priority);
+    }
+    // Gdy nie wiadomo, czy coś dzwoni, przycisk zostaje: syrenę musi się dać uciszyć
+    if (!this._noSilence && (this._rings !== false || alerts.length)) {
+      rows[0].append(el("button", { className: `b${this._rings ? " quiet" : ""}`, title: "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.", onclick: () => this._silence() }, "Wycisz alarm"));
+    }
+    const number = (area) => {
+      const list = real(area).sort((a, b) => rank(a) - rank(b));
+      if (!area.alerts) return el("span", { className: "muted" }, " brak danych");
+      if (!list.length) return el("span", { className: "muted" }, " brak ostrzeżeń");
+      const tint = color(list[0].priority);
+      return el("span", { className: "number", style: `background:${tint};color:${inkOn(tint)}` }, String(list.length));
+    };
+    const foot = el("div", { className: "foot" });
+    if (country && !near.includes(country)) foot.append(el("span", {}, "Cała Polska", number(country)));
+    const more = el("div", { className: "rest", hidden: !this._restOpen }, ...rest.map((area) => el("div", { className: "row" }, el("span", {}, area.name, number(area)))));
+    if (rest.length) {
+      const busy = rest.filter((area) => real(area).length).length;
+      foot.append(el("button", { "aria-expanded": String(!!this._restOpen), onclick: () => { this._restOpen = !this._restOpen; this._renderNow(); } },
+        `Inne obszary: ${busy ? `${busy} z ostrzeżeniem` : `${rest.length} bez ostrzeżeń`} ${this._restOpen ? "▴" : "▾"}`));
+    }
+    if (this._me) foot.append(el("button", { className: "cog", "aria-expanded": String(!this._mineBox.hidden), onclick: () => { this._mineBox.hidden = !this._mineBox.hidden; this._renderMine(); this._renderNow(); } }, this._mineBox.hidden ? "Moja okolica i podróże" : "Zamknij ustawienia"));
+    this._now.replaceChildren(...rows, foot, more);
+  }
+
+  async _loadMine() {
+    try {
+      this._me = await this._hass.callWS({ type: "alarm_gov_pl/mine" });
+      this._renderNow();
+    } catch (err) { /* zostaje domyślna okolica */ }
+  }
+
+  async _saveMine(message) {
+    try {
+      this._me = await this._hass.callWS(message);
+      window.dispatchEvent(new CustomEvent("alarm-gov-pl-moje"));
+      this._toast("Zapisane");
+    } catch (err) {
+      this._toast(`Nie udało się zapisać: ${err.message}`);
+    }
+    this._renderMine();
+    this._renderNow();
+  }
+
+  // Ustawienia konta i osoby. Administrator może ustawić także innym domownikom
+  _renderMine() {
+    const me = this._me;
+    if (!me || this._mineBox.hidden) return;
+    const person = me.people.find((item) => item.id === this._who) || me.people.find((item) => item.mine) || me.people[0];
+    const own = !person || person.mine || !person.account, account = own ? me : person.account;
+    const levels = (value, change) => el("select", { onchange: (ev) => change(ev.target.value) }, ...[["P1", "tylko P1"], ["P2", "P1 i P2"], ["P3", "P1–P3"], ["P4", "wszystkie"]].map(([id, name]) => el("option", { value: id, selected: id === value }, name)));
+    const toggle = (value, change) => el("input", { type: "checkbox", className: "sw", checked: value, onchange: (ev) => change(ev.target.checked) });
+    const row = (name, control) => el("label", { className: "set" }, el("span", {}, name), control);
+    const note = (text) => el("div", { className: "muted" }, text);
+    const setAccount = (change) => this._saveMine({ type: "alarm_gov_pl/set_mine", change, ...(own ? {} : { person: person.id }) });
+    const area = [...me.observed].sort((a, b) => a.name.localeCompare(b.name, "pl")).map(({ teryt, name }) => el("label", {}, el("input", { type: "checkbox", value: teryt, checked: account.areas.includes(teryt),
+      onchange: () => setAccount({ areas: [...boxes.querySelectorAll("input:checked")].map((node) => node.value) }) }), name));
+    const boxes = el("div", { className: "colors" }, ...area);
+    const parts = [el("div", { className: "group" }, el("b", {}, "Moja okolica"),
+      note("Te obszary pokazuje pasek nad mapą, liczba w menu i poranne podsumowanie. Zwykłe powiadomienia na telefon ustawia się osobno."), boxes,
+      row("Liczba przy nazwie „Alerty” w menu", toggle(account.badge, (badge) => setAccount({ badge }))),
+      row("Licz poziomy", levels(account.level, (level) => setAccount({ level }))))];
+    if (person) {
+      const set = (change) => this._saveMine({ type: "alarm_gov_pl/set_person", person: person.id, change });
+      const test = (what) => el("button", { className: "b", onclick: async () => {
+        try {
+          const sent = await this._hass.callWS({ type: "alarm_gov_pl/try_person", person: person.id, what });
+          this._toast(sent ? "Wysłane na telefon" : "Nie wysłano. Sprawdź telefon tej osoby");
+        } catch (err) { this._toast(`Nie udało się: ${err.message}`); }
+      } }, "Wyślij próbę");
+      const phones = Object.entries(me.phones), found = person.found_phone;
+      const phone = phones.length ? el("label", { className: "set tall" }, el("span", {}, "Telefon"), el("select", { onchange: (ev) => set({ phone: ev.target.value }) },
+        el("option", { value: "", selected: !person.phone }, `sam znajdź${!person.phone ? ` (${found || "nie znaleziono"})` : ""}`), ...phones.map(([id, name]) => el("option", { value: id, selected: id === person.phone }, name))))
+        : note(found ? `Telefon: ${found}` : "Nie znam Twojego telefonu. Administrator może go tu wybrać.");
+      const wait = (value) => `Czekaj w nowym powiecie: ${value ? `${value} min` : "wcale"}`, title = el("span", {}, wait(person.travel_wait));
+      const others = me.others.filter((item) => item.id !== person.id), tell = el("div", { className: "colors" }, ...others.map((item) => el("label", {},
+        el("input", { type: "checkbox", value: item.id, checked: person.travel_tell.includes(item.id), onchange: () => set({ travel_tell: [...tell.querySelectorAll("input:checked")].map((node) => node.value) }) }), item.name)));
+      const days = el("div", { className: "chips", style: "margin:8px 0" }, ...["pn", "wt", "śr", "cz", "pt", "so", "nd"].map((name, day) => {
+        const on = person.summary_days.includes(day);
+        return el("button", { className: "chip", "aria-pressed": String(on), onclick: () => set({ summary_days: on ? person.summary_days.filter((item) => item !== day) : [...person.summary_days, day] }) }, name);
+      }));
+      parts.push(
+        el("div", { className: "group" }, el("b", {}, "Ostrzeżenia tam, gdzie jesteś"),
+          note("Poza „Moją okolicą” telefon dostaje ostrzeżenia dla powiatu, w którym jest. Położenie zostaje w Home Assistancie."),
+          row("Włączone", toggle(person.travel, (travel) => set({ travel }))),
+          ...(person.travel ? [!person.located && note("Home Assistant nie zna teraz położenia tej osoby. W aplikacji na telefonie włącz udostępnianie lokalizacji."),
+            row("Poziomy", levels(person.travel_level, (travel_level) => set({ travel_level }))),
+            el("label", { className: "set tall" }, title, el("input", { type: "range", min: 0, max: 30, step: 5, value: person.travel_wait, oninput: (ev) => { title.textContent = wait(Number(ev.target.value)); }, onchange: (ev) => set({ travel_wait: Number(ev.target.value) }) })),
+            note("Dzięki temu nie dostajesz powiadomień z każdego mijanego powiatu. P1 przychodzi zawsze od razu."),
+            others.length > 0 && el("div", { className: "set tall" }, el("span", {}, "Powiadom też"), tell), test("travel")] : []).filter(Boolean)),
+        el("div", { className: "group" }, el("b", {}, "Poranne podsumowanie"),
+          note("Jedno ciche powiadomienie o tym, co obowiązuje w „Mojej okolicy”."),
+          row("Włączone", toggle(person.summary, (summary) => set({ summary }))),
+          ...(person.summary ? [row("Godzina", el("input", { type: "time", value: person.summary_time, onchange: (ev) => ev.target.value && set({ summary_time: ev.target.value }) })), days,
+            row("Poziomy", levels(person.summary_level, (summary_level) => set({ summary_level }))),
+            row("Wysyłaj także, gdy nic nie obowiązuje", toggle(person.summary_empty, (summary_empty) => set({ summary_empty }))), test("summary")] : [])));
+      if (me.people.length > 1 || phones.length) {
+        const who = me.people.length > 1 && el("label", { className: "set tall" }, el("span", {}, "Dla kogo"), el("select", { onchange: (ev) => { this._who = ev.target.value; this._renderMine(); } }, ...me.people.map((item) => el("option", { value: item.id, selected: item === person }, item.name))));
+        this._mineBox.replaceChildren(el("h2", {}, "Moja okolica i podróże"), el("div", { className: "forms" }, who || "", phone), el("div", { className: "forms" }, ...parts));
+        return;
+      }
+      parts.splice(1, 0, phone);
+    }
+    this._mineBox.replaceChildren(el("h2", {}, "Moja okolica i podróże"), el("div", { className: "forms" }, ...parts));
+  }
+
   _renderNow() {
     const areas = this._areas();
-    const rows = areas.map((area) => {
-      const top = area.alerts?.[0];
-      const [tint, text] = !area.alerts ? ["#9e9e9e", "brak danych, sprawdź alarm.gov.pl"]
-        : top ? [color(top.priority), `aktywne: ${area.alerts.length}`] : ["#43a047", "brak ostrzeżeń"];
-      return el("div", { className: "row" }, el("span", { className: "dot", style: `background:${tint}` }),
-        el("span", {}, el("b", {}, area.name), `: ${text}`));
-    });
-    if (!rows.length) rows.push(el("div", { className: "muted" }, "Dodaj pierwszy obszar w ustawieniach integracji."));
-    if (!this._noSilence) rows.push(el("button", { className: "b", title: "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.", onclick: () => this._silence() }, "Wycisz alarm"));
-    this._now.replaceChildren(...rows);
+    this._now.classList.remove("on");
+    this._now.style.borderColor = "";
+    if (!areas.length) this._now.replaceChildren(el("div", { className: "muted" }, "Dodaj pierwszy obszar w ustawieniach integracji."));
+    else this._renderBar(areas);
 
     const acks = areas[0]?.acks || [];
     this._acks.replaceChildren(...(acks.length ? [el("h2", { style: "margin-top:16px" }, "Ostatnie potwierdzenia")] : []),

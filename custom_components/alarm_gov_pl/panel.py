@@ -18,6 +18,7 @@ from .colors import async_get_colors
 from .const import CONF_PANEL, DOMAIN, PANEL_URL, VERSION
 from .logic import LEVELS
 from .obszary import async_get_areas
+from .osoby import async_get_people
 from .source import async_get_source
 
 _REGISTERED = f"{DOMAIN}_panel"
@@ -30,7 +31,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(f"/{DOMAIN}", str(path), False)]
     )
-    for script in ("plansza", "karta", "mapa"):
+    for script in ("plansza", "karta", "mapa", "menu"):
         frontend.add_extra_js_url(hass, f"/{DOMAIN}/{script}.js?v={VERSION}")
     websocket_api.async_register_command(hass, _ws_details)
     websocket_api.async_register_command(hass, _ws_colors)
@@ -171,6 +172,7 @@ async def async_current_settings(hass: HomeAssistant) -> dict[str, Any] | None:
         "colors": (await async_get_colors(hass)).colors,
         "users": boards.users,
         "blocked": boards.blocked,
+        "mine": (await async_get_people(hass)).settings(),
     }
 
 
@@ -206,6 +208,8 @@ async def _ws_restore(
     boards = await async_get_boards(hass)
     await boards.async_set_users(data.get("users", []))
     await boards.async_set_blocked(data.get("blocked", []))
+    if "mine" in data:
+        await (await async_get_people(hass)).async_restore(data["mine"])
     for entry in hass.config_entries.async_entries(DOMAIN):
         options = data.get("options", {}).get(entry.entry_id)
         if options is not None and options != dict(entry.options):

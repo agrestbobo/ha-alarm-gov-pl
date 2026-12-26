@@ -200,7 +200,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         known = {
             e["identifier"]
             for e in self._history
-            if e.get("event_code") and e.get("voivodeship_codes")
+            if e.get("event_code") and "county_codes" in e
         }
         recent = [
             alert

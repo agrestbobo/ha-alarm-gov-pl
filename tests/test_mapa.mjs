@@ -10,7 +10,8 @@ const load = (name) => {
   const code = readFileSync(new URL(`../custom_components/alarm_gov_pl/frontend/${name}.js`, import.meta.url), "utf8");
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 };
-const { collect, filter, ringing } = await load("mapa");
+const { collect, filter, ringing, paint } = await load("mapa");
+const { nearby, badge } = await load("menu");
 const { SHAPES, VIEW } = await load("wojewodztwa");
 
 const logic = readFileSync(new URL("../custom_components/alarm_gov_pl/logic.py", import.meta.url), "utf8");
@@ -19,7 +20,7 @@ assert.strictEqual(Object.keys(names).length, 16);
 assert.deepStrictEqual(Object.fromEntries(Object.entries(SHAPES).map(([code, shape]) => [code, shape[0]])), names);
 const [, , width, height] = VIEW.split(" ").map(Number);
 for (const [, path, x, y] of Object.values(SHAPES)) {
-  assert.match(path, /^M[\d.]+ [\d.]+(l-?[\d.]+[ -][\d.]+)+z$/);
+  assert.match(path, /^(M[\d.]+ [\d.]+(l-?[\d.]+ -?[\d.]+)+z)+$/);
   assert.ok(x > 0 && x < width && y > 0 && y < height);
 }
 
@@ -65,3 +66,32 @@ assert.ok(!ringing(null, {}) && !ringing(alarm, {}) && !ringing(alarm, runs(0)))
 assert.ok(ringing(alarm, runs(1)) && ringing({ ...alarm, board: true }, {}));
 assert.ok(!ringing({ ...alarm, allowed: false, board: true }, runs(1)));
 console.log("OK");
+
+// Granice powiatów: wszystkie powiaty z listy i miasta na prawach powiatu
+const { powiaty } = JSON.parse(readFileSync(new URL("../custom_components/alarm_gov_pl/frontend/powiaty.json", import.meta.url), "utf8"));
+const listed = JSON.parse(readFileSync(new URL("../custom_components/alarm_gov_pl/powiaty.json", import.meta.url), "utf8"));
+const cities = [.../CITY_COUNTIES = \{(.*?)\n\}/s.exec(logic)[1].matchAll(/"(\d{4})"/g)].map((m) => m[1]);
+assert.deepStrictEqual(Object.keys(powiaty).sort(), [...Object.keys(listed), ...cities].sort());
+assert.ok(Object.values(powiaty).every(([name, x, y, rings]) => name && x > 0 && x < width && y > 0 && y < height && rings.every((ring) => ring.length >= 6 && !(ring.length % 2))));
+
+const on = (priority, counties, whole = []) => ({ priority, county_codes: counties, whole_codes: whole, voivodeship_codes: [...new Set([...counties, ...whole].map((c) => c.slice(0, 2)))] });
+assert.deepStrictEqual(paint([on("P3", ["1201"])], "12", powiaty), { whole: "", level: { 1201: "P3" } });
+assert.deepStrictEqual(paint([on("P3", ["1201"]), on("P2", ["1201", "1261"])], "12", powiaty), { whole: "", level: { 1201: "P2", 1261: "P2" } });
+assert.deepStrictEqual(paint([on("P3", [], ["12"]), on("P2", ["1201"]), on("P4", ["1202"])], "12", powiaty), { whole: "P3", level: { 1201: "P2" } });
+assert.deepStrictEqual(paint([on("P3", Object.keys(powiaty).filter((c) => c.startsWith("12")))], "12", powiaty), { whole: "P3", level: {} });
+assert.deepStrictEqual(paint([{ priority: "P1", voivodeship_codes: ["12"] }], "12", powiaty), { whole: "P1", level: {} }); // wpis ze starszej wersji
+assert.deepStrictEqual(paint([on("P3", ["1201"])], "30", powiaty), { whole: "", level: {} });
+assert.deepStrictEqual(paint([on("P3", ["1201"])], "12", {}), { whole: "P3", level: {} }); // granic nie udało się wczytać
+
+// Liczba w menu
+area("a", "30", [entry("2", "P3", ["30"]), entry("c", "P1", ["30"], "", { exercise: true })], []);
+area("b", "3064", [entry("2", "P3", ["30"]), entry("9", "P2", ["30"])], []);
+area("pl", "PL", [entry("8", "P1", ["06"])], []);
+assert.deepStrictEqual(nearby(hass, ["30", "3064"]).map((x) => x.identifier), ["9", "2"]);
+const mine = { areas: ["30", "3064"], level: "P4", badge: true };
+assert.deepStrictEqual(badge(hass, mine), { text: "2", color: "#fb8c00", ink: "#000" });
+assert.strictEqual(badge(hass, { ...mine, level: "P2" }).text, "1");
+assert.strictEqual(badge(hass, { ...mine, areas: ["PL"] }).color, "#e53935");
+assert.strictEqual(badge(hass, { ...mine, level: "P1" }), null);
+assert.strictEqual(badge(hass, { ...mine, badge: false }), null);
+assert.strictEqual(badge(hass, null), null);

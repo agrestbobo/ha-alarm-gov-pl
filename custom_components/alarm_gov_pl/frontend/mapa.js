@@ -49,6 +49,23 @@ export function filter(data, { levels, days, exercises, region }, now = Date.now
   };
 }
 
+// Które powiaty zaznaczyć, a które województwa całe. counties = kształty powiatów z powiaty.json
+export function paint(alerts, region, counties) {
+  const mine = Object.keys(counties).filter((code) => code.startsWith(region));
+  const level = {}, whole = [];
+  for (const alert of alerts) {
+    if (!(alert.voivodeship_codes || []).includes(region)) continue;
+    const parts = (alert.county_codes || []).filter((code) => code.startsWith(region) && counties[code]);
+    // Bez listy powiatów (starszy wpis) albo ze wszystkimi: całe województwo
+    if (!parts.length || parts.length === mine.length || alert.whole_codes?.includes(region)) { whole.push(alert); continue; }
+    for (const code of parts) level[code] = [level[code], levelOf(alert)].filter(Boolean).sort()[0];
+  }
+  const all = whole.length ? worst(whole) : "";
+  // Powiat o niższym poziomie niż całe województwo niczego nie dodaje
+  for (const code of Object.keys(level)) if (all && level[code] >= all) delete level[code];
+  return { whole: all, level };
+}
+
 // Jest co wyciszać: wisi plansza albo działa automatyzacja „Alarm w domu”
 export function ringing(alarm, states) {
   return !!alarm?.allowed && (alarm.board || alarm.automations.some((id) => states[id]?.attributes.current > 0));
@@ -73,12 +90,15 @@ button:focus-visible,summary:focus-visible,path:focus-visible{outline:2px solid 
 .body{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
 .maphead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;min-height:42px}
 svg{display:block;width:100%;max-height:72vh;margin-top:8px}
-path{stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:3;stroke-linejoin:round;cursor:pointer;transition:opacity .15s;outline-offset:-2px}
+path{stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:opacity .15s;outline-offset:-2px}
 path:hover{opacity:.8}
 .dim{opacity:.35}
-.picked{stroke:var(--primary-text-color);stroke-width:5}
-text{pointer-events:none;text-anchor:middle;font-family:inherit;font-size:34px;font-weight:500}
+.picked{stroke:var(--primary-text-color);stroke-width:calc(5px * var(--k,1))}
+path:focus-visible{outline-width:calc(2px * var(--k,1))}.picked:focus-visible{outline:none}
+text{pointer-events:none;text-anchor:middle;font-family:inherit;font-size:var(--t,34px);font-weight:500}
 text.name{display:none}
+.halo{paint-order:stroke;stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:.22em;stroke-linejoin:round}
+.county{pointer-events:none}.county:hover{opacity:1}
 h3{font-size:16px;font-weight:500;margin:0 0 4px;display:flex;gap:8px;align-items:baseline}
 h3 span{color:var(--secondary-text-color);font-weight:400}
 h3:not(:first-child){margin-top:24px}
@@ -94,8 +114,8 @@ summary::-webkit-details-marker{display:none}
 .more{margin-top:8px;white-space:pre-line;overflow-wrap:anywhere;display:grid;gap:8px}
 .note{padding:12px;border:1px solid var(--warning-color,#ffa600);border-radius:8px;margin-bottom:16px}
 .foot{margin-top:24px;font-size:12px}
-@container (min-width:560px){text{font-size:24px}text.name{display:block}}
-@container (min-width:900px){.body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.map{position:sticky;top:72px;align-self:start}text{font-size:22px}}`;
+@container (min-width:560px){svg{--t:24px}text.name{display:block}}
+@container (min-width:900px){.body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.map{position:sticky;top:72px;align-self:start}svg{--t:22px}}`;
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -182,9 +202,15 @@ class AlarmGovPlMapa extends HTMLElement {
       this._asked = true;
       this._loadColors();
       import(`./wojewodztwa.js${VERSION}`).then((shapes) => { this._shapes = shapes; this._update(); }, () => {});
+      fetch(new URL(`powiaty.json${VERSION}`, import.meta.url)).then((answer) => answer.json()).then((data) => { this._counties = data.powiaty; this._update(); }, () => {});
+    }
+    const rings = ringing(this._alarm, hass.states);
+    if (rings !== this._rings) {
+      this._rings = rings;
+      this.dispatchEvent(new CustomEvent("alarm-gov-pl-dzwoni", { detail: rings }));
     }
     // Rysuj od nowa tylko po zmianie ostrzeżeń albo dnia
-    const key = JSON.stringify([collect(hass), midnight(Date.now()), ringing(this._alarm, hass.states)]);
+    const key = JSON.stringify([collect(hass), midnight(Date.now()), rings]);
     if (key === this._key) return;
     this._key = key;
     this._update();
@@ -248,7 +274,7 @@ class AlarmGovPlMapa extends HTMLElement {
   }
 
   _button() {
-    if (!ringing(this._alarm, this._hass.states)) return "";
+    if (this._config.silence === "widok" || !ringing(this._alarm, this._hass.states)) return "";
     const node = el("button", { className: "silence", onclick: () => this._silence(node) }, "Wycisz alarm");
     node.dataset.id = "cisza";
     return node;
@@ -330,31 +356,63 @@ class AlarmGovPlMapa extends HTMLElement {
     }
     // Ćwiczenie nie może wyglądać na mapie jak prawdziwy alarm
     const list = (period ? [...alerts.active, ...alerts.past] : alerts.active).filter((alert) => !alert.exercise);
-    const image = svg("svg", { viewBox: VIEW, role: "group", "aria-label": "Mapa województw" });
-    const names = [];
+    const counties = this._counties || {}, view = region && this._zoom(region) || VIEW.split(" ").map(Number);
+    const scale = view[2] / Number(VIEW.split(" ")[2]);
+    const image = svg("svg", { viewBox: view.join(" "), role: "group", "aria-label": "Mapa Polski z województwami i powiatami", style: `--k:${scale}` });
+    const names = [], small = [];
     // Wybrane na końcu, żeby sąsiedzi nie zasłonili jego obrysu
     for (const code of Object.keys(SHAPES).sort((a, b) => (a === region) - (b === region))) {
       const [name, path, x, y] = SHAPES[code];
       const here = list.filter((alert) => (alert.voivodeship_codes || []).includes(code));
-      const level = here.length ? worst(here) : "";
-      const color = level && this._colors[level];
-      const label = `${name}: ${here.length ? `${level}, ostrzeżenia: ${here.length}` : "brak ostrzeżeń"}`;
-      const shape = svg("path", { d: path, tabindex: 0, role: "button", "aria-label": label, "aria-pressed": code === region, "data-id": `w${code}`,
-        class: `${region && code !== region ? "dim" : ""} ${code === region ? "picked" : ""}` });
-      shape.style.fill = color || "var(--disabled-color,#9e9e9e)";
-      if (!color) shape.style.fillOpacity = ".45";
+      const level = here.length ? worst(here) : "", picked = code === region, faded = region && !picked;
+      const { whole, level: parts } = paint(here, code, counties);
+      const touched = Object.keys(parts).sort();
+      const label = `${name}: ${here.length ? `${level}, ostrzeżenia: ${here.length}${touched.length ? `, powiaty: ${touched.map((c) => counties[c][0]).join(", ")}` : ""}` : "brak ostrzeżeń"}`;
+      const shape = svg("path", { d: path, tabindex: 0, role: "button", "aria-label": label, "aria-pressed": picked, "data-id": `w${code}`,
+        class: `${faded ? "dim" : ""} ${picked ? "picked" : ""}` });
+      shape.style.fill = level ? this._colors[whole || level] : "var(--disabled-color,#9e9e9e)";
+      if (!whole) shape.style.fillOpacity = level ? ".3" : ".45";
       shape.append(svg("title", {}, label));
-      const pick = () => choose({ region: code === region ? "" : code });
+      const pick = () => choose({ region: picked ? "" : code });
       shape.addEventListener("click", pick);
       shape.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
       image.append(shape);
-      const fill = color && !(region && code !== region) ? ink(color) : "var(--primary-text-color)";
-      names.push(svg("text", { x, y: here.length ? y : y + 8, class: "name", style: `fill:${fill}` }, name));
-      if (here.length) names.push(svg("text", { x, y: y + 28, style: `fill:${fill}` }, here.length > 1 ? `${level} · ${here.length}` : level));
+      // W przybliżeniu widać granice wszystkich powiatów, w całej Polsce tylko zaznaczone
+      for (const county of picked ? Object.keys(counties).filter((c) => c.startsWith(code)) : touched) {
+        const [title, cx, cy, rings] = counties[county], color = parts[county] && this._colors[parts[county]];
+        const edge = color ? `color-mix(in srgb,${color} 45%,#000)` : "var(--secondary-text-color)";
+        const area = svg("path", { class: `county ${faded ? "dim" : ""}`, "fill-rule": "evenodd", d: rings.map((ring) => `M${ring.map((v) => v / 10).join(" ")}z`).join("") });
+        Object.assign(area.style, { fill: color || "none", stroke: edge, strokeWidth: `${(color ? 1.6 : 0.8) * (picked ? scale * 1.5 : 1)}px` });
+        image.append(area);
+        if (!color) continue;
+        const xs = rings.flatMap((ring) => ring.filter((_, i) => !(i % 2))), wide = (Math.max(...xs) - Math.min(...xs)) / 10;
+        // Miasto na mapie całej Polski miałoby kilka pikseli
+        if (!region && wide < 18) {
+          const dot = svg("circle", { class: "county", cx, cy, r: 9 });
+          Object.assign(dot.style, { fill: color, stroke: edge, strokeWidth: "1.6px" });
+          small.push(dot);
+        }
+        if (picked && touched.length <= 15) names.push(svg("text", { x: cx, y: cy, class: "halo", style: `fill:var(--primary-text-color);font-size:calc(var(--t,34px) * ${scale})` }, title));
+      }
+      if (picked) continue;
+      const fill = whole && !faded ? ink(this._colors[whole]) : "var(--primary-text-color)", halo = touched.length ? " halo" : "";
+      names.push(svg("text", { x, y: here.length ? y : y + 8, class: `name${halo}`, style: `fill:${fill}` }, name));
+      if (here.length) names.push(svg("text", { x, y: y + 28, class: halo.trim(), style: `fill:${fill}` }, here.length > 1 ? `${level} · ${here.length}` : level));
     }
-    image.append(...names);
+    image.append(...small, ...(region ? names.filter((node) => node.classList.contains("halo") && node.style.fontSize) : names));
     box.append(image);
     return box;
+  }
+
+  // Prostokąt wokół województwa, z zapasem
+  _zoom(region) {
+    const points = Object.entries(this._counties || {}).filter(([code]) => code.startsWith(region)).flatMap(([, county]) => county[3]);
+    if (!points.length) return null;
+    const pick = (odd) => points.flatMap((ring) => ring.filter((_, i) => i % 2 === odd)).map((v) => v / 10);
+    const xs = pick(0), ys = pick(1);
+    const range = (list) => list.reduce(([low, high], v) => [Math.min(low, v), Math.max(high, v)], [Infinity, -Infinity]);
+    const [left, right] = range(xs), [top, bottom] = range(ys);
+    return [left - 10, top - 10, right - left + 20, bottom - top + 20];
   }
 
   _lists({ active, past }) {

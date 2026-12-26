@@ -388,6 +388,11 @@ def coverage(codes: list[str]) -> dict[str, Any]:
         scope = SCOPE_VOIVODESHIP
     return {
         "scope": scope,
+        "county_codes": sorted(code for code in counties if code[:2] in VOIVODESHIPS),
+        # Ostrzeżenie dla całego województwa, a nie tylko dla niektórych powiatów
+        "whole_codes": regions
+        if "PL" in codes
+        else sorted({code for code in codes if code in VOIVODESHIPS}),
         "voivodeship_codes": regions,
         "voivodeships": [VOIVODESHIPS[code] for code in regions],
     }
@@ -522,6 +527,9 @@ def find_events(
     return events, seen
 
 
+_PLACES = ("voivodeship_codes", "county_codes", "whole_codes")
+
+
 def merge_history(
     history: list[dict[str, Any]],
     alerts: list[dict[str, Any]],
@@ -546,8 +554,15 @@ def merge_history(
             "replaces": references(alert) or old.get("replaces", []),
             "exercise": is_exercise(alert),
             "event_code": alert.get("eventCode") or old.get("event_code"),
-            "voivodeship_codes": coverage(area_codes(alert))["voivodeship_codes"]
-            or old.get("voivodeship_codes", []),
+            **(
+                {
+                    key: value
+                    for key, value in coverage(area_codes(alert)).items()
+                    if key in _PLACES
+                }
+                if area_codes(alert) or "county_codes" not in old
+                else {key: old.get(key, []) for key in _PLACES}
+            ),
         }
     oldest = now - timedelta(days=days)
     result = []
@@ -567,3 +582,74 @@ def history_status(entry: dict[str, Any], now: datetime) -> str:
         return "updated"
     expires = parse_time(entry.get("expires"))
     return "expired" if expires and expires <= now else "active"
+
+
+ACCOUNT = {"areas": None, "level": "P4", "badge": True}
+PERSON: dict[str, Any] = {
+    "phone": "",
+    "travel": False,
+    "travel_level": "P2",
+    "travel_wait": 10,
+    "travel_tell": [],
+    "summary": False,
+    "summary_time": "07:00",
+    "summary_days": [0, 1, 2, 3, 4, 5, 6],
+    "summary_level": "P4",
+    "summary_empty": False,
+}
+
+
+def _texts(value: Any, limit: int = 100) -> list[str]:
+    items = value if isinstance(value, list) else []
+    return list(dict.fromkeys(item[:255] for item in items if isinstance(item, str)))[
+        :limit
+    ]
+
+
+def clean_account(old: dict[str, Any], change: dict[str, Any]) -> dict[str, Any]:
+    """Ustawienia konta: „Moja okolica” i liczba w menu. areas=None to domyślne."""
+    new = {**ACCOUNT, **old}
+    if "areas" in change:
+        new["areas"] = None if change["areas"] is None else _texts(change["areas"])
+    if change.get("level") in LEVELS:
+        new["level"] = change["level"]
+    if isinstance(change.get("badge"), bool):
+        new["badge"] = change["badge"]
+    return new
+
+
+def clean_person(old: dict[str, Any], change: dict[str, Any]) -> dict[str, Any]:
+    """Ustawienia osoby: ostrzeżenia w podróży i poranne podsumowanie."""
+    new = {**PERSON, **old}
+    for key in ("travel", "summary", "summary_empty"):
+        if isinstance(change.get(key), bool):
+            new[key] = change[key]
+    for key in ("travel_level", "summary_level"):
+        if change.get(key) in LEVELS:
+            new[key] = change[key]
+    if isinstance(change.get("travel_wait"), int | float):
+        new["travel_wait"] = max(0, min(30, int(change["travel_wait"])))
+    if "travel_tell" in change:
+        new["travel_tell"] = _texts(change["travel_tell"], 20)
+    if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(change.get("summary_time") or "")):
+        new["summary_time"] = change["summary_time"]
+    if isinstance(change.get("summary_days"), list):
+        new["summary_days"] = [day for day in range(7) if day in change["summary_days"]]
+    if re.fullmatch(r"(mobile_app_[a-z0-9_]{1,200})?", str(change.get("phone", "-"))):
+        new["phone"] = change["phone"]
+    return new
+
+
+def my_areas(account: dict[str, Any], observed: list[str]) -> list[str]:
+    """„Moja okolica”. Bez wyboru: wszystkie obserwowane poza całym krajem."""
+    if account.get("areas") is None:
+        return [teryt for teryt in observed if teryt != "PL"]
+    return [teryt for teryt in observed if teryt in account["areas"]]
+
+
+def at_home(county: str, areas: list[str]) -> bool:
+    """Czy powiat należy do okolicy. Cała Polska się nie liczy, bo nie byłoby podróży."""
+    return any(
+        area != "PL" and (county.startswith(area) or area.startswith(county))
+        for area in areas
+    )

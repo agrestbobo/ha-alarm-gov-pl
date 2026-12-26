@@ -37,6 +37,7 @@ from .const import (
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
 from .kopie import Copies
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
+from .osoby import async_setup_people
 from .panel import (
     COPIES,
     async_current_settings,
@@ -200,6 +201,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await copies.async_start(await async_current_settings(hass))
     await async_setup_boards(hass)
     await async_setup_panel(hass)
+    await async_setup_people(hass)
     return True
 
 

@@ -11,6 +11,9 @@ _SPEC = importlib.util.spec_from_file_location("logic", _PATH)
 logic = importlib.util.module_from_spec(_SPEC)
 sys.modules["logic"] = logic
 _SPEC.loader.exec_module(logic)
+_PLACES = importlib.util.spec_from_file_location("miejsca", _PATH.parent / "miejsca.py")
+miejsca = importlib.util.module_from_spec(_PLACES)
+_PLACES.loader.exec_module(miejsca)
 
 ALARM = {
     "identifier": "PL-CAP-RCB-20261220T192450-B1894E03",
@@ -118,6 +121,48 @@ class LogicTest(unittest.TestCase):
             ],
             ["P1", "P3"],
         )
+
+    def test_accounts_and_people(self):
+        me = logic.clean_account({}, {"areas": ["3064", 5], "level": "P9", "badge": 0})
+        self.assertEqual(me, {"areas": ["3064"], "level": "P4", "badge": True})
+        observed = ["PL", "3064", "3021"]
+        self.assertEqual(logic.my_areas(me, observed), ["3064"])
+        default = logic.clean_account({}, {})
+        self.assertEqual(logic.my_areas(default, observed), ["3064", "3021"])
+        self.assertTrue(logic.at_home("3064", ["30"]))
+        self.assertTrue(logic.at_home("3021", ["3021011"]))
+        self.assertFalse(logic.at_home("1201", ["PL", "3064"]))
+        bad = {"travel": 1, "travel_wait": 99, "summary_time": "25:00"}
+        bad |= {"summary_days": [6, 0, 9], "phone": "notify.x"}
+        person = logic.clean_person({}, bad)
+        self.assertEqual(
+            (person["travel"], person["travel_wait"], person["summary_time"]),
+            (False, 30, "07:00"),
+        )
+        self.assertEqual((person["summary_days"], person["phone"]), ([0, 6], ""))
+        phone = logic.clean_person(person, {"phone": "mobile_app_x"})
+        self.assertEqual(phone["phone"], "mobile_app_x")
+        self.assertEqual(logic.clean_person(phone, {"phone": ""})["phone"], "")
+
+    def test_places(self):
+        places = miejsca.Places.load()
+        for point, code in (
+            ((52.41, 16.93), "3064"),
+            ((52.33, 16.8), "3021"),
+            ((49.97, 20.43), "1201"),
+            ((54.35, 18.65), "2261"),
+            ((52.52, 13.4), None),
+        ):
+            self.assertEqual(places.county(*point), code)
+        self.assertEqual(places.name("1201"), "powiat bocheński")
+        self.assertEqual(places.name("3064"), "Poznań")
+
+    def test_counties_on_the_map(self):
+        one = logic.coverage(["1201", "3064011"])
+        self.assertEqual(one["county_codes"], ["1201", "3064"])
+        self.assertEqual(one["whole_codes"], [])
+        self.assertEqual(logic.coverage(["12", "3064"])["whole_codes"], ["12"])
+        self.assertEqual(len(logic.coverage(["PL"])["whole_codes"]), 16)
 
     def test_coverage(self):
         self.assertEqual(logic.coverage(["3064"])["scope"], "powiat")
