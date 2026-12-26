@@ -55,8 +55,10 @@ const begin = async () => {
   draw = () => {
     const root = home()?.shadowRoot?.querySelector("home-assistant-main")?.shadowRoot?.querySelector("ha-sidebar")?.shadowRoot;
     if (!root || !me) return;
-    if (watched !== root) { watcher.disconnect(); watcher.observe(root, { childList: true, subtree: true }); watched = root; }
+    if (watched !== root) { watcher.disconnect(); watcher.observe(root, { childList: true, subtree: true, attributeFilter: ["id", "href", "data-panel"] }); watched = root; }
     const item = root.querySelector(`#sidebar-panel-${PANEL}, [data-panel="${PANEL}"], a[href="/${PANEL}"]`);
+    // Podczas startu Home Assistant potrafi oddać naszą pozycję innemu widokowi, razem z liczbą
+    for (const mark of root.querySelectorAll(".badge.agp")) if (mark.parentElement !== item) mark.remove();
     if (!item) return;
     const shown = badge(home().hass, me, colors);
     put(item, "start", shown);
