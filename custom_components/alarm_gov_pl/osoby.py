@@ -186,6 +186,11 @@ class People:
         chosen = self.person(entity_id)["phone"]
         if chosen:
             return chosen if self._hass.services.has_service("notify", chosen) else None
+        return next(iter(self._own_phones(entity_id)), None)
+
+    def _own_phones(self, entity_id: str) -> list[str]:
+        """Telefony przypisane do osoby. Pierwszy to ten, który podaje położenie."""
+        found: list[str] = []
         state = self._hass.states.get(entity_id)
         entities, devices = er.async_get(self._hass), dr.async_get(self._hass)
         source = state.attributes.get("source") if state else None
@@ -196,9 +201,9 @@ class People:
                 continue
             device = devices.async_get(entity.device_id)
             name = f"mobile_app_{slugify(device.name or '')}" if device else ""
-            if self._hass.services.has_service("notify", name):
-                return name
-        return None
+            if name not in found and self._hass.services.has_service("notify", name):
+                found.append(name)
+        return found
 
     def _shown_account(self, user_id: str | None) -> dict[str, Any] | None:
         if not user_id:
@@ -215,6 +220,7 @@ class People:
                 "mine": state.attributes.get("user_id") == user_id,
                 "account": self._shown_account(state.attributes.get("user_id")),
                 "found_phone": self.phones().get(self.phone(state.entity_id) or ""),
+                "own_phones": len(self._own_phones(state.entity_id)),
                 "located": "latitude" in state.attributes,
                 **self.person(state.entity_id),
             }

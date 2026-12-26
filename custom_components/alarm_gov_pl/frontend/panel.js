@@ -654,9 +654,10 @@ class AlarmGovPlPanel extends HTMLElement {
         } catch (err) { this._toast(`Nie udało się: ${err.message}`); }
       } }, "Wyślij próbę");
       const phones = Object.entries(me.phones), found = person.found_phone;
-      const phone = phones.length ? el("label", { className: "set tall" }, el("span", {}, "Telefon"), el("select", { onchange: (ev) => set({ phone: ev.target.value }) },
+      // Jeden telefon przypisany do osoby: nie ma czego wybierać
+      const phone = phones.length && (person.phone || person.own_phones !== 1) ? el("label", { className: "set tall" }, el("span", {}, "Telefon"), el("select", { onchange: (ev) => set({ phone: ev.target.value }) },
         el("option", { value: "", selected: !person.phone }, `sam znajdź${!person.phone ? ` (${found || "nie znaleziono"})` : ""}`), ...phones.map(([id, name]) => el("option", { value: id, selected: id === person.phone }, name))))
-        : note(found ? `Telefon: ${found}` : "Nie znam Twojego telefonu. Administrator może go tu wybrać.");
+        : el("div", { className: "set tall" }, el("span", {}, "Telefon"), found ? el("div", {}, found, " ", el("span", { className: "muted" }, "z ustawień osoby")) : note( "Nie znam Twojego telefonu. Administrator może go tu wybrać."));
       const wait = (value) => `Czekaj w nowym powiecie: ${value ? `${value} min` : "wcale"}`, title = el("span", {}, wait(person.travel_wait));
       const others = me.others.filter((item) => item.id !== person.id), tell = el("div", { className: "colors" }, ...others.map((item) => el("label", {},
         el("input", { type: "checkbox", value: item.id, checked: person.travel_tell.includes(item.id), onchange: () => set({ travel_tell: [...tell.querySelectorAll("input:checked")].map((node) => node.value) }) }), item.name)));

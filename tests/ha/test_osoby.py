@@ -19,6 +19,8 @@ from custom_components.alarm_gov_pl.domownicy import (
 )
 from custom_components.alarm_gov_pl.osoby import async_get_people, async_setup_people
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -229,6 +231,36 @@ def tap(hass, call, index=0):
 def alert(identifier, priority, *codes, **more):
     data = {"identifier": identifier, "priority": priority, "teryt": list(codes)}
     return {**data, "type": "new", "headline": f"Alarm {identifier}", **more}
+
+
+async def test_own_phones(hass, world):
+    """Telefon bierzemy z osoby, a wybór ma sens dopiero przy dwóch."""
+    people, _source, _sent, _other, _move = world
+    entry = MockConfigEntry(domain="mobile_app")
+    entry.add_to_hass(hass)
+    trackers = []
+    for name in ("ala", "olek"):
+        device = dr.async_get(hass).async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={("mobile_app", name)},
+            name=name.title(),
+        )
+        tracker = er.async_get(hass).async_get_or_create(
+            "device_tracker", "mobile_app", name, device_id=device.id
+        )
+        trackers.append(tracker.entity_id)
+    await people.async_set_person("person.ala", {"phone": ""})
+
+    def shown(source, *own):
+        state = {"device_trackers": list(own), "source": source}
+        hass.states.async_set("person.ala", "home", state)
+        ala = next(p for p in people.listed("", True) if p["id"] == "person.ala")
+        return people.phone("person.ala"), ala["own_phones"]
+
+    first, second = trackers
+    assert shown(None) == (None, 0)
+    assert shown(first, first) == ("mobile_app_ala", 1)
+    assert shown(second, first, second) == ("mobile_app_olek", 2)
 
 
 async def test_hidden(hass, world, hass_ws_client):

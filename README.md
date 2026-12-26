@@ -123,7 +123,7 @@ Przycisk pod paskiem na Mapie. Każde konto ustawia swoje, administrator także 
 - **Ostrzeżenia tam, gdzie jesteś:** poza Twoją okolicą telefon dostaje ostrzeżenia dla powiatu, w którym akurat jest. W nowym powiecie czeka od 0 do 30 minut (na start 10), żeby nie zgłaszać każdego mijanego. P1 przychodzi zawsze od razu. Możesz powiadamiać też innych domowników. Po instalacji wyłączone.
 - **Poranne podsumowanie:** jedno ciche powiadomienie o tym, co obowiązuje w Twojej okolicy. Godzina, dni tygodnia i poziomy do wyboru. Gdy nic nie obowiązuje, nie przychodzi, chyba że to włączysz. Po instalacji wyłączone.
 
-Dwie ostatnie funkcje działają dla osób z Home Assistanta (Ustawienia → Osoby) z przypisanym telefonem, a ostrzeżenia w podróży wymagają udostępniania lokalizacji w aplikacji. Powiat integracja ustala sama, z granic zapisanych w paczce, więc położenie nie opuszcza Home Assistanta.
+Dwie ostatnie funkcje działają dla osób z Home Assistanta (Ustawienia → Osoby) z przypisanym telefonem (przy kilku telefonach wybierasz właściwy), a ostrzeżenia w podróży wymagają udostępniania lokalizacji w aplikacji. Powiat integracja ustala sama, z granic zapisanych w paczce, więc położenie nie opuszcza Home Assistanta.
 
 ### Domownicy
 
