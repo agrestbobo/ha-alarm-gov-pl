@@ -302,6 +302,7 @@ class AlarmGovPlPanel extends HTMLElement {
   _show(name) {
     if (this._help) this._toggleHelp();
     for (const [key, tab] of Object.entries(this._tabs)) tab.hidden = key !== name;
+    if (name === "Ustawienia" && this._used) this._checkSetup(); // mogła wyjść nowa wersja schematów
     for (const button of this._nav.children) button.setAttribute("aria-selected", String(button.textContent === name));
     this.scrollIntoView();
   }
@@ -844,7 +845,8 @@ class AlarmGovPlPanel extends HTMLElement {
 
   // Schematy są częścią integracji, więc zawsze pasują do jej wersji
   async _bundled(kind) {
-    const response = await fetch(`/alarm_gov_pl/schematy/${kind}.yaml`, { cache: "no-cache" });
+    // Numer wersji w adresie, bo zaraz po aktualizacji przeglądarka potrafi oddać stary plik z pamięci
+    const response = await fetch(`/alarm_gov_pl/schematy/${kind}.yaml${new URL(import.meta.url).search}`, { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const yaml = await response.text();
     if (kind !== "meshcore") return yaml;

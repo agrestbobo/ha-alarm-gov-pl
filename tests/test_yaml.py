@@ -60,6 +60,15 @@ class YamlTest(unittest.TestCase):
                     set(re.findall(r"!input (\w+)", text)),
                 )
 
+    def test_page_asks_the_server_for_blueprints(self):
+        """Stary plik z pamięci przeglądarki ukrywał podpowiedź o nowszej wersji."""
+        panel = ROOT / "custom_components/alarm_gov_pl/frontend/panel.js"
+        text = panel.read_text(encoding="utf-8")
+        self.assertIn(
+            'schematy/${kind}.yaml${new URL(import.meta.url).search}`, { cache: "no-store" }',
+            text,
+        )
+
     def test_bundled_blueprints_are_the_same(self):
         bundled = ROOT / "custom_components/alarm_gov_pl/frontend/schematy"
         for file in BLUEPRINTS.glob("*.yaml"):
