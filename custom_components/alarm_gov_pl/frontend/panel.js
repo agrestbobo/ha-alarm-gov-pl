@@ -75,7 +75,7 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .number{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:12px;padding:0 7px;box-sizing:border-box;font-size:13px;font-weight:600;margin-left:6px}
 .rest{padding-top:6px}
 .set{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.set span{min-width:0}.set select,.set input[type=time]{width:auto;max-width:60%}
-.set.tall{display:grid;justify-content:stretch;gap:6px;padding:8px 0}.set.tall select{width:100%;max-width:none}
+.set.tall{display:grid;align-content:start;justify-content:stretch;gap:6px;padding:8px 0}.set.tall select{width:100%;max-width:none}
 input[type=time]{font:inherit;font-size:14px;padding:8px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
 input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--primary-color)}
 .sw{appearance:none;flex:none;margin:0;width:46px;height:26px;border-radius:13px;cursor:pointer;background:radial-gradient(circle at 13px 13px,#fff 9px,transparent 10px),var(--disabled-text-color,#888)}
@@ -656,8 +656,8 @@ class AlarmGovPlPanel extends HTMLElement {
       const phones = Object.entries(me.phones), found = person.found_phone;
       // Jeden telefon przypisany do osoby: nie ma czego wybierać
       const phone = phones.length && (person.phone || person.own_phones !== 1) ? el("label", { className: "set tall" }, el("span", {}, "Telefon"), el("select", { onchange: (ev) => set({ phone: ev.target.value }) },
-        el("option", { value: "", selected: !person.phone }, `sam znajdź${!person.phone ? ` (${found || "nie znaleziono"})` : ""}`), ...phones.map(([id, name]) => el("option", { value: id, selected: id === person.phone }, name))))
-        : el("div", { className: "set tall" }, el("span", {}, "Telefon"), found ? el("div", {}, found, " ", el("span", { className: "muted" }, "z ustawień osoby")) : note( "Nie znam Twojego telefonu. Administrator może go tu wybrać."));
+        el("option", { value: "", selected: !person.phone }, `z ustawień HA${!person.phone ? ` (${found || "nie znaleziono"})` : ""}`), ...phones.map(([id, name]) => el("option", { value: id, selected: id === person.phone }, name))))
+        : el("div", { className: "set tall" }, el("span", {}, "Telefon"), found ? el("div", {}, found, " ", el("span", { className: "muted" }, "z ustawień HA")) : note( "Nie znam Twojego telefonu. Administrator może go tu wybrać."));
       const wait = (value) => `Czekaj w nowym powiecie: ${value ? `${value} min` : "wcale"}`, title = el("span", {}, wait(person.travel_wait));
       const others = me.others.filter((item) => item.id !== person.id), tell = el("div", { className: "colors" }, ...others.map((item) => el("label", {},
         el("input", { type: "checkbox", value: item.id, checked: person.travel_tell.includes(item.id), onchange: () => set({ travel_tell: [...tell.querySelectorAll("input:checked")].map((node) => node.value) }) }), item.name)));
