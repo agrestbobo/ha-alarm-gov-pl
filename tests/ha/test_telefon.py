@@ -110,9 +110,9 @@ async def test_reading_is_repeated(hass, tmp_path):
     }
     hass.bus.async_fire("alarm_gov_pl_alert", new)
     await asyncio.sleep(1)
-    assert spoken()[4] == "Próba. próba. Poznań. "
+    assert spoken()[4] == "Próba. próba. Poznań."
     assert set(spoken()[5:]) == {
-        "Próba. Zmiana ostrzeżenia. próba. powiat. ",
+        "Próba. Zmiana ostrzeżenia. próba. powiat.",
         "Próba. Zmiana ostrzeżenia. próba. powiat",
     }
     last = [call.data for call in sent if "title" in call.data][-1]

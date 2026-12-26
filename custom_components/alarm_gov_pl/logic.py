@@ -255,7 +255,7 @@ def what_changed(
         "first_sent": order[0].get("sent") if order else None,
         "previous_expires": order[-1].get("expires") if order else None,
         # Tylko gdy obszar jest inny
-        "previous_area": area if area != alert.get("areaDesc") else None,
+        "previous_area": area if area and area != alert.get("areaDesc") else None,
     }
 
 

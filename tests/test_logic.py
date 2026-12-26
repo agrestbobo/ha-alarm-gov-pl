@@ -290,8 +290,10 @@ class LogicTest(unittest.TestCase):
             },
         )
         # Poprzedni obszar tylko wtedy, gdy się zmienił
-        small = logic.what_changed({**c, "areaDesc": "powiat włodawski"}, history)
-        self.assertEqual(small["previous_area"], ALARM["areaDesc"])
+        wide = logic.merge_history([], [{**b, "areaDesc": "lubelskie"}], NOW, 30, 50)
+        for area, before in (("powiat włodawski", "lubelskie"), ("lubelskie", None)):
+            found = logic.what_changed({**c, "areaDesc": area}, wide)
+            self.assertEqual(found["previous_area"], before)
         self.assertFalse(logic.what_changed(a, history)["changed"])
         self.assertEqual(
             logic.what_changed(c, []),

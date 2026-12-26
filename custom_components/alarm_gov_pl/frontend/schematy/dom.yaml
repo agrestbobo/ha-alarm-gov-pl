@@ -16,7 +16,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 7
+    Wersja schematu: 8
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -342,7 +342,7 @@ actions:
       # Głośność i to, co grało. Radio wróci samo, Spotify trzeba wznowić ręcznie.
       poprzednie: >-
         {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% set u = state_attr(g, 'media_content_id') | string %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level') | float(-1), 'u': u if is_state(g, 'playing') and u.startswith('http') else '', 't': state_attr(g, 'media_content_type') or 'music'}] %}{% endfor %}{{ ns.l }}
-      tekst: &tekst "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area if alert.area | length < 80 else '' }}. {{ (alert.instruction or '')[:200] }}"
+      tekst: &tekst "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise }}{{ 'Zmiana ostrzeżenia. ' if alert.type == 'updated' else '' if alert.test or alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area if alert.area | length < 80 else '' }}. {{ (alert.instruction or '')[:200] }}"
       # Przebieg: skąd liczymy czas, co się właśnie dzieje i kiedy zgłoszono to ostrzeżenie
       # Zgaszona żarówka nie mówi, jaki ma kolor, a zapali się potem w ostatnim, czyli czerwonym
       zgaszone: "{{ expand(swiatla) | selectattr('state', 'eq', 'off') | map(attribute='entity_id') | list if po_alarmie == 'przywroc' else [] }}"
