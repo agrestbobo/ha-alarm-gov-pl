@@ -318,7 +318,7 @@ actions:
       message: "{{ trigger.event.data.area }}. {{ trigger.event.data.instruction }} (alarm.gov.pl)"
 ```
 
-Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `changed` (czy zastąpiło wcześniejsze), `first_sent` (pierwsze ostrzeżenie z serii), `previous_expires` (poprzedni koniec), `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
+Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `changed` (czy zastąpiło wcześniejsze), `first_sent` (pierwsze ostrzeżenie z serii), `previous_expires` (poprzedni koniec), `previous_area` (poprzedni obszar, gdy się zmienił), `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
 
 ### Rozdzielanie według zasięgu
 

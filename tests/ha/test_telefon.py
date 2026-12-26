@@ -96,6 +96,31 @@ async def test_reading_is_repeated(hass, tmp_path):
     assert acked[0].data["identyfikator"] == "TEST-1"
     assert [c.data["message"] for c in sent].count("command_stop_tts") == 1
     assert len(spoken()) == 4
+    # Nowsza wersja przerywa dzwonienie starej i mówi, że to zmiana
+    old = {**alert, "identifier": "TEST-2", "instruction": ""}
+    hass.bus.async_fire("alarm_gov_pl_alert", old)
+    await asyncio.sleep(0.1)
+    new = {
+        **old,
+        "identifier": "TEST-3",
+        "type": "updated",
+        "original_identifier": "TEST-2",
+        "area": "powiat",
+        "previous_area": "Poznań",
+    }
+    hass.bus.async_fire("alarm_gov_pl_alert", new)
+    await asyncio.sleep(1)
+    assert spoken()[4] == "Próba. próba. Poznań. "
+    assert set(spoken()[5:]) == {
+        "Próba. Zmiana ostrzeżenia. próba. powiat. ",
+        "Próba. Zmiana ostrzeżenia. próba. powiat",
+    }
+    last = [call.data for call in sent if "title" in call.data][-1]
+    assert last["title"] == "🔴 P1, zmiana: próba"
+    assert last["message"].startswith("powiat\nWcześniej: Poznań")
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
 
 
 async def test_change_says_what_changed(hass):
