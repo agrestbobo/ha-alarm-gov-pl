@@ -10,7 +10,7 @@ const load = (name) => {
   const code = readFileSync(new URL(`../custom_components/alarm_gov_pl/frontend/${name}.js`, import.meta.url), "utf8");
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 };
-const { collect, filter, ringing, paint } = await load("mapa");
+const { collect, filter, ringing, paint, extent } = await load("mapa");
 const { nearby, badge } = await load("menu");
 const { SHAPES, VIEW } = await load("wojewodztwa");
 
@@ -95,3 +95,9 @@ assert.strictEqual(badge(hass, { ...mine, areas: ["PL"] }).color, "#e53935");
 assert.strictEqual(badge(hass, { ...mine, level: "P1" }), null);
 assert.strictEqual(badge(hass, { ...mine, badge: false }), null);
 assert.strictEqual(badge(hass, null), null);
+
+// Obszar wpisu: całe województwo, same powiaty albo jedno i drugie
+const shapesOf = JSON.parse(readFileSync(new URL("../custom_components/alarm_gov_pl/frontend/powiaty.json", import.meta.url), "utf8")).powiaty;
+assert.deepStrictEqual(extent({ priority: "P2", voivodeship_codes: ["18", "12"], county_codes: ["1817", "1821"], whole_codes: ["12"] }, shapesOf), { whole: ["12"], parts: ["1817", "1821"] });
+assert.deepStrictEqual(extent({ priority: "P3", voivodeship_codes: ["30"] }, shapesOf), { whole: ["30"], parts: [] });
+assert.deepStrictEqual(extent({ priority: "P3" }, shapesOf), { whole: [], parts: [] });

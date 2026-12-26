@@ -162,7 +162,7 @@ Dla ciekawych, co się gdzie dzieje. Karta **Ostrzeżenia dla Polski – mapa** 
 3. Dodaj kartę **Ostrzeżenia dla Polski – mapa**.
 
 - **Powiat** z ostrzeżeniem ma pełny kolor, a jego województwo ten sam kolor półprzezroczysty, według najwyższego poziomu. Ostrzeżenie dla całego województwa barwi je w całości. Miasta na prawach powiatu mają też kropkę, bo na mapie kraju są bardzo małe.
-- Dotknięcie województwa przybliża je i zostawia na listach tylko jego ostrzeżenia, dotknięcie ostrzeżenia rozwija pełną treść.
+- Dotknięcie województwa przybliża je i zostawia na listach tylko jego ostrzeżenia, dotknięcie ostrzeżenia rozwija pełną treść i obrysowuje na mapie jego obszar. Na komputerze wystarczy najechać myszą, a najechanie na zaznaczony powiat podświetla na liście jego ostrzeżenia.
 - Mapę przełączysz między „Trwa teraz” i całym okresem. Historia: 1, 7 lub 30 dni.
 - Poziomy włączasz i wyłączasz przyciskami na górze.
 - Ćwiczenia są podpisane i nie barwią mapy.
