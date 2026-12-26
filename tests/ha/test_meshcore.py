@@ -62,7 +62,6 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         "lista_kanalow": "sensor.kanaly",
         "pamiec": memory,
         "telefony": [phone.id],
-        "dodatkowe": {},
         "pary": [
             {
                 "obszar": "Kraków (1261)",
@@ -104,7 +103,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         """Zwróć, co poszło w eter: {kanał: treść}."""
         before = len(radio)
         hass.bus.async_fire("alarm_gov_pl_alert", {**base, **data})
-        await asyncio.sleep(1)
+        await asyncio.sleep(2)  # schemat sam czeka sekundę przed nadaniem
         return {
             call.data["channel_idx"]: call.data["message"] for call in radio[before:]
         }
