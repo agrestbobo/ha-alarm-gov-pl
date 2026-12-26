@@ -32,8 +32,9 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(f"/{DOMAIN}", str(path), False)]
     )
-    for script in ("plansza", "karta", "mapa", "menu"):
+    for script in ("plansza", "karta", "mapa", "menu", "odswiez"):
         frontend.add_extra_js_url(hass, f"/{DOMAIN}/{script}.js?v={VERSION}")
+    websocket_api.async_register_command(hass, _ws_version)
     websocket_api.async_register_command(hass, _ws_details)
     websocket_api.async_register_command(hass, _ws_colors)
     websocket_api.async_register_command(hass, _ws_set_colors)
@@ -128,6 +129,17 @@ async def _ws_areas(
 ) -> None:
     """Obszary do wyboru w schemacie MeshCore."""
     connection.send_result(msg["id"], (await async_get_areas(hass)).async_options())
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/version"})
+@callback
+def _ws_version(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Strona otwarta przed aktualizacją pozna po tym, że trzeba ją odświeżyć."""
+    connection.send_result(msg["id"], {"version": VERSION})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/colors"})

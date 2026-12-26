@@ -62,7 +62,7 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 
 Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wybranego obszaru (przy konfiguracji i pobieraniu historii).
 
-**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta i odśwież stronę na tabletach. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
+**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta. Otwarte strony, także na tabletach, odświeżą się same. Gdy ktoś coś pisze albo jest w ustawieniach, zobaczy pasek z przyciskiem „Odśwież”. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
 
 ## Encje
 

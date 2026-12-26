@@ -273,7 +273,7 @@ class AlarmGovPlPanel extends HTMLElement {
               el("div", { className: "muted" }, "Zaznaczone konta mają przycisk „Wycisz alarm” na zakładce Mapa, a podczas alarmu także na karcie z mapą. Nowe konta mają go od razu, administrator zawsze. Nie dotyczy przycisku „Potwierdzam” w telefonie."),
               this._silencers),
             el("div", { className: "group" }, el("b", {}, "Plansza na ekranach"),
-              el("div", { className: "muted" }, "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie. Po zmianie wersji integracji odśwież tam stronę."),
+              el("div", { className: "muted" }, "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie."),
               this._screens,
               el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._sampleBoard() }, "Pokaż próbną planszę (bez syreny)"))),
             el("div", { className: "group" }, el("b", {}, "Kolory poziomów"),
