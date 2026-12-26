@@ -72,7 +72,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
             {
                 "obszar": "Kraków (1261)",
                 "kanal": "#kraj",
-                "poziomy": ["P1"],
+                "poziomy": ["P1", "P2"],  # spadek na P2 i tak idzie bez pytania
                 "wysylanie": "pytaj",
             },
         ],
@@ -108,7 +108,15 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
             call.data["channel_idx"]: call.data["message"] for call in radio[before:]
         }
 
-    first = await report(type="new", priority="P1", identifier="A-00000001")
+    # Miejsce z tytułu nie powtarza się obok obszaru
+    title = "Silny wiatr nad miastem — Kraków"
+    first = await report(
+        type="new", priority="P1", identifier="A-00000001", headline=title
+    )
+    assert first[1] == (
+        "🔴P1 ALARM: Silny wiatr nad miastem. Krakow."
+        " Zrodlo alarm.gov.pl, sprawdz oficjalnie"
+    )
     assert list(first) == [1]
     assert first[1].startswith("🔴P1 ALARM: Silny wiatr")
     # Udajemy, że ktoś kliknął „Wyślij” także na kanale publicznym
@@ -156,8 +164,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         original_headline="Silny wiatr nad miastem",
         still_priority="P1",
     )
-    assert end[1].startswith("🔴ODWOLANO P1: Silny wiatr")
-    assert ". NADAL TRWA P1. " in end[1]
+    assert end[1].startswith("🔴NADAL TRWA P1. Odwolano wczesniejsze: Silny wiatr")
     assert len(end[1].encode()) <= 130
     await hass.services.async_call(
         "automation", "turn_off", {"entity_id": "all"}, blocking=True

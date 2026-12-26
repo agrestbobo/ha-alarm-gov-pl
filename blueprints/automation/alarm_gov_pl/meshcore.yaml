@@ -19,7 +19,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 7
+    Wersja schematu: 8
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -320,6 +320,9 @@ actions:
         {% macro asc(t) %}{% set ns = namespace(t=t | string) %}{% for i in range(0, mapa | length, 2) %}{% set ns.t = ns.t | replace(mapa[i], mapa[i + 1]) %}{% endfor %}{{ ns.t | regex_replace('\s+', ' ') | regex_replace('[^ -~]', '') | trim }}{% endmacro %}
         {% set tytul = alert.original_headline if odwolanie and alert.original_headline else alert.headline %}
         {% set tytul = tytul | string | replace('TEST: ', '') %}
+        {# RCB dopisuje powiaty także do tytułu, a miejsce podajemy osobno #}
+        {% set czesci = tytul.split(' — ') %}
+        {% set tytul = czesci[0] | trim if czesci | length == 2 and czesci[1].split(',')[0] | trim in alert.area | string else tytul %}
         {% set wiecej = asc(alert.short_message or alert.description or '') %}
         {% set opis = asc(tytul) if tytul | length >= 12 or odwolanie else wiecej if wiecej | lower | regex_search('^' ~ asc(tytul) | lower) else asc(tytul ~ '. ' ~ wiecej) %}
         {% set ile = alert.area | string | regex_findall(',') | count + 1 %}
@@ -329,7 +332,7 @@ actions:
         {% set gdzie = 'cala Polska' if alert.scope == 'kraj' else 'woj. ' ~ asc(alert.voivodeships[w.index(moj)] if moj in w else alert.voivodeships[0]) ~ ' i inne' if w | count > 1 else asc(obszar) | replace('powiat ', 'pow. ') %}
         {% set e = as_datetime(alert.expires or '', none) %}
         {% if odwolanie %}
-        {% set start = 'ODWOLANO ' ~ alert.priority ~ ': ' %}{% set koniec = ('. NADAL TRWA ' ~ alert.still_priority if alert.get('still_priority') else '') ~ '. ' ~ now().strftime('%H:%M') ~ '. Zrodlo alarm.gov.pl' %}
+        {% set start = 'NADAL TRWA ' ~ alert.still_priority ~ '. Odwolano wczesniejsze: ' if alert.get('still_priority') else 'ODWOLANO ' ~ alert.priority ~ ': ' %}{% set koniec = '. ' ~ now().strftime('%H:%M') ~ '. Zrodlo alarm.gov.pl' %}
         {% else %}
         {% set start = ('ZMIANA ' if alert.type == 'updated' else '') ~ alert.priority ~ (' ALARM' if alert.priority == 'P1' else '') ~ (' (bylo ' ~ alert.previous_priority ~ ')' if alert.type == 'updated' and alert.get('previous_priority') else '') ~ ': ' %}
         {% set koniec = ('. Do ' ~ as_local(e).strftime('%H:%M' if as_local(e).date() == now().date() else '%d.%m %H:%M') if e else '') ~ '. Zrodlo alarm.gov.pl, sprawdz oficjalnie' %}
@@ -343,14 +346,14 @@ actions:
         {{ ('✅' if odwolanie and not alert.get('still_priority') else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.still_priority if odwolanie else alert.priority, '🔵')) ~ start ~ opis ~ '. ' ~ gdzie ~ koniec }}
       dopisek: "{{ 'PRÓBA, nic nie zostanie nadane.' if alert.test else '' }}"
   - variables:
-      # Ostrzeżenie zmieniło się tak, że kanał już by go nie dostał, np. spadło z P1 na P2
+      # Kanał dostał wyższy poziom albo po zmianie już by ostrzeżenia nie dostał. O tym mówimy bez pytania
       nizej: >-
-        {% set ns = namespace(n=[]) %}{% if alert.type == 'updated' and etap == 'od razu' %}{% for i in nadane %}{% set k = spis | select('search', '\(' ~ i ~ '\)$') | map('regex_replace', ' \([0-9]+\)$', '') | first | default('') | lower %}{% if k and k not in nazwy | map('lower') | list %}{% set ns.n = ns.n + [i] %}{% endif %}{% endfor %}{% endif %}{{ ns.n }}
+        {% set ns = namespace(n=[]) %}{% if alert.type == 'updated' %}{% set spadek = '' < (alert.get('previous_priority') or '') < alert.priority %}{% for i in nadane %}{% set k = spis | select('search', '\(' ~ i ~ '\)$') | map('regex_replace', ' \([0-9]+\)$', '') | first | default('') | lower %}{% if k and (spadek or k not in nazwy | map('lower') | list) %}{% set ns.n = ns.n + [i] %}{% endif %}{% endfor %}{% endif %}{{ ns.n }}
       numery: >-
         {% set ns = namespace(n=[]) %}
         {% if etap == 'samo' %}{% set ns.n = trigger.event.data.numery %}{% elif odwolanie and etap == 'pytaj' %}{% elif odwolanie %}{% set ns.n = nadane %}
         {% else %}{% for n in nazwy if (n in nazwy_od_razu) == (etap == 'od razu') %}{% for o in spis if o | regex_replace(' \([0-9]+\)$', '') | lower == n | lower %}{% set ns.n = ns.n + [o | regex_findall('\(([0-9]+)\)$') | first | int] %}{% endfor %}{% endfor %}{% endif %}
-        {{ (ns.n + nizej) | unique | list }}
+        {{ (ns.n + nizej if etap == 'od razu' else ns.n | reject('in', nizej)) | unique | list }}
       kanaly: >-
         {% set ns = namespace(n=[]) %}{% for i in numery %}{% set ns.n = ns.n + [spis | select('search', '\(' ~ i ~ '\)$') | map('regex_replace', ' \([0-9]+\)$', '') | first | default('kanał ' ~ i, true)] %}{% endfor %}{{ ns.n }}
   # Inny region, nieznany kanał albo odwołanie czegoś, czego nie wysłano

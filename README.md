@@ -273,7 +273,8 @@ Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pocho
 - „Od razu” działa tylko na kanałach prywatnych. Kanały z # i Public słyszą obcy, więc schemat zawsze najpierw zapyta.
 - Ostrzeżenie dla całego kraju idzie tylko na kanały z wierszy „cała Polska”.
 - Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane, także w jednej z wcześniejszych wersji.
-- Gdy ostrzeżenie spadnie poniżej poziomu wybranego dla kanału, który je dostał, wiadomość o tym też idzie sama, np. „ZMIANA P2 (bylo P1)”.
+- Gdy poziom spadnie, kanał, który dostał ostrzeżenie, dostaje wiadomość bez pytania, np. „ZMIANA P2 (bylo P1)”.
+- Jeśli po odwołaniu trwa tam inne pilne ostrzeżenie, wiadomość zaczyna się od „NADAL TRWA P1”.
 - Jeśli głośny alarm zasłoni pytanie, przyjdzie ono jeszcze raz po „Potwierdzam”.
 - Gdy ktoś inny nadał to samo w ostatnich 30 minutach, pytanie o tym powie. Liczy się tytuł i miejsce, więc pożar w innym powiecie to osobne ostrzeżenie.
 - Po wysłaniu widzisz wynik: ile przekaźników powtórzyło wiadomość albo dlaczego nie wyszła.

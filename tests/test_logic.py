@@ -429,6 +429,7 @@ class LogicTest(unittest.TestCase):
         ours = fire.format("bocheński", "małopolskie")
         for message, expected in (
             ("P3: Pozar obiektu - pow. bochenski", True),
+            ("🟡P3: Pozar obiektu. pow. bochenski, woj. malopolskie", True),
             ("P3: Pozar obiektu - pow. boche..", True),
             ("P3: Pozar obiektu - pow. kielecki", False),
             ("P3: Pozar obiektu — powiat. Uwaga", True),

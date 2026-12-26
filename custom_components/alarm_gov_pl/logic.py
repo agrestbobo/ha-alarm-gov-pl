@@ -344,7 +344,9 @@ def same_warning(message: Any, headline: Any, area: Any = "") -> bool:
 
     Początek tytułu bywa taki sam w całej Polsce, więc liczy się też miejsce.
     """
-    start = plain(headline).removeprefix("test: ")[:18].strip()
+    # Po myślniku w tytule jest już miejsce, porównywane niżej
+    title = str(headline or "").split(" — ")[0]
+    start = plain(title).removeprefix("test: ")[:18].strip()
     text = plain(message)
     if len(start) <= 5 or start not in text or "odwol" in text:
         return False
