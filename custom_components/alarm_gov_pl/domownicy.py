@@ -32,6 +32,7 @@ from .logic import (
     touches,
 )
 from .osoby import People, async_get_people
+from .stan import METER
 
 _LOGGER = logging.getLogger(__name__)
 _DATA = f"{DOMAIN}_domownicy"
@@ -144,6 +145,7 @@ class Household:
 
     # ---- „Jestem bezpieczny” ----
 
+    @METER.task
     async def async_on_alert(self, event: Event) -> None:
         """Ostrzeżenie dla domu: zapytaj wszystkich wybranych."""
         alert = event.data
@@ -401,6 +403,7 @@ class Household:
                 await self._confirm(person)
                 return
 
+    @METER.task
     async def async_tick(self, _now: datetime | None = None) -> None:
         """Przypomnienia i terminy."""
         now = time.time()

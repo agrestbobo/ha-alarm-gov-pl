@@ -54,6 +54,7 @@ from .logic import (
     what_changed,
 )
 from .source import async_get_source
+from .stan import METER
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -139,6 +140,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self._started = True
         await self.async_refresh()
 
+    @METER.task
     async def _async_update_data(self) -> list[dict[str, Any]]:
         now = dt_util.utcnow()
         self.new_events = []
@@ -184,6 +186,11 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             {**describe(alert), **what_changed(alert, self._history)}
             for alert in active_alerts(alerts, now, *settings)
         ]
+
+    @property
+    def kept(self) -> int:
+        """Ile wpisów jest w historii tego obszaru."""
+        return len(self._history)
 
     async def _update_history(self, now: datetime, changed: bool) -> bool:
         """Uzupełnij historię z serwera. Zwraca True, gdy trzeba ją zapisać."""

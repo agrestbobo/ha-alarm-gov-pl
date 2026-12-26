@@ -298,6 +298,11 @@ async def test_settings_before_update(hass, hass_ws_client, hass_storage, house)
     assert len(await ask("copies")) == 1
     await version("0.1.0")
     assert "version" in str(await ask("version"))
+    usage = await ask("usage")
+    assert usage["files"] > 500000
+    assert (usage["areas"], usage["failed"]) == (1, 0)
+    assert usage["work"] > 0
+    assert usage["good"]
     await ask("set_colors", colors={"P1": "#123456"})
     entry = hass.config_entries.async_entries("alarm_gov_pl")[0]
     hass.config_entries.async_update_entry(entry, options={"panel": True})

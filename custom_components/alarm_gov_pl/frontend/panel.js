@@ -176,7 +176,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); this._loadHousehold(); if (this._hass.user?.is_admin) this._loadCopies(); this._checkSetup(); }
+    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); this._loadHousehold(); if (this._hass.user?.is_admin) { this._loadCopies(); this._loadUsage(); } this._checkSetup(); }
     this._renderNow();
     this._renderAreas();
     this._renderHistory();
@@ -283,6 +283,7 @@ class AlarmGovPlPanel extends HTMLElement {
             el("div", { className: "group" }, el("b", {}, "Kopia ustawień"),
               el("div", { className: "muted" }, "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, „Moją okolicę i podróże” i „Domowników”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia."),
               this._copies)),
+          this._usage = el("div"),
           el("section", { className: "card muted" },
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
             el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))));
@@ -428,6 +429,18 @@ class AlarmGovPlPanel extends HTMLElement {
       this._renderColors();
       this._toast(`Nie udało się zapisać kolorów: ${err.message}`);
     }
+  }
+
+  async _loadUsage() {
+    if (!this._usage) return;
+    const { card, tools } = await import(new URL(`stan.js${new URL(BASE).search}`, BASE).href);
+    const { number, at, span } = tools(true);
+    this._usage.replaceChildren(card({ pl: true, ha: this._hass.config?.version || "?", load: () => this._hass.callWS({ type: "alarm_gov_pl/usage" }), extra: (state) => [
+      ["Ostatnia odpowiedź alarm.gov.pl", at(state.good)],
+      ["Nieudane próby", `${number(state.failed)} ${state.uptime < 86400 ? `od startu, czyli od ${span(state.uptime)}` : "w ostatniej dobie"}`],
+      ["Obszary", number(state.areas)],
+      ["Wpisy w historii", number(state.history)],
+    ] }));
   }
 
   async _loadCopies() {

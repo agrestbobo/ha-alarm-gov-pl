@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time
 from typing import Any
 
 import voluptuous as vol
@@ -21,6 +22,7 @@ from .logic import LEVELS
 from .obszary import async_get_areas
 from .osoby import async_get_people
 from .source import async_get_source
+from .stan import async_usage
 
 _REGISTERED = f"{DOMAIN}_panel"
 COPIES = f"{DOMAIN}_kopie"
@@ -35,6 +37,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     for script in ("plansza", "karta", "mapa", "menu", "odswiez"):
         frontend.add_extra_js_url(hass, f"/{DOMAIN}/{script}.js?v={VERSION}")
     websocket_api.async_register_command(hass, _ws_version)
+    websocket_api.async_register_command(hass, _ws_usage)
     websocket_api.async_register_command(hass, _ws_details)
     websocket_api.async_register_command(hass, _ws_colors)
     websocket_api.async_register_command(hass, _ws_set_colors)
@@ -188,6 +191,29 @@ async def async_current_settings(hass: HomeAssistant) -> dict[str, Any] | None:
         "mine": (await async_get_people(hass)).settings(),
         "household": (await async_get_household(hass)).settings(),
     }
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/usage"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_usage(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Karta „Stan integracji”."""
+    source, day = async_get_source(hass), time.time() - 86400
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    connection.send_result(
+        msg["id"],
+        {
+            **await async_usage(hass),
+            "good": source.good,
+            "failed": sum(at > day for at in source.failed),
+            "areas": len(entries),
+            "history": sum(entry.runtime_data.kept for entry in entries),
+        },
+    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/copies"})

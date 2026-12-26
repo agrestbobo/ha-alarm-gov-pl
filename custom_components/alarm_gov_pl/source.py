@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from collections.abc import Awaitable, Callable
 from datetime import datetime
+import time
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -34,6 +36,10 @@ class AlarmGovPlSource:
         self._at: float | None = None
         self._alerts: list[dict[str, Any]] = []
         self._error: str | None = None
+        self.good: float | None = None  # ostatnia udana odpowiedź
+        self.failed: deque[float] = deque(
+            maxlen=1440
+        )  # nieudane próby, minuta po minucie
         self._details: dict[str, dict[str, Any]] = {}
         self._loading: dict[str, asyncio.Task[dict[str, Any]]] = {}
         self._areas: dict[Callable[[], Awaitable[None]], int] = {}
@@ -48,8 +54,10 @@ class AlarmGovPlSource:
                 try:
                     self._alerts = await self.client.active()
                     self._error = None
+                    self.good = time.time()
                 except AlarmGovPlError as err:
                     self._error = str(err)
+                    self.failed.append(time.time())
             # Nieudana próba też liczy się dla wszystkich, żeby nie dobijać serwera
             if self._error is not None:
                 raise AlarmGovPlError(self._error)

@@ -112,6 +112,7 @@ Zakładka **Ustawienia** (tylko dla administratora):
 - **Domownicy:** [„Jestem bezpieczny” i próba raz w miesiącu](#domownicy).
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
+- **Stan integracji:** ile zajmuje miejsca, ile pracuje procesor, jak długo się uruchamia i kiedy ostatnio odpowiedział serwer. Przycisk **Kopiuj** przygotuje dane do zgłoszenia, bez nazw i położeń.
 - **Kopia ustawień:** przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, „Moją okolicę i podróże” i „Domowników”. Dwie ostatnie kopie przywrócisz przyciskiem.
 
 ### Moja okolica i podróże

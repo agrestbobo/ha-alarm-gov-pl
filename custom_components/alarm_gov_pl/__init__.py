@@ -46,6 +46,7 @@ from .panel import (
     async_update_panel,
 )
 from .radio import async_get_radio
+from .stan import METER
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
@@ -210,7 +211,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) -> bool:
     """Uruchom obserwację jednego obszaru."""
     coordinator = AlarmGovPlCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
+    await METER.setup(hass, coordinator.async_config_entry_first_refresh())
     entry.runtime_data = coordinator
     entry.async_on_unload(
         coordinator.source.async_add_area(

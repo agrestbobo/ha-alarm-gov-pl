@@ -37,6 +37,7 @@ from .logic import (
 )
 from .miejsca import Places
 from .source import async_get_source
+from .stan import METER
 
 _LOGGER = logging.getLogger(__name__)
 _DATA = f"{DOMAIN}_osoby"
@@ -295,6 +296,7 @@ class People:
 
     # ---- co minutę ----
 
+    @METER.task
     async def async_tick(self, _now: datetime | None = None) -> None:
         """Podróże i podsumowania. Błąd jednej osoby nie zatrzymuje innych."""
         if self._busy:
