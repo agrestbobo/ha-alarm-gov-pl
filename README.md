@@ -91,17 +91,28 @@ Historia uzupełnia się z serwera (do 200 ostatnich komunikatów), więc od raz
 
 Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, później zmienisz to w opcjach obszaru („Widok Alerty w menu bocznym”).
 
-Zakładka **Mapa** otwiera się pierwsza: stan Twoich obszarów, przycisk **Wycisz alarm** i ta sama [mapa](#mapa-na-całą-zakładkę), którą można wstawić na dashboard.
+Zakładka **Mapa** otwiera się pierwsza. Na górze od razu widać, czy coś dotyczy [Twojej okolicy](#moja-okolica-i-podróże), a **Wycisz alarm** pojawia się podczas alarmu lub ostrzeżenia. Niżej jest ta sama [mapa](#mapa-na-całą-zakładkę), którą można wstawić na dashboard.
 
 Zakładka **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
 
 Zakładka **Ustawienia** (tylko dla administratora):
 
 - **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon, dom, MeshCore), ich stan (włączone, wyłączone, nie działa), dodawanie nowych, próby i ostatnie potwierdzenia.
-- **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
+- **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
-- **Kopia ustawień:** przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory i wybrane konta. Dwie ostatnie kopie przywrócisz przyciskiem.
+- **Kopia ustawień:** przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta oraz „Moją okolicę i podróże”. Dwie ostatnie kopie przywrócisz przyciskiem.
+
+### Moja okolica i podróże
+
+Przycisk pod paskiem na Mapie. Każde konto ustawia swoje, administrator także innym domownikom.
+
+- **Moja okolica:** które obszary są Twoje. Bez wyboru wszystkie dodane poza „cała Polska”. Od niej zależy pasek nad mapą, liczba w menu i podsumowanie. Zwykłych powiadomień na telefon nie zmienia, te ustawiasz w automatyzacji.
+- **Liczba w menu:** przy nazwie „Alerty” widać, ile ostrzeżeń trwa w Twojej okolicy, w kolorze najwyższego poziomu. Wybierasz poziomy albo wyłączasz.
+- **Ostrzeżenia tam, gdzie jesteś:** poza Twoją okolicą telefon dostaje ostrzeżenia dla powiatu, w którym akurat jest. W nowym powiecie czeka od 0 do 30 minut (na start 10), żeby nie zgłaszać każdego mijanego. P1 przychodzi zawsze od razu. Możesz powiadamiać też innych domowników. Po instalacji wyłączone.
+- **Poranne podsumowanie:** jedno ciche powiadomienie o tym, co obowiązuje w Twojej okolicy. Godzina, dni tygodnia i poziomy do wyboru. Gdy nic nie obowiązuje, nie przychodzi, chyba że to włączysz. Po instalacji wyłączone.
+
+Dwie ostatnie funkcje działają dla osób z Home Assistanta (Ustawienia → Osoby) z przypisanym telefonem, a ostrzeżenia w podróży wymagają udostępniania lokalizacji w aplikacji. Powiat integracja ustala sama, z granic zapisanych w paczce, więc położenie nie opuszcza Home Assistanta.
 
 ### Pomoc
 
@@ -125,20 +136,21 @@ Kolory są te same co w widoku Alerty. Nazwy obszarów pochodzą z urządzeń in
 
 ### Mapa na całą zakładkę
 
-Dla ciekawych, co się gdzie dzieje. Karta **Ostrzeżenia dla Polski – mapa** pokazuje województwa w kolorze najwyższego ostrzeżenia, listę trwających i historię.
+Dla ciekawych, co się gdzie dzieje. Karta **Ostrzeżenia dla Polski – mapa** pokazuje, które powiaty obejmują ostrzeżenia, listę trwających i historię.
 
 1. Dodaj w integracji obszar **cała Polska**. Bez niego zobaczysz tylko swoje obszary.
 2. **Edytuj dashboard → + (nowa zakładka) → Typ widoku: Panel (jedna karta).**
 3. Dodaj kartę **Ostrzeżenia dla Polski – mapa**.
 
-- Dotknięcie województwa zostawia na listach tylko jego ostrzeżenia, dotknięcie ostrzeżenia rozwija pełną treść.
+- **Powiat** z ostrzeżeniem ma pełny kolor, a jego województwo ten sam kolor półprzezroczysty, według najwyższego poziomu. Ostrzeżenie dla całego województwa barwi je w całości. Miasta na prawach powiatu mają też kropkę, bo na mapie kraju są bardzo małe.
+- Dotknięcie województwa przybliża je i zostawia na listach tylko jego ostrzeżenia, dotknięcie ostrzeżenia rozwija pełną treść.
 - Mapę przełączysz między „Trwa teraz” i całym okresem. Historia: 1, 7 lub 30 dni.
 - Poziomy włączasz i wyłączasz przyciskami na górze.
 - Ćwiczenia są podpisane i nie barwią mapy.
 - Gdy w domu trwa alarm, na górze pojawia się duży przycisk **Wycisz alarm**: przy działającej automatyzacji „Alarm w domu” albo niepotwierdzonej planszy. Widzą go tylko konta wybrane w Alerty → Ustawienia → **Kto może wyciszyć alarm**, a w ustawieniach karty możesz go wyłączyć.
 - Poza tym karta jest tylko do oglądania, nie włącza powiadomień ani alarmu.
 
-Historia sięga tak daleko, jak ustawisz w opcjach obszaru „cała Polska”. Granice województw pochodzą z [Natural Earth](https://www.naturalearthdata.com) (domena publiczna).
+Historia sięga tak daleko, jak ustawisz w opcjach obszaru „cała Polska”. Granice powiatów i województw: [Państwowy Rejestr Granic](https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic) (GUGiK), w wersji z [polska-geojson](https://github.com/ppatrzyk/polska-geojson) (MIT), uproszczone skryptem `tools/granice.py`.
 
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 
@@ -290,7 +302,7 @@ Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`,
 
 ### Rozdzielanie według zasięgu
 
-Pole `scope` mówi, jak duży jest obszar: `powiat`, `wojewodztwo` (więcej niż jeden powiat), `kraj` albo `nieznany`. Do tego `voivodeships` (nazwy), `voivodeship_codes` i `teryt` (wszystkie kody). Wystarczy dodać obszar „cała Polska” i jedną automatyzacją wysyłać ostrzeżenia na różne kanały:
+Pole `scope` mówi, jak duży jest obszar: `powiat`, `wojewodztwo` (więcej niż jeden powiat), `kraj` albo `nieznany`. Do tego `voivodeships` (nazwy), `voivodeship_codes`, `county_codes` (powiaty), `whole_codes` (województwa objęte w całości) i `teryt` (wszystkie kody). Wystarczy dodać obszar „cała Polska” i jedną automatyzacją wysyłać ostrzeżenia na różne kanały:
 
 ```yaml
 conditions:
@@ -305,6 +317,7 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 - nadania prawdziwego ostrzeżenia na MeshCore (sprawdzone na udawanych),
 - odwołania prawdziwego alarmu (testowane na zapisanych komunikatach),
 - iPhone’a,
+- ostrzeżeń w podróży na prawdziwym wyjeździe (sprawdzone na udawanych),
 - planszy na różnych modelach ekranów Google Cast.
 
 Jeśli masz takie urządzenie, napisz w [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues), jak poszło.

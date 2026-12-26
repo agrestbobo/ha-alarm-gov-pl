@@ -274,7 +274,7 @@ class AlarmGovPlPanel extends HTMLElement {
               this._colors,
               el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne"))),
             el("div", { className: "group" }, el("b", {}, "Kopia ustawień"),
-              el("div", { className: "muted" }, "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory i wybrane konta. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia."),
+              el("div", { className: "muted" }, "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta oraz „Moją okolicę i podróże”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia."),
               this._copies)),
           el("section", { className: "card muted" },
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
