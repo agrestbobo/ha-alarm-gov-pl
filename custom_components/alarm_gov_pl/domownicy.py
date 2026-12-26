@@ -29,6 +29,7 @@ from .logic import (
     clean_safety,
     drill_day,
     rank,
+    references,
     touches,
 )
 from .osoby import People, async_get_people
@@ -38,6 +39,7 @@ _LOGGER = logging.getLogger(__name__)
 _DATA = f"{DOMAIN}_domownicy"
 _TICK = timedelta(minutes=1)
 _ROUND = 12 * 3600  # sekund. Tyle najdłużej widać pytanie w widoku
+_CLOSE = 5 * 60  # tyle widać jeszcze „Wszyscy bezpieczni”
 _ANSWERS = 30 * 60  # sekund na potwierdzenie próby
 _ASK = 24 * 3600  # tyle ważne jest pytanie, czy zacząć próbę
 _ACTION = "ALARM_GOV_PL_D_"
@@ -83,6 +85,8 @@ class Household:
         self.drill = clean_drill({}, saved.get("proba", {}))
         self.round, self.test = saved.get("pytanie"), saved.get("trwa")
         self.last = saved.get("ostatnia")
+        if self.round:  # zapisane przed 0.15.0
+            self.round.setdefault("open", [self.round["id"]])
 
     async def async_save(self) -> None:
         """Zapisz i pokaż w widoku."""
@@ -152,18 +156,47 @@ class Household:
         if alert.get("test") or alert.get("exercise"):
             return
         if alert["type"] not in (TYPE_NEW, TYPE_UPDATED):
-            if self.round and self.round["id"] in (
-                alert.get("original_identifier"),
-                alert["identifier"],
-            ):
-                await self.async_finish("odwołane")
+            await self._called_off(
+                {alert.get("original_identifier"), alert["identifier"]}
+            )
             return
+        # Także wtedy, gdy nowa wersja jest już poniżej wybranego poziomu
+        if self._same(alert):
+            await self.async_save()
         home = await self._people.async_home_county()
         if home and touches(alert.get("teryt") or [], home):
             await self.async_ask(alert, self.asked)
 
+    def _same(self, alert: dict[str, Any]) -> bool:
+        """Czy to ostrzeżenie z trwającego pytania albo jego nowsza wersja."""
+        current = self.round
+        if not current or current.get("test"):
+            return False
+        old = {alert.get("original_identifier"), *references(alert)}
+        fresh = alert["identifier"]
+        if fresh not in current["open"] and not old & set(current["open"]):
+            return False
+        rest = [ident for ident in current["open"] if ident not in {*old, fresh}]
+        current["open"] = [*rest, fresh]
+        return True
+
+    async def _called_off(self, idents: set[str | None]) -> None:
+        """Pytanie kończy odwołanie ostatniego z ostrzeżeń, których dotyczy."""
+        current = self.round
+        if not current or current.get("test") or not idents & set(current["open"]):
+            return
+        current["open"] = [i for i in current["open"] if i not in idents]
+        if current["open"]:
+            await self.async_save()
+        else:
+            await self.async_finish("odwołane")
+
     async def async_ask(self, alert: dict[str, Any], who: list[str]) -> None:
-        """Zapytaj. Następny komunikat w ciągu godziny to nadal to samo pytanie."""
+        """Zapytaj. Kto już odpowiedział, dostaje pytanie znowu tylko przy wyższym poziomie.
+
+        Nowsza wersja ostrzeżenia i następne w ciągu godziny to nadal to samo pytanie.
+        """
+        same = self._same(alert)
         who = [person for person in who if person in self.asked]
         if (
             not self.safety["on"]
@@ -173,15 +206,28 @@ class Household:
             return
         now = time.time()
         current = self.round
-        if current and not current.get("test") and now - current["at"] < 3600:
-            who = [person for person in who if person not in current["people"]]
-            current["people"] |= {person: None for person in who}
+        headline = alert.get("headline") or "ostrzeżenie"
+        priority = alert.get("priority") or "P1"
+        if current and not current.get("test") and (same or now - current["at"] < 3600):
+            if not same:
+                current["open"].append(alert["identifier"])
+            higher = rank(priority) < rank(current["priority"])
+            if higher:
+                current |= {"at": now, "reminded": False}
+            else:
+                who = [person for person in who if person not in current["people"]]
+            if higher or same:
+                current |= {"headline": headline, "priority": priority}
+            current["people"] |= dict.fromkeys(who)
+            if who:
+                current["closed"] = False
         else:
             current = self.round = {
                 "id": alert["identifier"],
+                "open": [alert["identifier"]],
                 "at": now,
-                "headline": alert.get("headline") or "ostrzeżenie",
-                "priority": alert.get("priority") or "P1",
+                "headline": headline,
+                "priority": priority,
                 "people": dict.fromkeys(who),
                 "reminded": False,
             }
@@ -192,6 +238,7 @@ class Household:
         """Próba na prawdziwych telefonach, bez alarmu."""
         self.round = {
             "id": f"TEST-{time.time():.0f}",
+            "open": [],
             "at": time.time(),
             "headline": "próba, nie ma zagrożenia",
             "priority": "P1",
@@ -258,11 +305,15 @@ class Household:
                 quiet=not done,
             )
 
-    async def async_finish(self, why: str) -> None:
+    async def async_finish(self, why: str, keep: bool = False) -> None:
         """Koniec pytania. Kto nie odpowiedział, nie musi."""
         current, self.round = self.round, None
         if not current:
             return
+        if keep and not current.get("test"):
+            # Odpowiedzi zostają, żeby zmiana ostrzeżenia nie pytała od nowa
+            self.round = current
+            current |= {"closed": True, "reminded": True}
         _LOGGER.debug("Koniec pytania: %s", why)
         await self.async_save()
         for person, at in current["people"].items():
@@ -419,6 +470,14 @@ class Household:
             await self.async_save()
             waiting = [person for person, at in current["people"].items() if not at]
             await self._question(waiting)
+        elif (
+            current
+            and not current.get("closed")
+            and all(current["people"].values())
+            and now - max(current["people"].values()) >= _CLOSE
+        ):
+            current["closed"] = True  # odpowiedzi zostają, jak po „Zakończ pytanie”
+            await self.async_save()
         if (test := self.test) and test["state"] == "running":
             if now - test["at"] > _ANSWERS:
                 await self._maybe_done(late=True)
@@ -449,7 +508,11 @@ class Household:
             if state.attributes.get("user_id") == user_id
         ]
         current = None
-        if self.round and (is_admin or set(mine) & set(self.asked)):
+        if (
+            self.round
+            and not self.round.get("closed")
+            and (is_admin or set(mine) & set(self.asked))
+        ):
             current = {
                 **{key: self.round[key] for key in ("at", "headline", "priority")},
                 "test": bool(self.round.get("test")),
@@ -600,10 +663,11 @@ async def _ws_try(
     """Próba na życzenie albo zakończenie pytania."""
     household = await async_get_household(hass)
     if msg["what"] == "end":
-        await household.async_finish("zakończone przez administratora")
+        await household.async_finish("zakończone przez administratora", keep=True)
     elif msg["what"] == "safety":
         # Prawdziwego pytania próba nie może zastąpić
-        if household.round and not household.round.get("test"):
+        current = household.round
+        if current and not (current.get("test") or current.get("closed")):
             connection.send_error(msg["id"], "busy", "Trwa prawdziwe ostrzeżenie")
             return
         await household.async_try_safety()

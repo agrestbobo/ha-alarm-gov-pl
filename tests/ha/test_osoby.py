@@ -346,6 +346,8 @@ async def test_safe(hass, world, hass_ws_client):
         assert sent[2].data["title"] == "Wszyscy bezpieczni"
         assert other[2].data["title"] == "Wszyscy bezpieczni"
         await fire(alert("h", "P1", type="cancelled", original_identifier="f"))
+        assert home.round  # „g” nadal obowiązuje
+        await fire(alert("i", "P1", type="cancelled", original_identifier="g"))
         assert home.round is None
         # W podróży pytanie dostaje tylko ta osoba
         await people.async_set_person("person.ala", {"travel": True})
@@ -361,6 +363,64 @@ async def test_safe(hass, world, hass_ws_client):
         await home.async_tick()
         assert home.round is None
         assert sent[5].data["message"] == "clear_notification"
+
+
+async def test_safe_changed_warning(hass, world, hass_ws_client):
+    """Zmiana ostrzeżenia nie pyta od nowa, wyższy poziom tak. Okienko jak w próbie."""
+    _people, _source, sent, other, _move = world
+    home = await async_get_household(hass)
+    admin = await hass_ws_client(hass)
+
+    async def ask(command, **data):
+        await admin.send_json_auto_id({"type": f"alarm_gov_pl/{command}", **data})
+        return await admin.receive_json()
+
+    async def fire(name, level, kind, old=None):
+        data = alert(name, level, "3064", type=kind, original_identifier=old)
+        hass.bus.async_fire("alarm_gov_pl_alert", data)
+        await hass.async_block_till_done()
+
+    async def answer():
+        for person in who:
+            await home.async_answer(person)
+        sent.clear()
+        other.clear()
+
+    def window():
+        return home.shown("", True)["round"]
+
+    who = ["person.ala", "person.olek"]
+    await ask("set_household", safety={"on": True, "who": who, "level": "P2"})
+    with freeze_time(START) as clock:
+        for start in (home.async_try_safety, lambda: fire("a", "P2", "new")):
+            await start()
+            await home.async_answer("person.ala")
+            clock.tick(timedelta(minutes=30))
+            await home.async_tick()
+            await home.async_tick()
+            assert window()  # Olek nie odpowiedział
+            await answer()
+            await home.async_tick()
+            assert window()
+            clock.tick(timedelta(minutes=5))
+            await home.async_tick()
+            assert window() is None
+        clock.tick(timedelta(hours=2))
+        await fire("b", "P2", "updated", "a")
+        await fire("c", "P3", "updated", "b")  # poniżej wybranego poziomu
+        assert not sent and not other and window() is None
+        await fire("d", "P1", "updated", "c")
+        assert (len(sent), len(other)) == (1, 1)
+        assert "P1: " in sent[0].data["message"]
+        assert [person["at"] for person in window()["people"]] == [None, None]
+        await answer()
+        await ask("try_household", what="end")
+        await fire("e", "P1", "updated", "d")
+        assert not sent and window() is None
+        await fire("x", "P1", "cancelled", "a")  # dawno zastąpione
+        assert home.round
+        await fire("y", "P1", "all_clear", "e")
+        assert home.round is None
 
 
 async def test_monthly_drill(hass, world):
