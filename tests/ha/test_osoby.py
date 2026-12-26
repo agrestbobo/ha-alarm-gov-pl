@@ -203,6 +203,9 @@ async def test_who_can_change(
         ("set_person", {"person": "person.ala", "change": {"travel": True}}),
         ("set_mine", {"person": "person.ala", "change": {"badge": False}}),
         ("try_person", {"person": "person.ala", "what": "summary"}),
+        ("safe", {"person": "person.ala"}),
+        ("set_household", {"safety": {"on": True}}),
+        ("try_household", {"what": "safety"}),
     ):
         assert (await ask(user, command, **data))["error"]["code"] == "unauthorized"
     # Własna osoba tak, ale telefon wybiera administrator
@@ -267,7 +270,8 @@ async def test_safe(hass, world, hass_ws_client):
         await home.async_tick()
         await home.async_tick()
         assert (len(sent), len(other)) == (2, 2)  # przypomnienie tylko raz
-        assert (await ask("safe", person="person.olek"))["success"]
+        await home.async_answer("person.olek")
+        await home.async_answer("person.olek")
         assert sent[2].data["title"] == "Wszyscy bezpieczni"
         assert other[2].data["title"] == "Wszyscy bezpieczni"
         await fire(alert("h", "P1", type="cancelled", original_identifier="f"))
