@@ -135,6 +135,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     other = {"type": "updated", "priority": "P2", "previous_priority": "P1"}
     sent = await report(**other, identifier="Z-9", previous_identifiers=["Z-00000008"])
     assert sent == {}
+    await asyncio.sleep(8)  # kolejka po pierwszym
     lower = await report(
         **other,
         identifier="B-00000002",
@@ -150,6 +151,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     await asyncio.sleep(8)
     assert [call.data["channel_idx"] for call in radio[before:]] == [2]
     assert "00000002x:1,2:" in hass.states.get(memory).state
+    await asyncio.sleep(8)
     # Zmiana, o której kanał nie wie (P2 -> P3), a potem odwołanie wskazujące tylko ostatnią
     hass.states.async_set(memory, "00000001x:1,2:1")
     end = await report(
@@ -165,7 +167,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     assert radio[-1].data["channel_idx"] == 2
     assert hass.states.get(memory).state == "odw::1"
     # Odwołanie starszego, gdy nowe nadal trwa
-    await asyncio.sleep(9)  # kolejka po poprzednich
+    await asyncio.sleep(8)
     hass.states.async_set(memory, "00000001x:1:1")
     end = await report(
         type="cancelled",
