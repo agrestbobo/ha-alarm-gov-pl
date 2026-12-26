@@ -99,7 +99,6 @@ select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:bord
 option{background:var(--card-background-color);color:var(--primary-text-color)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .chip{font:inherit;font-size:14px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);border-radius:16px;padding:6px 12px;cursor:pointer}
-.chip[aria-pressed=false]{opacity:.65}
 .chip[aria-pressed=true]{color:var(--agp-on-primary,var(--text-primary-color,#fff));background:var(--primary-color);border-color:var(--primary-color);font-weight:500}
 details.item{border-top:1px solid var(--divider-color);padding:10px 0}
 summary{cursor:pointer;list-style:none;display:flex;gap:10px;line-height:1.4}
@@ -213,8 +212,8 @@ class AlarmGovPlPanel extends HTMLElement {
     this._mineBox = el("section", { className: "card", hidden: true });
     this._round = el("section", { className: "card mine on", hidden: true });
     this._safety = el("div");
-    this._drill = el("div", { style: "border-top:1px solid var(--divider-color)" });
-    this._persons = el("div", { style: "border-top:1px solid var(--divider-color)" });
+    this._drill = el("div", { style: "border-top:1px solid var(--divider-color);padding-top:12px" });
+    this._persons = el("div", { style: "border-top:1px solid var(--divider-color);padding-top:12px" });
     this._setup = el("div", { className: "setup", hidden: true });
     this._status = { telefon: el("div"), dom: el("div"), meshcore: el("div") };
     this._acks = el("div");

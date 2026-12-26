@@ -252,7 +252,10 @@ async def test_hidden(hass, world, hass_ws_client):
     assert [person["id"] for person in mine["others"]] == ["person.ala"]
     shown = home.shown("", True)
     assert [person["id"] for person in shown["people"]] == ["person.ala"]
-    assert [person["hidden"] for person in shown["everyone"]] == [False, True]
+    assert {p["id"]: p["hidden"] for p in shown["everyone"]} == {
+        "person.ala": False,
+        "person.olek": True,
+    }
     assert (shown["safety"]["who"], shown["drill"]["owner"]) == (["person.ala"], "")
     await ask("try_household", what="safety")
     await ask("try_person", person="person.olek", what="summary")
