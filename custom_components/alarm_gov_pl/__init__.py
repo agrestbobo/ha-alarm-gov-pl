@@ -32,9 +32,11 @@ from .const import (
     SERVICE_ALARM,
     SERVICE_BOARD,
     SERVICE_RADIO,
+    SERVICE_READING,
     SERVICE_TEST,
 )
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
+from .czytanie import async_get_reading
 from .domownicy import async_setup_household
 from .kopie import Copies
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
@@ -80,6 +82,18 @@ BOARD_SCHEMA = vol.Schema(
     }
 )
 
+READING_SCHEMA = vol.Schema(
+    {
+        vol.Required("telefon"): cv.string,
+        vol.Required("identyfikator"): cv.string,
+        vol.Required("krok"): vol.In(("poczatek", "powtorka", "koniec")),
+        vol.Optional("poziom", default="P1"): cv.string,
+        vol.Optional("sekundy", default=0): vol.All(
+            vol.Coerce(float), vol.Range(min=0, max=180)
+        ),
+        vol.Optional("zastepuje", default=""): vol.Any(None, cv.string),
+    }
+)
 RADIO_SCHEMA = vol.Schema(
     {
         vol.Required("naglowek"): cv.string,
@@ -197,6 +211,29 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         check_radio,
         schema=RADIO_SCHEMA,
         supports_response=SupportsResponse.ONLY,
+    )
+
+    async def queue(call: ServiceCall) -> ServiceResponse:
+        reading, data = async_get_reading(hass), call.data
+        phone, identifier = data["telefon"], data["identyfikator"]
+        if data["krok"] == "poczatek":
+            return reading.start(
+                phone,
+                identifier,
+                data["poziom"],
+                data["sekundy"],
+                data["zastepuje"] or "",
+            )
+        if data["krok"] == "powtorka":
+            return reading.again(phone, identifier, data["sekundy"])
+        return reading.stop(phone, identifier)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_READING,
+        queue,
+        schema=READING_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
     await async_get_acks(hass)
     copies = hass.data[COPIES] = Copies(hass)

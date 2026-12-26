@@ -206,6 +206,36 @@
           "description": "Whether exercises count."
         }
       }
+    },
+    "kolejka_czytania": {
+      "name": "Reading queue",
+      "description": "Tells an automation when it may read aloud, so that warnings do not overlap. Used by the phone notification blueprint.",
+      "fields": {
+        "telefon": {
+          "name": "Phone",
+          "description": "Any fixed name for the queue, such as the phone."
+        },
+        "identyfikator": {
+          "name": "Identifier",
+          "description": "The identifier field from the event."
+        },
+        "krok": {
+          "name": "Step",
+          "description": "poczatek (start), powtorka (repeat) or koniec (end)."
+        },
+        "poziom": {
+          "name": "Level",
+          "description": "A more urgent warning interrupts a less urgent one."
+        },
+        "sekundy": {
+          "name": "Seconds",
+          "description": "How long the reading takes."
+        },
+        "zastepuje": {
+          "name": "Replaces",
+          "description": "The original_identifier field from the event."
+        }
+      }
     }
   },
   "selector": {

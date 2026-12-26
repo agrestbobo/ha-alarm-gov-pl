@@ -97,3 +97,32 @@ stan_alarmu:
       default: false
       selector:
         boolean:
+kolejka_czytania:
+  fields:
+    telefon:
+      required: true
+      selector:
+        text:
+    identyfikator:
+      required: true
+      selector:
+        text:
+    krok:
+      required: true
+      selector:
+        select:
+          options:
+            - poczatek
+            - powtorka
+            - koniec
+    poziom:
+      selector:
+        text:
+    sekundy:
+      selector:
+        number:
+          min: 0
+          max: 180
+    zastepuje:
+      selector:
+        text:

@@ -146,6 +146,19 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     await asyncio.sleep(8)
     assert radio[-1].data["channel_idx"] == 2
     assert hass.states.get(memory).state == "odw::1"
+    # Odwołanie starszego, gdy nowe nadal trwa
+    hass.states.async_set(memory, "00000001x:1:1")
+    end = await report(
+        type="cancelled",
+        priority="P1",
+        identifier="E-00000005",
+        original_identifier="A-00000001",
+        original_headline="Silny wiatr nad miastem",
+        still_priority="P1",
+    )
+    assert end[1].startswith("🔴ODWOLANO P1: Silny wiatr")
+    assert ". NADAL TRWA P1. " in end[1]
+    assert len(end[1].encode()) <= 130
     await hass.services.async_call(
         "automation", "turn_off", {"entity_id": "all"}, blocking=True
     )

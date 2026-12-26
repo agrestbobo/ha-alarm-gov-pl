@@ -256,6 +256,18 @@ async def test_real_run_with_cancel(hass, house):
     ]
     assert found[-1]["priority"] == "P1"
     assert found[-1]["original_headline"] == "Ostrzeżenie b"
+    assert found[-1]["still_priority"] is None
+    # Nowy alarm, a zaraz po nim odwołanie starszego dla tego samego miejsca
+    await report(warning("d", "P2"))
+    await report(warning("e"))
+    await report(warning("f", "P4", msgType="Cancel", references="x,d,y"))
+    assert (found[-1]["type"], found[-1]["still_priority"]) == ("cancelled", "P1")
+    assert found[-1]["still_headline"] == "Ostrzeżenie e"
+    assert running(hass)
+    await report(warning("g", "P4", msgType="Cancel", references="x,e,y"))
+    assert found[-1]["still_priority"] is None
+    assert not running(hass)
+    del found[3:]
     state = hass.states.get(next(iter(hass.states.async_entity_ids("event"))))
     assert state.attributes["event_type"] == "cancelled"
 

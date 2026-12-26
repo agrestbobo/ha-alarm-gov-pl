@@ -35,6 +35,9 @@
     },
     "stan_alarmu": {
       "service": "mdi:home-alert"
+    },
+    "kolejka_czytania": {
+      "service": "mdi:account-voice"
     }
   }
 }

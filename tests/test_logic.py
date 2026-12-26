@@ -57,6 +57,22 @@ def run(alerts, seen=None, now=NOW, exercises=False, level="P4"):
 
 
 class LogicTest(unittest.TestCase):
+    def test_another_still_lasts(self):
+        """26.12.2026: nowy P1 o 22:03, a stary odwołany o 22:05."""
+        area = lambda *codes: {"geocodes": [{"value": code} for code in codes]}  # noqa: E731
+        fresh = {**ALARM, "identifier": "nowe", **area("0602", "0664")}
+        fire = {**ALARM, "identifier": "pozar", "priority": "P3", **area("0602")}
+        cancel = {**CANCEL, **area("0602", "0603", "0604")}
+        still = logic.still_active
+        self.assertEqual(still(cancel, "P1", [fresh, fire])["identifier"], "nowe")
+        self.assertIsNone(still({**CANCEL, **area("1201")}, "P1", [fresh]))
+        self.assertIsNone(still(cancel, "P1", [fire]))  # to nie jest powód do obaw
+        self.assertEqual(still(cancel, "P3", [fire])["identifier"], "pozar")
+        drill = {**fresh, "capStatus": "Exercise"}
+        self.assertIsNone(still(cancel, "P1", [drill]))
+        whole = {**fresh, **area("06")}
+        self.assertEqual(still(cancel, "P1", [whole])["identifier"], "nowe")
+
     def test_full_sequence_once(self):
         types, _, seen = run([ALARM])
         self.assertEqual(types, ["new"])

@@ -495,10 +495,25 @@ class People:
                     await self.async_clear(state.entity_id, identifier)
                     continue
             del told[identifier]
+            # Nowe alarmy bywają wydawane, zanim odwołają stare
+            still = min(
+                (
+                    alert["priority"]
+                    for alert in everywhere
+                    if rank(alert.get("priority")) <= rank("P2")
+                    and covers(alert, trip["county"])
+                ),
+                key=rank,
+                default=None,
+            )
             await self.async_send(
                 state.entity_id,
-                f"✅ Już nie obowiązuje: {item['headline']}",
-                "Ostrzeżenie w miejscu, w którym jesteś, zakończyło się.",
+                f"⚠️ Nadal trwa {still}. Skończyło się wcześniejsze: {item['headline']}"
+                if still
+                else f"✅ Już nie obowiązuje: {item['headline']}",
+                "W miejscu, w którym jesteś, obowiązuje inne ostrzeżenie."
+                if still
+                else "Ostrzeżenie w miejscu, w którym jesteś, zakończyło się.",
                 tag=identifier,
                 quiet=True,
             )

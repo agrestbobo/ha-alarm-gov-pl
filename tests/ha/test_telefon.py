@@ -2,8 +2,8 @@
 
 import asyncio
 from datetime import timedelta
+import itertools
 from pathlib import Path
-import shutil
 
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -14,6 +14,7 @@ import yaml
 
 # Wczytane przed startem, inaczej Home Assistant weźmie pusty pakiet z biblioteki testowej
 import custom_components.alarm_gov_pl  # noqa: F401
+from custom_components.alarm_gov_pl.czytanie import async_get_reading
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import Template
@@ -35,11 +36,20 @@ def _custom(enable_custom_integrations):
     return
 
 
+def copy_faster(target, speed):
+    """Schemat, w którym telefon czyta szybciej, żeby nie czekać w teście."""
+    text = (ROOT / "blueprints/automation/alarm_gov_pl/telefon.yaml").read_text("utf-8")
+    assert text.count(" / 12 + 2)") == 2
+    (target / "telefon.yaml").write_text(
+        text.replace(" / 12 + 2)", f" / {speed})"), "utf-8"
+    )
+
+
 async def test_reading_is_repeated(hass, tmp_path):
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints/automation/agrestbobo"
     target.mkdir(parents=True)
-    shutil.copy(ROOT / "blueprints/automation/alarm_gov_pl/telefon.yaml", target)
+    copy_faster(target, 120)
     owner = MockConfigEntry(domain="mobile_app")
     owner.add_to_hass(hass)
     phone = dr.async_get(hass).async_get_or_create(
@@ -259,3 +269,134 @@ async def test_every_level_up_and_down(hass):
     assert not comes(["P2"], **end)
     # Pierwsze zgłoszenie poniżej wybranego poziomu nadal nie przychodzi
     assert not comes(["P1"], type="new", priority="P3", previous_priorities=[])
+
+
+async def test_two_at_once_are_read_in_turn(hass, tmp_path):
+    """Dwa alarmy w tej samej chwili: najpierw jeden, potem drugi, a powtarza się nowszy."""
+    hass.config.config_dir = str(tmp_path)
+    target = tmp_path / "blueprints/automation/agrestbobo"
+    target.mkdir(parents=True)
+    copy_faster(target, 60)
+    owner = MockConfigEntry(domain="mobile_app")
+    owner.add_to_hass(hass)
+    phone = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id,
+        identifiers={("mobile_app", "x")},
+        name="Telefon",
+    )
+    reading, log = async_get_reading(hass), []
+
+    async def notify(call):
+        data = call.data["data"]
+        text = data.get("tts_text") or call.data["message"]
+        kind = "głos" if "tts_text" in data else "ekran"
+        log.append((hass.loop.time(), kind, text, data))
+
+    async def queue(call):
+        data = call.data
+        if data["krok"] == "poczatek":
+            seconds, old = float(data["sekundy"]), data["zastepuje"]
+            return reading.start(
+                data["telefon"], data["identyfikator"], data["poziom"], seconds, old
+            )
+        if data["krok"] == "powtorka":
+            seconds = float(data["sekundy"])
+            return reading.again(data["telefon"], data["identyfikator"], seconds)
+        return reading.stop(data["telefon"], data["identyfikator"])
+
+    async_mock_service(hass, "alarm_gov_pl", "potwierdz")
+    hass.services.async_register("notify", "mobile_app_telefon", notify)
+    hass.services.async_register(
+        "alarm_gov_pl", "kolejka_czytania", queue, supports_response="optional"
+    )
+    inputs = {
+        "telefony": [phone.id],
+        "obszary": [],
+        "proby": True,
+        "czytaj": True,
+        "powtorzenia": 20,
+        "odstep": 0.3,
+    }
+    rule = {
+        "id": "telefon",
+        "alias": "Telefon",
+        "use_blueprint": {"path": "agrestbobo/telefon.yaml", "input": inputs},
+    }
+    assert await async_setup_component(hass, "automation", {"automation": [rule]})
+    counties = ", ".join(f"powiat numer{i}" for i in range(8))
+    for name in ("pierwsze", "drugie"):
+        hass.bus.async_fire(
+            "alarm_gov_pl_alert",
+            {
+                "identifier": name,
+                "type": "new",
+                "priority": "P1",
+                "headline": name,
+                "area": f"podkarpackie ({counties})",
+                "instruction": "Zejdź do schronu. " * 10,
+                "test": True,
+                "exercise": False,
+            },
+        )
+
+    def voices():
+        return [(at, text) for at, kind, text, _ in log if kind == "głos"]
+
+    await asyncio.sleep(12)
+    first, second = voices()[:2]
+    assert first[1].startswith("Próba. pierwsze. podkarpackie, 8 powiatów. Zejdź")
+    assert second[1].startswith("Próba. drugie. podkarpackie, 8 powiatów. Zejdź")
+    assert second[0] - first[0] >= len(first[1]) / 60 - 0.2
+    # Żadne czytanie nie zaczyna się przed końcem poprzedniego
+    found = voices()
+    for (at, text), (after, _) in itertools.pairwise(found):
+        assert after - at >= len(text) / 60 - 0.2
+    assert len(found) > 4
+    assert all("drugie" in text for _, text in found[2:])
+    # Po potwierdzeniu nowszego wraca starsze
+    button = next(
+        data["actions"][0]["action"]
+        for _, kind, _, data in log
+        if kind == "ekran" and data.get("tag") == "drugie"
+    )
+    hass.bus.async_fire("mobile_app_notification_action", {"action": button})
+    before = len(voices())
+    await asyncio.sleep(4)
+    assert voices()[before:]
+    assert all("pierwsze" in text for _, text in voices()[before:])
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
+
+
+async def test_cancel_when_another_still_lasts(hass):
+    """RCB wydaje nowy alarm i dopiero potem odwołuje stary."""
+    source = ROOT / "blueprints/automation/alarm_gov_pl/telefon.yaml"
+    text = yaml.load(source.read_text(encoding="utf-8"), Loader=Loose)
+    parts = next(
+        step["variables"]
+        for step in text["actions"]
+        if "tytul" in step.get("variables", {})
+    )
+    alert = {
+        "type": "cancelled",
+        "priority": "P1",
+        "headline": "ODWOŁANIE",
+        "original_headline": "stare",
+        "area": "powiat A",
+        "still_priority": "P1",
+        "still_headline": "nowe",
+        "still_area": "lubelskie",
+    }
+    values = {"alert": alert, "koniec": True, "zmiana": False, "bylo": ""}
+
+    def render(name):
+        return Template(parts[name], hass).async_render(values)
+
+    assert render("tytul") == "⚠️ Nadal trwa P1. Odwołano wcześniejsze: stare"
+    assert render("tresc").startswith(
+        "Nadal trwa P1: nowe, lubelskie\nOdwołano dla: powiat A"
+    )
+    alert["still_priority"] = None
+    assert render("tytul") == "✅ Odwołane: stare"
+    assert render("tresc").startswith("powiat A")

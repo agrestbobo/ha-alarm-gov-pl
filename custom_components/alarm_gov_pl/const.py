@@ -45,6 +45,7 @@ SERVICE_ACK = "potwierdz"
 SERVICE_BOARD = "pokaz_plansze"
 SERVICE_RADIO = "sprawdz_meshcore"
 SERVICE_ALARM = "stan_alarmu"
+SERVICE_READING = "kolejka_czytania"
 PANEL_URL = "alarm-gov-pl"
 
 # Historię z serwera pobieramy po każdej zmianie i co tyle czasu

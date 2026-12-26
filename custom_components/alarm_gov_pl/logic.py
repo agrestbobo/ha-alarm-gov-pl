@@ -267,6 +267,24 @@ def what_changed(
     }
 
 
+def still_active(
+    cancelled: dict[str, Any], priority: Any, active: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    """Pilne ostrzeżenie, które po odwołaniu nadal trwa na tym samym terenie.
+
+    RCB wydaje czasem nowy alarm i dopiero potem odwołuje stary.
+    """
+    codes = area_codes(cancelled)
+    for alert in active:  # od najpilniejszego
+        if (
+            is_exercise(alert) == is_exercise(cancelled)
+            and rank(alert.get("priority")) <= max(2, rank(priority))
+            and (not codes or any(covers(alert, code) for code in codes))
+        ):
+            return alert
+    return None
+
+
 def replaced_at(history: list[dict[str, Any]]) -> dict[str, str]:
     """Kiedy wyszła nowsza wersja: {stary identyfikator: czas nowszego}."""
     result: dict[str, str] = {}

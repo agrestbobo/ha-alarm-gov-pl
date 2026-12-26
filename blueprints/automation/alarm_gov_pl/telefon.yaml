@@ -94,6 +94,7 @@ blueprint:
               mode: slider
         odstep:
           name: Powtarzaj co
+          description: Przy długiej treści przerwa sama się wydłuża, żeby czytanie się nie nakładało.
           default: 20
           selector:
             number:
@@ -169,6 +170,7 @@ variables:
   glosne: !input glosne
   glosnosc: !input glosnosc
   powtorzenia: !input powtorzenia
+  odstep: !input odstep
   czytaj: !input czytaj
   czytaj_znowu: !input czytaj_znowu
   otworz: !input otworz
@@ -208,6 +210,13 @@ actions:
     then:
       - variables:
           identyfikator: "{{ trigger.event.data.action[przycisk | length:] }}"
+      - action: alarm_gov_pl.kolejka_czytania
+        continue_on_error: true
+        data:
+          telefon: "{{ przycisk }}"
+          identyfikator: "{{ identyfikator }}"
+          krok: koniec
+        response_variable: kolej
       - action: alarm_gov_pl.potwierdz
         continue_on_error: true
         data:
@@ -232,8 +241,9 @@ actions:
                     interruption-level: passive
                     sound: none
       - if:
+          # Nie przerywaj, gdy telefon czyta właśnie inne ostrzeżenie
           - condition: template
-            value_template: "{{ czytaj }}"
+            value_template: "{{ czytaj and (kolej is not defined or kolej.przerwij | default(true)) }}"
         then:
           - repeat:
               for_each: "{{ android }}"
@@ -247,11 +257,22 @@ actions:
       glosny: "{{ trigger.id == 'alert' and not koniec and (alert.priority in glosne or alert.priority not in ['P1', 'P2', 'P3', 'P4']) }}"
       potwierdz: "{{ przycisk ~ alert.identifier }}"
       tytul: >-
-        {{ '✅' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') }}
-        {{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ ('Odwołane: ' ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ (' (było ' ~ bylo ~ '): ' if zmiana and bylo else ', zmiana: ' if zmiana else ': ') ~ alert.headline }}
+        {{ '⚠️ Nadal trwa ' ~ alert.still_priority ~ '. ' if koniec and alert.get('still_priority') else '✅ ' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') ~ ' ' }}{{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ (('Odwołano wcześniejsze: ' if alert.get('still_priority') else 'Odwołane: ') ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ (' (było ' ~ bylo ~ '): ' if zmiana and bylo else ', zmiana: ' if zmiana else ': ') ~ alert.headline }}
       tresc: >-
         {% macro kiedy(x) %}{% set l = as_local(x) %}{{ {-1: 'wczoraj, ', 0: 'dziś, ', 1: 'jutro, '}.get((l.date() - now().date()).days, '') ~ l.strftime('%d.%m, %H:%M') }}{% endmacro %}
-        {% set e = as_datetime(alert.get('expires') or '', none) %}{% set b = as_datetime(alert.get('previous_expires') or '', none) %}{% set p = as_datetime(alert.get('first_sent') or '', none) %}{{ alert.area }}{{ '\nWcześniej: ' ~ alert.previous_area[:200] if alert.get('previous_area') and not koniec else '' }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{% if e and not koniec %}{{ '\n' ~ ('Obowiązuje' if not b or b == e else 'Przedłużone' if e > b else 'Skrócone') ~ ' do ' ~ kiedy(e) | replace('jutro', 'jutra') }}{{ ' (było do ' ~ kiedy(b) | replace('jutro', 'jutra') ~ ')' if b and b != e else '' }}{% endif %}{{ '\nPierwsze ostrzeżenie: ' ~ kiedy(p) if p and not koniec else '' }}{{ '\nNadawca: ' ~ (alert.sender or 'nieznany') }}{{ '\nPrzekazuje Home Assistant' }}
+        {% set e = as_datetime(alert.get('expires') or '', none) %}{% set b = as_datetime(alert.get('previous_expires') or '', none) %}{% set p = as_datetime(alert.get('first_sent') or '', none) %}{{ 'Nadal trwa ' ~ alert.still_priority ~ ': ' ~ alert.still_headline ~ ', ' ~ (alert.still_area or '')[:200] ~ '\nOdwołano dla: ' if koniec and alert.get('still_priority') else '' }}{{ alert.area }}{{ '\nWcześniej: ' ~ alert.previous_area[:200] if alert.get('previous_area') and not koniec else '' }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{% if e and not koniec %}{{ '\n' ~ ('Obowiązuje' if not b or b == e else 'Przedłużone' if e > b else 'Skrócone') ~ ' do ' ~ kiedy(e) | replace('jutro', 'jutra') }}{{ ' (było do ' ~ kiedy(b) | replace('jutro', 'jutra') ~ ')' if b and b != e else '' }}{% endif %}{{ '\nPierwsze ostrzeżenie: ' ~ kiedy(p) if p and not koniec else '' }}{{ '\nNadawca: ' ~ (alert.sender or 'nieznany') }}{{ '\nPrzekazuje Home Assistant' }}
+      kolejka: "{{ przycisk }}"
+      # Długą listę powiatów widać na ekranie, na głos wystarczy ich liczba
+      na_glos: >-
+        {% set tytul = alert.headline.split(' — ')[0] if alert.headline | length > 80 else alert.headline %}
+        {% set obszar = alert.area or '' %}{% if obszar | length > 80 %}{% set n = obszar | regex_findall(',') | count + 1 %}{% set obszar = (obszar.split('(')[0] | trim if '(' in obszar else alert.get('voivodeships') or [] | join(', ')) ~ ', ' ~ n ~ (' powiaty' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else ' powiatów') %}{% endif %}
+        {{ 'Próba. ' if alert.test }}{{ glos_zmiany ~ ' ' if zmiana else '' if alert.test else 'Uwaga! ' }}{{ tytul }}{{ '. ' ~ obszar if obszar and obszar not in tytul }}
+      na_glos_calosc: "{{ na_glos }}. {{ (alert.instruction or '')[:250] }}"
+      # Ile trwa czytanie: ok. 12 znaków na sekundę i chwila na start
+      sekundy_calosc: "{{ (na_glos_calosc | length / 12 + 2) | round(1) if czytaj else 0 }}"
+      sekundy: "{{ (na_glos | length / 12 + 2) | round(1) if czytaj and czytaj_znowu else 0 }}"
+      przerwa: "{{ [odstep | float(20), sekundy_calosc] | max }}"
+      akcje_gotowe: false
       # Po końcu ostrzeżenia powiadomienie znika samo (Android). 0 = zostaje
       znika: >-
         {% set e = as_datetime(alert.get('expires') or '', none) %}{{ [(e - now()).total_seconds() | int, 1] | max if e and not koniec else 0 }}
@@ -271,7 +292,7 @@ actions:
               priority: high
               ttl: 0
               sticky: "{{ 'false' if koniec else 'true' }}"
-              color: "{{ '#43a047' if koniec else (alert.color or '#e53935') }}"
+              color: "{{ '#fb8c00' if koniec and alert.get('still_priority') else '#43a047' if koniec else (alert.color or '#e53935') }}"
               notification_icon: mdi:alert
               clickAction: "{{ otworz }}"
               url: "{{ otworz }}"
@@ -294,6 +315,77 @@ actions:
                 message: clear_notification
                 data:
                   tag: "{{ alert.original_identifier }}"
+  # Kilka głośnych ostrzeżeń naraz: telefon czyta je po kolei
+  - if:
+      - condition: template
+        value_template: "{{ glosny }}"
+    then:
+      - action: alarm_gov_pl.kolejka_czytania
+        continue_on_error: true
+        data:
+          telefon: "{{ kolejka }}"
+          identyfikator: "{{ alert.identifier }}"
+          krok: poczatek
+          poziom: "{{ alert.priority }}"
+          sekundy: "{{ sekundy_calosc }}"
+          zastepuje: "{{ alert.original_identifier or '' }}"
+        response_variable: kolej
+      - if:
+          - condition: template
+            value_template: "{{ czytaj and kolej is defined and kolej.przerwij | default(false) }}"
+        then:
+          - repeat:
+              for_each: "{{ android }}"
+              sequence:
+                - action: "{{ repeat.item }}"
+                  continue_on_error: true
+                  data:
+                    message: command_stop_tts
+      - if:
+          - condition: template
+            value_template: "{{ czytaj and kolej is defined and kolej.czekaj | default(0) > 0 }}"
+        then:
+          - choose: []
+            default: !input akcje
+          - variables:
+              akcje_gotowe: true
+          - wait_for_trigger: &cisza
+              - trigger: event
+                event_type: mobile_app_notification_action
+                event_data:
+                  action: "{{ potwierdz }}"
+              - trigger: event
+                event_type: alarm_gov_pl_alert
+                event_data:
+                  type: cancelled
+                  original_identifier: "{{ alert.identifier }}"
+              # Nowsza wersja dzwoni sama, z aktualną treścią
+              - trigger: event
+                event_type: alarm_gov_pl_alert
+                event_data:
+                  type: updated
+                  original_identifier: "{{ alert.identifier }}"
+              # „Wycisz alarm” w widoku Alerty, jeśli ten telefon na to pozwala
+              - trigger: event
+                enabled: !input wyciszanie
+                event_type: alarm_gov_pl_potwierdzono
+                event_data:
+                  identifier: "{{ alert.identifier }}"
+                  everyone: true
+            timeout:
+              seconds: "{{ kolej.czekaj }}"
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ wait.trigger is not none }}"
+            then:
+              - action: alarm_gov_pl.kolejka_czytania
+                continue_on_error: true
+                data:
+                  telefon: "{{ kolejka }}"
+                  identyfikator: "{{ alert.identifier }}"
+                  krok: koniec
+              - stop: Uciszone przed czytaniem
   - if:
       - condition: template
         value_template: "{{ glosny and czytaj }}"
@@ -309,9 +401,13 @@ actions:
                   ttl: 0
                   priority: high
                   media_stream: "{{ glosnosc }}"
-                  tts_text: "{{ 'Próba. ' if alert.test }}{{ glos_zmiany ~ ' ' if zmiana else '' if alert.test else 'Uwaga! ' }}{{ alert.headline }}. {{ alert.area }}. {{ (alert.instruction or '')[:250] }}"
-  - choose: []
-    default: !input akcje
+                  tts_text: "{{ na_glos_calosc }}"
+  - if:
+      - condition: template
+        value_template: "{{ not akcje_gotowe }}"
+    then:
+      - choose: []
+        default: !input akcje
   - if:
       - condition: template
         value_template: "{{ glosny and powtorzenia | int > 0 }}"
@@ -321,35 +417,28 @@ actions:
             - condition: template
               value_template: "{{ repeat.index <= powtorzenia | int and (repeat.first or wait.trigger is none) }}"
           sequence:
-            - wait_for_trigger:
-                - trigger: event
-                  event_type: mobile_app_notification_action
-                  event_data:
-                    action: "{{ potwierdz }}"
-                - trigger: event
-                  event_type: alarm_gov_pl_alert
-                  event_data:
-                    type: cancelled
-                    original_identifier: "{{ alert.identifier }}"
-                # Nowsza wersja dzwoni sama, z aktualną treścią
-                - trigger: event
-                  event_type: alarm_gov_pl_alert
-                  event_data:
-                    type: updated
-                    original_identifier: "{{ alert.identifier }}"
-                # „Wycisz alarm” w widoku Alerty, jeśli ten telefon na to pozwala
-                - trigger: event
-                  enabled: !input wyciszanie
-                  event_type: alarm_gov_pl_potwierdzono
-                  event_data:
-                    identifier: "{{ alert.identifier }}"
-                    everyone: true
+            - wait_for_trigger: *cisza
               timeout:
-                seconds: !input odstep
+                seconds: "{{ przerwa }}"
               continue_on_timeout: true
             - if:
                 - condition: template
                   value_template: "{{ wait.trigger is none }}"
+              then:
+                - action: alarm_gov_pl.kolejka_czytania
+                  continue_on_error: true
+                  data:
+                    telefon: "{{ kolejka }}"
+                    identyfikator: "{{ alert.identifier }}"
+                    krok: powtorka
+                    sekundy: "{{ sekundy }}"
+                  response_variable: kolej
+                - variables:
+                    przerwa: "{{ [odstep | float(20), sekundy] | max }}"
+            # Z kilku naraz powtarza się tylko najpilniejsze, przy równych najnowsze
+            - if:
+                - condition: template
+                  value_template: "{{ wait.trigger is none and (kolej is not defined or kolej.czytaj | default(true)) }}"
               then:
                 - repeat:
                     for_each: "{{ uslugi }}"
@@ -399,7 +488,17 @@ actions:
                                 ttl: 0
                                 priority: high
                                 media_stream: "{{ glosnosc }}"
-                                tts_text: "{{ 'Próba. ' if alert.test }}{{ glos_zmiany ~ ' ' if zmiana else '' if alert.test else 'Uwaga! ' }}{{ alert.headline }}. {{ alert.area }}"
+                                tts_text: "{{ na_glos }}"
+  - if:
+      - condition: template
+        value_template: "{{ glosny }}"
+    then:
+      - action: alarm_gov_pl.kolejka_czytania
+        continue_on_error: true
+        data:
+          telefon: "{{ kolejka }}"
+          identyfikator: "{{ alert.identifier }}"
+          krok: koniec
 
 mode: parallel
 max: 20

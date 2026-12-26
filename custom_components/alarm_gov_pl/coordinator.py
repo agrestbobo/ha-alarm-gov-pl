@@ -40,6 +40,7 @@ from .const import (
 )
 from .koniec import Endings
 from .logic import (
+    TYPE_ALL_CLEAR,
     TYPE_CANCELLED,
     AlertEvent,
     active_alerts,
@@ -52,6 +53,7 @@ from .logic import (
     merge_history,
     rank,
     replaced_at,
+    still_active,
     what_changed,
 )
 from .source import async_get_source
@@ -176,9 +178,16 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             alerts += kept
             save = seen != self._seen
             self._seen = seen
+            # Bez tego, co właśnie odwołano, i bez wybranego poziomu, bo to ostrzega
+            ended_ids = {event.original_id for event in events}
+            active = [
+                alert
+                for alert in active_alerts(alerts, now, self._exercises, "P4")
+                if alert["identifier"] not in ended_ids
+            ]
             for event in events:
                 try:
-                    self._publish(event)
+                    self._publish(event, active=active)
                 except Exception:  # Pozostałe ostrzeżenia muszą wyjść
                     _LOGGER.exception("Nie zgłoszono %s", event.alert["identifier"])
         if self.connected:
@@ -290,7 +299,12 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         return {**self._details.get(alert["identifier"], {}), **alert}
 
     @callback
-    def _publish(self, event: AlertEvent, test: bool = False) -> None:
+    def _publish(
+        self,
+        event: AlertEvent,
+        test: bool = False,
+        active: list[dict[str, Any]] | None = None,
+    ) -> None:
         full = event.alert
         entry_id = self.config_entry.entry_id
         # Obszary, które zgłosiły to wcześniej. Pozwala powiadomić tylko raz,
@@ -302,9 +316,14 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         earlier = reported.setdefault(
             f"{event.type} {full['identifier']} {event.original_id}", []
         )
+        over = event.type in (TYPE_CANCELLED, TYPE_ALL_CLEAR)
+        still = still_active(full, event.priority, active or []) if over else None
         data = {
             **describe(full),
             **what_changed(full, self._history),
+            "still_priority": still.get("priority") if still else None,
+            "still_headline": still.get("headline") if still else None,
+            "still_area": still.get("areaDesc") if still else None,
             "type": event.type,
             "priority": event.priority,
             "original_identifier": event.original_id,

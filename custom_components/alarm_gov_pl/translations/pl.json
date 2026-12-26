@@ -206,6 +206,36 @@
           "description": "Czy liczą się ćwiczenia."
         }
       }
+    },
+    "kolejka_czytania": {
+      "name": "Kolejka czytania",
+      "description": "Mówi automatyzacji, kiedy może czytać na głos, żeby ostrzeżenia się nie nakładały. Używa jej schemat powiadomienia na telefon.",
+      "fields": {
+        "telefon": {
+          "name": "Telefon",
+          "description": "Dowolna stała nazwa kolejki, np. telefonu."
+        },
+        "identyfikator": {
+          "name": "Identyfikator",
+          "description": "Pole identifier ze zdarzenia."
+        },
+        "krok": {
+          "name": "Krok",
+          "description": "poczatek, powtorka albo koniec."
+        },
+        "poziom": {
+          "name": "Poziom",
+          "description": "Pilniejsze ostrzeżenie przerywa czytanie mniej pilnego."
+        },
+        "sekundy": {
+          "name": "Sekundy",
+          "description": "Ile potrwa czytanie."
+        },
+        "zastepuje": {
+          "name": "Zastępuje",
+          "description": "Pole original_identifier ze zdarzenia."
+        }
+      }
     }
   },
   "selector": {

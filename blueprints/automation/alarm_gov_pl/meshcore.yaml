@@ -329,7 +329,7 @@ actions:
         {% set gdzie = 'cala Polska' if alert.scope == 'kraj' else 'woj. ' ~ asc(alert.voivodeships[w.index(moj)] if moj in w else alert.voivodeships[0]) ~ ' i inne' if w | count > 1 else asc(obszar) | replace('powiat ', 'pow. ') %}
         {% set e = as_datetime(alert.expires or '', none) %}
         {% if odwolanie %}
-        {% set start = 'ODWOLANO ' ~ alert.priority ~ ': ' %}{% set koniec = '. ' ~ now().strftime('%H:%M') ~ '. Zrodlo alarm.gov.pl' %}
+        {% set start = 'ODWOLANO ' ~ alert.priority ~ ': ' %}{% set koniec = ('. NADAL TRWA ' ~ alert.still_priority if alert.get('still_priority') else '') ~ '. ' ~ now().strftime('%H:%M') ~ '. Zrodlo alarm.gov.pl' %}
         {% else %}
         {% set start = ('ZMIANA ' if alert.type == 'updated' else '') ~ alert.priority ~ (' ALARM' if alert.priority == 'P1' else '') ~ (' (bylo ' ~ alert.previous_priority ~ ')' if alert.type == 'updated' and alert.get('previous_priority') else '') ~ ': ' %}
         {% set koniec = ('. Do ' ~ as_local(e).strftime('%H:%M' if as_local(e).date() == now().date() else '%d.%m %H:%M') if e else '') ~ '. Zrodlo alarm.gov.pl, sprawdz oficjalnie' %}
@@ -340,7 +340,7 @@ actions:
         {% set opis = opis if opis | length <= na_opis else opis[:na_opis - 2] | trim ~ '..' %}
         {% set na_gdzie = wolne - opis | length %}
         {% set gdzie = gdzie if gdzie | length <= na_gdzie else gdzie[:[na_gdzie - 2, 0] | max] | trim ~ '..' %}
-        {{ ('✅' if odwolanie else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.priority, '🔵')) ~ start ~ opis ~ '. ' ~ gdzie ~ koniec }}
+        {{ ('✅' if odwolanie and not alert.get('still_priority') else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.still_priority if odwolanie else alert.priority, '🔵')) ~ start ~ opis ~ '. ' ~ gdzie ~ koniec }}
       dopisek: "{{ 'PRÓBA, nic nie zostanie nadane.' if alert.test else '' }}"
   - variables:
       # Ostrzeżenie zmieniło się tak, że kanał już by go nie dostał, np. spadło z P1 na P2

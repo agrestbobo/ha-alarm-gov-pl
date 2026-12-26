@@ -26,7 +26,7 @@
 - **Karta na dashboard**, dodawana z listy, bez kodu.
 - **Mapa Polski na całą zakładkę**, z trwającymi ostrzeżeniami i historią z całego kraju.
 - **Plansza na cały ekran** na tablecie, komputerze lub telewizorze z otwartym Home Assistantem oraz na ekranach Google Cast.
-- **Odwołania:** gdy zagrożenie minie, alarm milknie i dostajesz informację.
+- **Odwołania:** gdy zagrożenie minie, alarm milknie i dostajesz informację. Jeśli na tym terenie trwa inne pilne ostrzeżenie, mówi o tym już tytuł.
 - **Próby:** każdy element sprawdzisz bez czekania na prawdziwy alarm.
 - **Własne automatyzacje:** rolety, radio, komunikator, sieć LoRa i co tylko wymyślisz.
 
@@ -185,7 +185,7 @@ Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „P
 
 ### Ile razy ma dzwonić
 
-W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–30 razy) i **Powtarzaj co** (10–120 s). Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
+W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–30 razy) i **Powtarzaj co** (10–120 s). Gdy czytanie trwa dłużej, następne zaczyna się dopiero po nim. Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
 
 ### Syrena przy P1
 
@@ -320,7 +320,7 @@ actions:
       message: "{{ trigger.event.data.area }}. {{ trigger.event.data.instruction }} (alarm.gov.pl)"
 ```
 
-Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `changed` (czy zastąpiło wcześniejsze), `first_sent` (pierwsze ostrzeżenie z serii), `previous_expires` (poprzedni koniec), `previous_area` (poprzedni obszar, gdy się zmienił), `previous_priority` (poprzedni poziom, gdy się zmienił), `previous_priorities` (wszystkie wcześniejsze poziomy tego ostrzeżenia), `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
+Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `changed` (czy zastąpiło wcześniejsze), `first_sent` (pierwsze ostrzeżenie z serii), `previous_expires` (poprzedni koniec), `previous_area` (poprzedni obszar, gdy się zmienił), `previous_priority` (poprzedni poziom, gdy się zmienił), `previous_priorities` (wszystkie wcześniejsze poziomy tego ostrzeżenia), `exercise`, `still_priority`, `still_headline`, `still_area` (tylko przy odwołaniu: pilne ostrzeżenie, które na tym terenie nadal trwa), `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
 
 ### Rozdzielanie według zasięgu
 
