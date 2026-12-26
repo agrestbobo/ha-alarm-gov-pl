@@ -21,7 +21,8 @@ class Reading:
     def __init__(self, clock: Callable[[], float]) -> None:
         """Zegar w sekundach."""
         self._clock = clock
-        self._busy: dict[str, tuple[float, str, int]] = {}  # do kiedy, kto, poziom
+        # Zaplanowane czytania: [od, do, kto, poziom], w kolejności
+        self._slots: dict[str, list[tuple[float, float, str, int]]] = {}
         self._ringing: dict[str, dict[str, list[float]]] = {}
         self._order = 0
 
@@ -35,6 +36,15 @@ class Reading:
         }
         return self._ringing[phone]
 
+    def _voice(self, phone: str) -> tuple[float, float, str, int] | None:
+        """Czytanie, które zaczęło się ostatnie. Mogło potrwać dłużej, niż liczymy."""
+        now = self._clock()
+        begun = [slot for slot in self._slots.get(phone, []) if slot[0] <= now]
+        return begun[-1] if begun else None
+
+    def _until(self, phone: str) -> float:
+        return max((slot[1] for slot in self._slots.get(phone, [])), default=0.0)
+
     @callback
     def start(
         self, phone: str, identifier: str, priority: str, seconds: float, old: str
@@ -44,10 +54,14 @@ class Reading:
         now, line = self._clock(), self._line(phone)
         self._order += 1
         line[identifier] = [rank(priority), -self._order, now]
-        until, _, level = self._busy.get(phone, (0.0, "", 0))
-        cut = stale or (until > now and rank(priority) < level)
-        begin = now if cut else max(now, until)
-        self._busy[phone] = (begin + seconds, identifier, rank(priority))
+        voice = self._voice(phone)
+        level = rank(priority)
+        cut = stale or (voice is not None and voice[1] > now and level < voice[3])
+        begin = now if cut else max(now, self._until(phone))
+        slots = [slot for slot in self._slots.get(phone, []) if slot[1] > now]
+        self._slots[phone] = sorted(
+            [*slots, (begin, begin + seconds, identifier, level)]
+        )
         return {"czekaj": round(begin - now, 1), "przerwij": cut, "czytaj": True}
 
     @callback
@@ -58,20 +72,22 @@ class Reading:
             line[identifier][2] = now
         first = min(line, key=lambda key: line[key][:2], default=identifier)
         # Ułamek sekundy zapasu, bo automatyzacja budzi się co do chwili
-        ready = self._busy.get(phone, (0.0,))[0] <= now + 0.5
+        ready = self._until(phone) <= now + 0.5
         mine = first == identifier and ready
         if mine:
             level = int(line[identifier][0]) if identifier in line else 1
-            self._busy[phone] = (now + seconds, identifier, level)
+            self._slots[phone] = [(now, now + seconds, identifier, level)]
         return {"czekaj": 0, "przerwij": False, "czytaj": mine}
 
     @callback
     def stop(self, phone: str, identifier: str) -> dict[str, Any]:
         """Potwierdzone, odwołane albo zastąpione nowszą wersją."""
         self._line(phone).pop(identifier, None)
-        cut = self._busy.get(phone, (0.0, ""))[1] == identifier
-        if cut:
-            self._busy.pop(phone)
+        voice = self._voice(phone)
+        cut = voice is not None and voice[2] == identifier
+        self._slots[phone] = [
+            slot for slot in self._slots.get(phone, []) if slot[2] != identifier
+        ]
         return {"czekaj": 0, "przerwij": cut, "czytaj": False}
 
 

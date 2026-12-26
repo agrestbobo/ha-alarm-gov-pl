@@ -45,6 +45,27 @@ def copy_faster(target, speed):
     )
 
 
+def register_queue(hass):
+    """Prawdziwa kolejka czytania bez reszty integracji."""
+    reading = async_get_reading(hass)
+
+    async def queue(call):
+        data = call.data
+        if data["krok"] == "poczatek":
+            seconds, old = float(data["sekundy"]), data["zastepuje"]
+            return reading.start(
+                data["telefon"], data["identyfikator"], data["poziom"], seconds, old
+            )
+        if data["krok"] == "powtorka":
+            seconds = float(data["sekundy"])
+            return reading.again(data["telefon"], data["identyfikator"], seconds)
+        return reading.stop(data["telefon"], data["identyfikator"])
+
+    hass.services.async_register(
+        "alarm_gov_pl", "kolejka_czytania", queue, supports_response="optional"
+    )
+
+
 async def test_reading_is_repeated(hass, tmp_path):
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints/automation/agrestbobo"
@@ -60,6 +81,7 @@ async def test_reading_is_repeated(hass, tmp_path):
     )
     sent = async_mock_service(hass, "notify", "mobile_app_telefon")
     acked = async_mock_service(hass, "alarm_gov_pl", "potwierdz")
+    register_queue(hass)
     inputs = {
         "telefony": [phone.id],
         "obszary": [],
@@ -284,7 +306,7 @@ async def test_two_at_once_are_read_in_turn(hass, tmp_path):
         identifiers={("mobile_app", "x")},
         name="Telefon",
     )
-    reading, log = async_get_reading(hass), []
+    log = []
 
     async def notify(call):
         data = call.data["data"]
@@ -292,23 +314,9 @@ async def test_two_at_once_are_read_in_turn(hass, tmp_path):
         kind = "głos" if "tts_text" in data else "ekran"
         log.append((hass.loop.time(), kind, text, data))
 
-    async def queue(call):
-        data = call.data
-        if data["krok"] == "poczatek":
-            seconds, old = float(data["sekundy"]), data["zastepuje"]
-            return reading.start(
-                data["telefon"], data["identyfikator"], data["poziom"], seconds, old
-            )
-        if data["krok"] == "powtorka":
-            seconds = float(data["sekundy"])
-            return reading.again(data["telefon"], data["identyfikator"], seconds)
-        return reading.stop(data["telefon"], data["identyfikator"])
-
     async_mock_service(hass, "alarm_gov_pl", "potwierdz")
     hass.services.async_register("notify", "mobile_app_telefon", notify)
-    hass.services.async_register(
-        "alarm_gov_pl", "kolejka_czytania", queue, supports_response="optional"
-    )
+    register_queue(hass)
     inputs = {
         "telefony": [phone.id],
         "obszary": [],

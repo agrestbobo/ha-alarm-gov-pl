@@ -155,7 +155,10 @@ async def test_travel(hass, world):
         assert len(sent) == 2
         source.gone["wiatr"]["state"] = "Cancelled"
         await people.async_tick()
-        assert sent[2].data["title"] == "✅ Już nie obowiązuje: Ostrzeżenie wiatr"
+        # W tym powiecie nadal trwa P1, więc to nie jest uspokojenie
+        assert sent[2].data["title"] == (
+            "⚠️ Nadal trwa P1. Skończyło się wcześniejsze: Ostrzeżenie wiatr"
+        )
         assert sent[2].data["data"]["tag"] == "wiatr"
         # Po powrocie bez pożegnań, stary wpis tylko znika
         move(HOME)
