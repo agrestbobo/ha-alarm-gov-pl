@@ -14,7 +14,7 @@ import yaml
 
 # Wczytane przed startem, inaczej Home Assistant weźmie pusty pakiet z biblioteki testowej
 import custom_components.alarm_gov_pl  # noqa: F401
-from custom_components.alarm_gov_pl.czytanie import async_get_reading
+from kolejka import register_queue
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import Template
@@ -42,27 +42,6 @@ def copy_faster(target, speed):
     assert text.count(" / 12 + 2)") == 2
     (target / "telefon.yaml").write_text(
         text.replace(" / 12 + 2)", f" / {speed})"), "utf-8"
-    )
-
-
-def register_queue(hass):
-    """Prawdziwa kolejka czytania bez reszty integracji."""
-    reading = async_get_reading(hass)
-
-    async def queue(call):
-        data = call.data
-        if data["krok"] == "poczatek":
-            seconds, old = float(data["sekundy"]), data["zastepuje"]
-            return reading.start(
-                data["telefon"], data["identyfikator"], data["poziom"], seconds, old
-            )
-        if data["krok"] == "powtorka":
-            seconds = float(data["sekundy"])
-            return reading.again(data["telefon"], data["identyfikator"], seconds)
-        return reading.stop(data["telefon"], data["identyfikator"])
-
-    hass.services.async_register(
-        "alarm_gov_pl", "kolejka_czytania", queue, supports_response="optional"
     )
 
 

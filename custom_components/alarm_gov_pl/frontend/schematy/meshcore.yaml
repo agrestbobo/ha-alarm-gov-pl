@@ -601,11 +601,23 @@ actions:
     value_template: >-
       {{ decyzja == 'wyslij' and not alert.test and (odwolanie or klikniete or etap == 'samo'
          or (etap == 'od razu' and bez_pytania | select('search', '(?i)^(#|public$)') | list | count == 0)) }}
+  # Wspólna kolejka: następne ostrzeżenie czeka, aż przekaźniki powtórzą poprzednie
+  - action: alarm_gov_pl.kolejka_czytania
+    continue_on_error: true
+    data:
+      telefon: meshcore
+      identyfikator: "{{ znacznik }}_{{ alert.identifier }}"
+      krok: poczatek
+      poziom: P4
+      sekundy: "{{ [8 * numery | count, 180] | min }}"
+    response_variable: kolej
+  - variables:
+      czekaj: "{{ kolej.czekaj | default(0) | float(0) if kolej is defined else 0 }}"
   # Jedna gałąź nadaje, druga słucha, co z tego wyszło, i dopiero wtedy mówi „wysłano”
   - parallel:
       - sequence:
           - delay:
-              seconds: 1
+              seconds: "{{ 1 + czekaj }}"
           - repeat:
               for_each: "{{ numery }}"
               sequence:
@@ -638,7 +650,7 @@ actions:
           - variables:
               # numer kanału: [id wysyłki, ile powtórzeń, czy koniec liczenia, powód błędu]
               wyniki: "{{ {} }}"
-              sluchaj_do: "{{ now().timestamp() + 8 * numery | count + 40 }}"
+              sluchaj_do: "{{ now().timestamp() + czekaj + 8 * numery | count + 40 }}"
           - repeat:
               while:
                 - condition: template

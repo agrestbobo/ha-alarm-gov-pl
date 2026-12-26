@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import (
 
 # Wczytane przed startem, inaczej Home Assistant weźmie pusty pakiet z biblioteki testowej
 import custom_components.alarm_gov_pl  # noqa: F401
+from kolejka import register_queue
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -38,7 +39,14 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         "event", "alarm_gov_pl", "x", config_entry=owner
     )
     async_mock_service(hass, "notify", "mobile_app_telefon")
-    radio = async_mock_service(hass, "meshcore", "send_channel_message")
+    register_queue(hass)
+    radio, times = [], []
+
+    async def transmit(call):
+        radio.append(call)
+        times.append(hass.loop.time())
+
+    hass.services.async_register("meshcore", "send_channel_message", transmit)
     memory = "input_text.pamiec"
     # #kraj dostał P1 po kliknięciu, zapis ma końcówkę identyfikatora
     hass.states.async_set(memory, "")
@@ -157,6 +165,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     assert radio[-1].data["channel_idx"] == 2
     assert hass.states.get(memory).state == "odw::1"
     # Odwołanie starszego, gdy nowe nadal trwa
+    await asyncio.sleep(9)  # kolejka po poprzednich
     hass.states.async_set(memory, "00000001x:1:1")
     end = await report(
         type="cancelled",
@@ -168,6 +177,19 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     )
     assert end[1].startswith("🔴NADAL TRWA P1. Odwolano wczesniejsze: Silny wiatr")
     assert len(end[1].encode()) <= 130
+    # Dwa ostrzeżenia w tej samej chwili nadają po kolei, z przerwą dla przekaźników
+    await asyncio.sleep(9)
+    count = len(radio)
+    for name in ("F-00000006", "G-00000007"):
+        data = {"type": "new", "priority": "P1", "identifier": name}
+        hass.bus.async_fire(
+            "alarm_gov_pl_alert", {**base, **data, "headline": name * 2}
+        )
+    await asyncio.sleep(12)
+    assert [call.data["channel_idx"] for call in radio[count:]] == [1, 1]
+    assert "F-00000006" in radio[count].data["message"]
+    assert "G-00000007" in radio[count + 1].data["message"]
+    assert times[count + 1] - times[count] >= 7.5
     await hass.services.async_call(
         "automation", "turn_off", {"entity_id": "all"}, blocking=True
     )
