@@ -311,3 +311,14 @@ async def test_settings_before_update(hass, hass_ws_client, hass_storage, house)
     await hass.async_block_till_done()
     assert (await ask("colors"))["P1"] == "#123456"
     assert entry.options == {"panel": True}
+
+
+async def test_drill_finds_missing_devices(hass, house):
+    """Próba miesięczna zna głośniki i światła wybrane w alarmie w domu."""
+    household = hass.data["alarm_gov_pl_domownicy"]
+    assert household._devices() == []
+    hass.states.async_set(
+        "media_player.salon", "unavailable", {"friendly_name": "Głośnik w salonie"}
+    )
+    hass.states.async_remove("light.blat")
+    assert sorted(household._devices()) == ["Głośnik w salonie", "light.blat"]
