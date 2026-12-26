@@ -112,6 +112,24 @@ class Household:
         self._listeners.add(update)
         return lambda: self._listeners.discard(update)
 
+    def _seen(self, people: list[str]) -> list[str]:
+        return [person for person in people if person not in self._people.hidden]
+
+    @property
+    def asked(self) -> list[str]:
+        """Kogo pytać „Jestem bezpieczny”, bez ukrytych osób."""
+        return self._seen(self.safety["who"])
+
+    @property
+    def tested(self) -> list[str]:
+        """Czyje telefony sprawdzać, bez ukrytych osób."""
+        return self._seen(self.drill["who"])
+
+    @property
+    def owner(self) -> str:
+        """Kto prowadzi próbę. Ukryta osoba nie może."""
+        return next(iter(self._seen([self.drill["owner"]])), "")
+
     def _name(self, person: str) -> str:
         state = self._hass.states.get(person)
         return state.name if state else person.partition(".")[2]
@@ -140,11 +158,11 @@ class Household:
             return
         home = await self._people.async_home_county()
         if home and touches(alert.get("teryt") or [], home):
-            await self.async_ask(alert, self.safety["who"])
+            await self.async_ask(alert, self.asked)
 
     async def async_ask(self, alert: dict[str, Any], who: list[str]) -> None:
         """Zapytaj. Następny komunikat w ciągu godziny to nadal to samo pytanie."""
-        who = [person for person in who if person in self.safety["who"]]
+        who = [person for person in who if person in self.asked]
         if (
             not self.safety["on"]
             or not who
@@ -175,12 +193,12 @@ class Household:
             "at": time.time(),
             "headline": "próba, nie ma zagrożenia",
             "priority": "P1",
-            "people": dict.fromkeys(self.safety["who"]),
+            "people": dict.fromkeys(self.asked),
             "reminded": False,
             "test": True,
         }
         await self.async_save()
-        await self._question(self.safety["who"])
+        await self._question(self.asked)
 
     async def _question(self, who: list[str]) -> None:
         current = self.round
@@ -227,7 +245,7 @@ class Household:
             return
         done = all(current["people"].values())
         test = "TEST: " if current.get("test") else ""
-        for person in self.safety["who"]:
+        for person in self.asked:
             if current["people"].get(person, 1) is None:
                 continue
             await self._send(
@@ -255,9 +273,9 @@ class Household:
         """Najpierw pytanie, żeby próba nikogo nie zaskoczyła."""
         self.test = {"id": f"{time.time():.0f}", "at": time.time(), "state": "asked"}
         await self.async_save()
-        names = ", ".join(map(self._name, self.drill["who"]))
+        names = ", ".join(map(self._name, self.tested))
         await self._send(
-            self.drill["owner"],
+            self.owner,
             "Czas na próbę powiadomień",
             f"Telefony: {names}. Syrena i światła się nie włączą, sprawdzę tylko, "
             "czy są dostępne.",
@@ -275,10 +293,10 @@ class Household:
             "id": ident,
             "at": time.time(),
             "state": "running",
-            "people": dict.fromkeys(self.drill["who"]),
+            "people": dict.fromkeys(self.tested),
             "failed": [],
         }
-        for person in self.drill["who"]:
+        for person in self.tested:
             sent = await self._send(
                 person,
                 "TEST: próba powiadomień",
@@ -351,7 +369,7 @@ class Household:
         self.test = None
         await self.async_save()
         await self._send(
-            self.drill["owner"],
+            self.owner,
             f"Próba powiadomień: {'są problemy' if problems else 'wszystko działa'}",
             "\n".join([f"⚠️ {line}" for line in problems] + [f"✅ {x}" for x in good]),
             tag="alarm_gov_pl_proba_wynik",
@@ -404,7 +422,7 @@ class Household:
         elif test and now - test["at"] > _ASK:
             self.test = None
             await self.async_save()
-        elif not test and self.drill["on"] and self.drill["owner"]:
+        elif not test and self.drill["on"] and self.owner:
             local = dt_util.now()
             hour, minute = map(int, self.drill["time"].split(":"))
             late = local.hour * 60 + local.minute - hour * 60 - minute
@@ -428,7 +446,7 @@ class Household:
             if state.attributes.get("user_id") == user_id
         ]
         current = None
-        if self.round and (is_admin or set(mine) & set(self.safety["who"])):
+        if self.round and (is_admin or set(mine) & set(self.asked)):
             current = {
                 **{key: self.round[key] for key in ("at", "headline", "priority")},
                 "test": bool(self.round.get("test")),
@@ -445,7 +463,16 @@ class Household:
         data: dict[str, Any] = {"round": current}
         if is_admin:
             running = self.test["state"] if self.test else None
-            data |= {"safety": self.safety, "drill": self.drill}
+            data["safety"] = {**self.safety, "who": self.asked}
+            data["drill"] = {**self.drill, "who": self.tested, "owner": self.owner}
+            data["everyone"] = [
+                {
+                    "id": state.entity_id,
+                    "name": state.name,
+                    "hidden": state.entity_id in self._people.hidden,
+                }
+                for state in self._hass.states.async_all("person")
+            ]
             data |= {"last": self.last, "running": running}
             data["people"] = [
                 {"id": state.entity_id, "name": state.name}
@@ -532,6 +559,7 @@ async def _ws_answer(
         vol.Required("type"): f"{DOMAIN}/set_household",
         vol.Optional("safety", default={}): dict,
         vol.Optional("drill", default={}): dict,
+        vol.Optional("hidden"): [str],
     }
 )
 @websocket_api.require_admin
@@ -543,6 +571,8 @@ async def _ws_set(
 ) -> None:
     """Zapisz, kto bierze udział i kiedy."""
     household = await async_get_household(hass)
+    if "hidden" in msg:
+        await (await async_get_people(hass)).async_hide(msg["hidden"])
     household.safety = clean_safety(household.safety, msg["safety"])
     household.drill = clean_drill(household.drill, msg["drill"])
     if not household.safety["on"] and household.round:

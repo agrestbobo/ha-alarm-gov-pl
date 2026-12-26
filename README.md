@@ -120,6 +120,7 @@ Dwie ostatnie funkcje działają dla osób z Home Assistanta (Ustawienia → Oso
 W zakładce **Ustawienia**, tylko dla administratora. Po instalacji obie funkcje są wyłączone.
 
 - **„Jestem bezpieczny”:** gdy ostrzeżenie dotyczy domu (powiatu z położenia ustawionego w Home Assistancie), każda wybrana osoba dostaje pytanie z przyciskiem, a reszta widzi, kto już odpowiedział. Osoba z włączonymi ostrzeżeniami w podróży dostaje je też, gdy ostrzeżenie dotyczy miejsca, w którym jest. Działa od P1 albo od P2. Kto nie odpowie, dostaje jedno przypomnienie, na start po 5 minutach. Odpowiedzieć można też w widoku Alerty. Pytanie przychodzi tylko o obszarach, które obserwujesz.
+- **Które osoby pokazywać:** osoby, których tu nie potrzebujesz (np. konto tabletu albo kopie z drugiego Home Assistanta), znikają z list i nic z tych funkcji nie dostają. Ich ustawienia zostają.
 - **Próba raz w miesiącu:** w wybrany dzień, na start w pierwszą sobotę o 12:00, jedna osoba dostaje pytanie, czy zacząć. Po zgodzie próba idzie na wybrane telefony i czeka 30 minut na potwierdzenia. Integracja sprawdza też, czy głośniki i światła z „Alarmu w domu” są dostępne i czy są dane z alarm.gov.pl. Syreny ani świateł nie włącza. Wynik dostaje tylko ta sama osoba.
 
 ### Pomoc

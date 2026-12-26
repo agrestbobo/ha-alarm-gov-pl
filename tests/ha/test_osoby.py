@@ -205,6 +205,7 @@ async def test_who_can_change(
         ("try_person", {"person": "person.ala", "what": "summary"}),
         ("safe", {"person": "person.ala"}),
         ("set_household", {"safety": {"on": True}}),
+        ("set_household", {"hidden": []}),
         ("try_household", {"what": "safety"}),
     ):
         assert (await ask(user, command, **data))["error"]["code"] == "unauthorized"
@@ -228,6 +229,41 @@ def tap(hass, call, index=0):
 def alert(identifier, priority, *codes, **more):
     data = {"identifier": identifier, "priority": priority, "teryt": list(codes)}
     return {**data, "type": "new", "headline": f"Alarm {identifier}", **more}
+
+
+async def test_hidden(hass, world, hass_ws_client):
+    """Ukryta osoba znika z list i nic nie dostaje, a jej ustawienia wracają."""
+    people, _source, sent, other, _move = world
+    home = await async_get_household(hass)
+    admin = await hass_ws_client(hass)
+
+    async def ask(command, **data):
+        await admin.send_json_auto_id({"type": f"alarm_gov_pl/{command}", **data})
+        return await admin.receive_json()
+
+    who = ["person.ala", "person.olek"]
+    await ask("set_person", person="person.olek", change={"summary": True})
+    drill = {"who": who, "owner": "person.olek"}
+    await ask("set_household", safety={"on": True, "who": who}, drill=drill)
+    assert (await ask("set_household", hidden=["person.olek", "light.x"]))["success"]
+    assert people.hidden == ["person.olek"]
+    mine = (await ask("mine"))["result"]
+    assert [person["id"] for person in mine["people"]] == ["person.ala"]
+    assert [person["id"] for person in mine["others"]] == ["person.ala"]
+    shown = home.shown("", True)
+    assert [person["id"] for person in shown["people"]] == ["person.ala"]
+    assert [person["hidden"] for person in shown["everyone"]] == [False, True]
+    assert (shown["safety"]["who"], shown["drill"]["owner"]) == (["person.ala"], "")
+    await ask("try_household", what="safety")
+    await ask("try_person", person="person.olek", what="summary")
+    assert (len(sent), len(other)) == (1, 0)
+    saved = people.settings()
+    await ask("set_household", hidden=[])
+    shown = home.shown("", True)
+    assert (shown["safety"]["who"], shown["drill"]["owner"]) == (who, "person.olek")
+    assert people.person("person.olek")["summary"]
+    await people.async_restore(saved)
+    assert people.hidden == ["person.olek"]
 
 
 async def test_safe(hass, world, hass_ws_client):

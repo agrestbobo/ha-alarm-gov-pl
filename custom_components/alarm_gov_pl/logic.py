@@ -640,6 +640,11 @@ def clean_person(old: dict[str, Any], change: dict[str, Any]) -> dict[str, Any]:
     return new
 
 
+def clean_people(people: Any) -> list[str]:
+    """Lista osób Home Assistanta."""
+    return [item for item in _texts(people) if item.startswith("person.")]
+
+
 def my_areas(account: dict[str, Any], observed: list[str]) -> list[str]:
     """„Moja okolica”. Bez wyboru: wszystkie obserwowane poza całym krajem."""
     if account.get("areas") is None:

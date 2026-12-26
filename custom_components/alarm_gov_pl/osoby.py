@@ -27,6 +27,7 @@ from .logic import (
     active_alerts,
     at_home,
     clean_account,
+    clean_people,
     clean_person,
     covers,
     my_areas,
@@ -70,6 +71,9 @@ class People:
         self._people: dict[str, dict[str, Any]] = {}
         self._trips: dict[str, dict[str, Any]] = {}
         self._sent: dict[str, str] = {}  # dzień ostatniego podsumowania
+        self.hidden: list[
+            str
+        ] = []  # tych osób integracja nie pokazuje i nie powiadamia
         self._places: Places | None = None
         self._busy = False
         # „Jestem bezpieczny” pyta też osobę w podróży, patrz domownicy.py
@@ -84,6 +88,7 @@ class People:
         self._people = saved.get("osoby", {})
         self._trips = saved.get("podroze", {})
         self._sent = saved.get("podsumowania", {})
+        self.hidden = saved.get("ukryte", [])
 
     async def _async_save(self) -> None:
         await self._store.async_save(
@@ -96,7 +101,11 @@ class People:
 
     def settings(self) -> dict[str, Any]:
         """Do kopii ustawień, bez położeń."""
-        return {"konta": self._accounts, "osoby": self._people}
+        return {
+            "konta": self._accounts,
+            "osoby": self._people,
+            "ukryte": self.hidden,
+        }
 
     async def async_restore(self, data: dict[str, Any]) -> None:
         """Przywróć z kopii."""
@@ -107,6 +116,7 @@ class People:
         self._people = {
             key: clean_person({}, value) for key, value in data.get("osoby", {}).items()
         }
+        self.hidden = clean_people(data.get("ukryte"))
         await self._async_save()
 
     # ---- ustawienia ----
@@ -133,6 +143,13 @@ class People:
         # Po zmianie godziny podsumowanie może przyjść jeszcze dziś
         if new["summary_time"] != old["summary_time"] or not new["summary"]:
             self._sent.pop(entity_id, None)
+        await self._async_save()
+
+    async def async_hide(self, people: Any) -> None:
+        """Zapisz, których osób nie pokazywać. Ich ustawienia zostają."""
+        self.hidden = clean_people(people)
+        for entity_id in self.hidden:
+            self._trips.pop(entity_id, None)
         await self._async_save()
 
     def observed(self) -> dict[str, str]:
@@ -164,6 +181,8 @@ class People:
 
     def phone(self, entity_id: str) -> str | None:
         """Wybrany telefon, a bez wyboru ten, który śledzi położenie osoby."""
+        if entity_id in self.hidden:
+            return None
         chosen = self.person(entity_id)["phone"]
         if chosen:
             return chosen if self._hass.services.has_service("notify", chosen) else None
@@ -200,7 +219,8 @@ class People:
                 **self.person(state.entity_id),
             }
             for state in self._hass.states.async_all("person")
-            if is_admin or state.attributes.get("user_id") == user_id
+            if state.entity_id not in self.hidden
+            and (is_admin or state.attributes.get("user_id") == user_id)
         ]
 
     # ---- wysyłanie ----
@@ -277,6 +297,8 @@ class People:
         before = repr((self._trips, self._sent))
         try:
             for state in self._hass.states.async_all("person"):
+                if state.entity_id in self.hidden:
+                    continue
                 config = self.person(state.entity_id)
                 try:
                     if config["travel"]:

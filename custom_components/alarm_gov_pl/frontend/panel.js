@@ -80,7 +80,7 @@ input[type=time]{font:inherit;font-size:14px;padding:8px;border-radius:8px;borde
 input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--primary-color)}
 .sw{appearance:none;flex:none;margin:0;width:46px;height:26px;border-radius:13px;cursor:pointer;background:radial-gradient(circle at 13px 13px,#fff 9px,transparent 10px),var(--disabled-text-color,#888)}
 .sw:checked{background:radial-gradient(circle at 33px 13px,#fff 9px,transparent 10px),var(--primary-color)}
-.forms{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.forms .group{border-top:1px solid var(--divider-color)}.forms .colors{margin:8px 0}
+.forms{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.forms .group,.forms .group:first-of-type{border-top:1px solid var(--divider-color);padding-top:12px}.forms .colors{margin:8px 0}
 .col{display:grid;gap:16px;min-width:0}.narrow .col{gap:8px}
 .card{background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,12px);border:1px solid var(--ha-card-border-color,var(--divider-color));padding:16px;min-width:0}
 h2{font-size:16px;font-weight:500;margin:0 0 12px}
@@ -99,7 +99,8 @@ select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:bord
 option{background:var(--card-background-color);color:var(--primary-text-color)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .chip{font:inherit;font-size:14px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);border-radius:16px;padding:6px 12px;cursor:pointer}
-.chip[aria-pressed=true]{color:var(--primary-text-color);background:var(--secondary-background-color);border-color:currentColor}
+.chip[aria-pressed=false]{opacity:.65}
+.chip[aria-pressed=true]{color:var(--agp-on-primary,var(--text-primary-color,#fff));background:var(--primary-color);border-color:var(--primary-color);font-weight:500}
 details.item{border-top:1px solid var(--divider-color);padding:10px 0}
 summary{cursor:pointer;list-style:none;display:flex;gap:10px;line-height:1.4}
 summary::-webkit-details-marker{display:none}
@@ -168,6 +169,7 @@ class AlarmGovPlPanel extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    if (hass.themes !== this._themes) { this._themes = hass.themes; requestAnimationFrame(() => this._ink()); }
     if (this._used && this._setupState() !== this._shownState) this._renderSetup();
     this._showMeshcore();
     if (this._mapReady) this._map.hass = hass;
@@ -212,6 +214,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._round = el("section", { className: "card mine on", hidden: true });
     this._safety = el("div");
     this._drill = el("div", { style: "border-top:1px solid var(--divider-color)" });
+    this._persons = el("div", { style: "border-top:1px solid var(--divider-color)" });
     this._setup = el("div", { className: "setup", hidden: true });
     this._status = { telefon: el("div"), dom: el("div"), meshcore: el("div") };
     this._acks = el("div");
@@ -262,7 +265,7 @@ class AlarmGovPlPanel extends HTMLElement {
               el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
             this._acks)),
         el("div", { className: "col" },
-          el("section", { className: "card" }, el("h2", {}, "Domownicy"), this._safety, this._drill),
+          el("section", { className: "card" }, el("h2", {}, "Domownicy"), this._safety, this._drill, this._persons),
           el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
               el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje")),
@@ -554,7 +557,7 @@ class AlarmGovPlPanel extends HTMLElement {
   }
 
   _renderHousehold() {
-    const { safety, drill, people = [], last, running } = this._house || {};
+    const { safety, drill, people = [], everyone = [], last, running } = this._house || {};
     if (!safety) return;
     const set = async (part, change) => {
       try { await this._hass.callWS({ type: "alarm_gov_pl/set_household", [part]: change }); } catch (err) { this._toast(`Nie udało się zapisać: ${err.message}`); this._renderHousehold(); }
@@ -576,6 +579,9 @@ class AlarmGovPlPanel extends HTMLElement {
         el("div", { className: "set tall" }, el("span", {}, "Kto bierze udział"), who(safety.who, (list) => set("safety", { who: list }))),
         el("label", { className: "set tall" }, title, el("input", { type: "range", min: 0, max: 30, step: 1, value: safety.remind, oninput: (ev) => { title.textContent = remind(Number(ev.target.value)); }, onchange: (ev) => set("safety", { remind: Number(ev.target.value) }) })),
         el("button", { className: "b", disabled: !safety.who.length, onclick: () => this._tryHouse("safety", "Wysłane na wybrane telefony") }, "Wyślij próbę")] : [])));
+    const all = el("div", { className: "colors" }, ...everyone.map((person) => el("label", {}, el("input", { type: "checkbox", value: person.id, checked: !person.hidden, onchange: () => this._hide([...all.querySelectorAll("input:not(:checked)")].map((node) => node.value)) }), person.name)));
+    this._persons.replaceChildren(el("div", { className: "group" }, el("b", {}, "Które osoby pokazywać"),
+      note("Odznaczona osoba znika z list w Alertach i nie dostaje „Jestem bezpieczny”, ostrzeżeń w podróży, podsumowania ani prób. Jej ustawienia zostają na później. Automatyzacje z sekcji „Telefony” działają bez zmian."), all));
     this._drill.replaceChildren(el("div", { className: "group" }, el("b", {}, "Próba raz w miesiącu"),
       note("Pyta, czy zacząć, potem wysyła próbę na telefony i sprawdza, czy ją potwierdzono. Syreny ani świateł nie włącza, tylko sprawdza, czy są dostępne."),
       row("Włączona", toggle(drill.on, (on) => set("drill", { on }))),
@@ -587,6 +593,20 @@ class AlarmGovPlPanel extends HTMLElement {
         el("div", { className: "set tall" }, el("span", {}, "Czyje telefony sprawdzać"), who(drill.who, (list) => set("drill", { who: list }))),
         el("button", { className: "b", disabled: !drill.who.length || !drill.owner || running === "running", onclick: () => this._tryHouse("drill", "Próba wysłana") }, running === "running" ? "Czekam na potwierdzenia…" : "Zrób próbę teraz")] : []),
       ...(last ? [el("div", { className: "set tall" }, el("span", {}, `Ostatnia próba: ${when(last.at * 1000)}`), el("div", { className: "muted" }, ...[...last.problems.map((line) => `⚠️ ${line}`), ...last.good.map((line) => `✅ ${line}`)].map((line) => el("div", {}, line))))] : [])));
+  }
+
+  // Czarny albo biały napis na kolorze motywu, bo motywy często podają niewłaściwy
+  _ink() {
+    const pen = document.createElement("canvas").getContext("2d");
+    pen.fillStyle = getComputedStyle(this).getPropertyValue("--primary-color").trim() || "#03a9f4";
+    if (pen.fillStyle.startsWith("#")) this.style.setProperty("--agp-on-primary", inkOn(pen.fillStyle));
+  }
+
+  // Po zmianie odświeża też „Dla kogo” i „Powiadom też”
+  async _hide(hidden) {
+    try { await this._hass.callWS({ type: "alarm_gov_pl/set_household", hidden }); } catch (err) { this._toast(`Nie udało się zapisać: ${err.message}`); this._renderHousehold(); }
+    await this._loadMine();
+    this._renderMine();
   }
 
   async _loadMine() {
