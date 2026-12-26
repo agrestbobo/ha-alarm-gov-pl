@@ -181,7 +181,7 @@ Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podo
 
 Wszystko wybierasz z list i suwaków: telefony, obszary, poziomy, głośne poziomy, powtarzanie do potwierdzenia, czytanie na głos i dodatkowe akcje. Dla każdej osoby zrób osobną automatyzację.
 
-Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „Potwierdzono o…” i zapisuje w widoku, kto przeczytał ostrzeżenie. Możesz też wywołać akcję `alarm_gov_pl.potwierdz` z własnej automatyzacji.
+Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „Potwierdzono o…” i zapisuje w widoku, kto przeczytał ostrzeżenie. Na Androidzie powiadomienie samo znika o godzinie końca ostrzeżenia. Gdy zmieni się poziom, tytuł to mówi, np. „P2 (było P1)”. Możesz też wywołać akcję `alarm_gov_pl.potwierdz` z własnej automatyzacji.
 
 ### Ile razy ma dzwonić
 
@@ -319,7 +319,7 @@ actions:
       message: "{{ trigger.event.data.area }}. {{ trigger.event.data.instruction }} (alarm.gov.pl)"
 ```
 
-Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `changed` (czy zastąpiło wcześniejsze), `first_sent` (pierwsze ostrzeżenie z serii), `previous_expires` (poprzedni koniec), `previous_area` (poprzedni obszar, gdy się zmienił), `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
+Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `changed` (czy zastąpiło wcześniejsze), `first_sent` (pierwsze ostrzeżenie z serii), `previous_expires` (poprzedni koniec), `previous_area` (poprzedni obszar, gdy się zmienił), `previous_priority` (poprzedni poziom, gdy się zmienił), `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
 
 ### Rozdzielanie według zasięgu
 

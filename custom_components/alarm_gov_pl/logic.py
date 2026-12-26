@@ -240,7 +240,7 @@ def references(alert: dict[str, Any]) -> list[str]:
 def what_changed(
     alert: dict[str, Any], history: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    """Co było przed zmianą: pierwsze ostrzeżenie, poprzedni koniec i obszar."""
+    """Co było przed zmianą: pierwsze ostrzeżenie, poprzedni koniec, obszar i poziom."""
     known = {entry["identifier"]: entry for entry in history}
     waiting, chain = references(alert), {}
     while waiting:
@@ -250,12 +250,14 @@ def what_changed(
             waiting += known[ref].get("replaces") or []
     order = sorted(chain.values(), key=lambda entry: moment(entry.get("sent")))
     area = order[-1].get("area") if order else None
+    level = order[-1].get("priority") if order else None
     return {
         "changed": bool(order) or alert.get("msgType") == "Update",
         "first_sent": order[0].get("sent") if order else None,
         "previous_expires": order[-1].get("expires") if order else None,
-        # Tylko gdy obszar jest inny
+        # Tylko gdy obszar albo poziom jest inny
         "previous_area": area if area and area != alert.get("areaDesc") else None,
+        "previous_priority": level if level != alert.get("priority") else None,
     }
 
 

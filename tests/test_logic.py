@@ -287,6 +287,7 @@ class LogicTest(unittest.TestCase):
                 "first_sent": a["sentAt"],
                 "previous_expires": b["expiresAt"],
                 "previous_area": None,
+                "previous_priority": None,
             },
         )
         # Poprzedni obszar tylko wtedy, gdy się zmienił
@@ -294,6 +295,8 @@ class LogicTest(unittest.TestCase):
         for area, before in (("powiat włodawski", "lubelskie"), ("lubelskie", None)):
             found = logic.what_changed({**c, "areaDesc": area}, wide)
             self.assertEqual(found["previous_area"], before)
+        lower = logic.what_changed({**c, "priority": "P2"}, history)
+        self.assertEqual(lower["previous_priority"], "P1")
         self.assertFalse(logic.what_changed(a, history)["changed"])
         self.assertEqual(
             logic.what_changed(c, []),
@@ -302,6 +305,7 @@ class LogicTest(unittest.TestCase):
                 "first_sent": None,
                 "previous_expires": None,
                 "previous_area": None,
+                "previous_priority": None,
             },
         )
         # Lista z API nie ma pola references, więc nie może go skasować

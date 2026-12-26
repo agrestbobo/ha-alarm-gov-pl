@@ -14,7 +14,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 6
+    Wersja schematu: 7
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml
@@ -177,6 +177,8 @@ variables:
   proby: !input proby
   koniec: "{{ trigger.event.data.get('type') in ['cancelled', 'all_clear'] }}"
   zmiana: "{{ trigger.event.data.get('type') == 'updated' }}"
+  bylo: "{{ trigger.event.data.get('previous_priority') or '' }}"
+  glos_zmiany: "{{ 'Zmiana ostrzeżenia, poziom wzrósł.' if bylo > trigger.event.data.get('priority', '') else 'Zmiana ostrzeżenia.' }}"
   # Każda automatyzacja ma własny przycisk, żeby nie potwierdzać za innych
   przycisk: "{{ 'ALARM_GOV_PL_' ~ (telefony | sort | join | md5)[:8] ~ '_' }}"
 
@@ -245,10 +247,13 @@ actions:
       potwierdz: "{{ przycisk ~ alert.identifier }}"
       tytul: >-
         {{ '✅' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') }}
-        {{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ ('Odwołane: ' ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ (', zmiana: ' if zmiana else ': ') ~ alert.headline }}
+        {{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ ('Odwołane: ' ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ (' (było ' ~ bylo ~ '): ' if zmiana and bylo else ', zmiana: ' if zmiana else ': ') ~ alert.headline }}
       tresc: >-
         {% macro kiedy(x) %}{% set l = as_local(x) %}{{ {-1: 'wczoraj, ', 0: 'dziś, ', 1: 'jutro, '}.get((l.date() - now().date()).days, '') ~ l.strftime('%d.%m, %H:%M') }}{% endmacro %}
         {% set e = as_datetime(alert.get('expires') or '', none) %}{% set b = as_datetime(alert.get('previous_expires') or '', none) %}{% set p = as_datetime(alert.get('first_sent') or '', none) %}{{ alert.area }}{{ '\nWcześniej: ' ~ alert.previous_area[:200] if alert.get('previous_area') and not koniec else '' }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{% if e and not koniec %}{{ '\n' ~ ('Obowiązuje' if not b or b == e else 'Przedłużone' if e > b else 'Skrócone') ~ ' do ' ~ kiedy(e) | replace('jutro', 'jutra') }}{{ ' (było do ' ~ kiedy(b) | replace('jutro', 'jutra') ~ ')' if b and b != e else '' }}{% endif %}{{ '\nPierwsze ostrzeżenie: ' ~ kiedy(p) if p and not koniec else '' }}{{ '\nNadawca: ' ~ (alert.sender or 'nieznany') }}{{ '\nPrzekazuje Home Assistant' }}
+      # Po końcu ostrzeżenia powiadomienie znika samo (Android). 0 = zostaje
+      znika: >-
+        {% set e = as_datetime(alert.get('expires') or '', none) %}{{ [(e - now()).total_seconds() | int, 1] | max if e and not koniec else 0 }}
   - repeat:
       for_each: "{{ uslugi }}"
       sequence:
@@ -258,7 +263,8 @@ actions:
             title: "{{ tytul }}"
             message: "{{ tresc }}"
             data:
-              tag: "{{ 'alarm_gov_pl_koniec' if koniec else alert.identifier }}"
+              tag: "{{ 'koniec_' ~ (alert.original_identifier or alert.identifier) if koniec else alert.identifier }}"
+              timeout: "{{ znika }}"
               channel: "{{ glosnosc if glosny else 'Alerty' }}"
               importance: high
               priority: high
@@ -274,12 +280,9 @@ actions:
                   name: default
                   critical: "{{ 1 if glosny else 0 }}"
                   volume: 1.0
-              actions:
-                - action: "{{ potwierdz }}"
-                  title: Potwierdzam
-                - action: URI
-                  title: Sprawdź oficjalnie
-                  uri: https://alarm.gov.pl/
+              actions: >-
+                {{ ([] if koniec else [{'action': potwierdz, 'title': 'Potwierdzam'}])
+                   + [{'action': 'URI', 'title': 'Sprawdź oficjalnie', 'uri': 'https://alarm.gov.pl/'}] }}
         - if:
             - condition: template
               value_template: "{{ alert.original_identifier is string }}"
@@ -305,7 +308,7 @@ actions:
                   ttl: 0
                   priority: high
                   media_stream: "{{ glosnosc }}"
-                  tts_text: "{{ 'Próba. ' if alert.test }}{{ 'Zmiana ostrzeżenia. ' if zmiana else '' if alert.test else 'Uwaga! ' }}{{ alert.headline }}. {{ alert.area }}. {{ (alert.instruction or '')[:250] }}"
+                  tts_text: "{{ 'Próba. ' if alert.test }}{{ glos_zmiany ~ ' ' if zmiana else '' if alert.test else 'Uwaga! ' }}{{ alert.headline }}. {{ alert.area }}. {{ (alert.instruction or '')[:250] }}"
   - choose: []
     default: !input akcje
   - if:
@@ -357,6 +360,8 @@ actions:
                           message: "{{ tresc }}"
                           data:
                             tag: "{{ alert.identifier }}"
+                            timeout: >-
+                              {% set e = as_datetime(alert.get('expires') or '', none) %}{{ [(e - now()).total_seconds() | int, 1] | max if e else 0 }}
                             channel: "{{ glosnosc }}"
                             importance: high
                             priority: high
@@ -393,7 +398,7 @@ actions:
                                 ttl: 0
                                 priority: high
                                 media_stream: "{{ glosnosc }}"
-                                tts_text: "{{ 'Próba. ' if alert.test }}{{ 'Zmiana ostrzeżenia. ' if zmiana else '' if alert.test else 'Uwaga! ' }}{{ alert.headline }}. {{ alert.area }}"
+                                tts_text: "{{ 'Próba. ' if alert.test }}{{ glos_zmiany ~ ' ' if zmiana else '' if alert.test else 'Uwaga! ' }}{{ alert.headline }}. {{ alert.area }}"
 
 mode: parallel
 max: 20

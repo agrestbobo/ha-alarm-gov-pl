@@ -118,6 +118,37 @@ async def test_reading_is_repeated(hass, tmp_path):
     last = [call.data for call in sent if "title" in call.data][-1]
     assert last["title"] == "🔴 P1, zmiana: próba"
     assert last["message"].startswith("powiat\nWcześniej: Poznań")
+    assert last["data"]["timeout"] == 0  # bez godziny końca zostaje na ekranie
+
+    async def last_after(**change):
+        hass.bus.async_fire("alarm_gov_pl_alert", {**new, **change})
+        await asyncio.sleep(0.2)
+        return [call.data for call in sent if "title" in call.data][-1]
+
+    # Spadek i wzrost poziomu widać w tytule, a wzrost także słychać
+    end = (dt_util.now() + timedelta(hours=2)).isoformat()
+    lower = {"priority": "P2", "previous_priority": "P1", "expires": end}
+    last = await last_after(identifier="TEST-4", original_identifier="TEST-3", **lower)
+    assert last["title"] == "🟠 P2 (było P1): próba"
+    assert 7100 < last["data"]["timeout"] <= 7200
+    assert len(last["data"]["actions"]) == 2
+    count = len(spoken())
+    higher = {"original_identifier": "TEST-4", "previous_priority": "P2"}
+    last = await last_after(identifier="TEST-5", **higher)
+    assert last["title"] == "🔴 P1 (było P2): próba"
+    assert spoken()[count].startswith(
+        "Próba. Zmiana ostrzeżenia, poziom wzrósł. próba."
+    )
+    # Odwołanie: osobne powiadomienie, bez „Potwierdzam” i nie znika samo
+    tags = set()
+    for name in ("TEST-5", "TEST-4"):
+        cancel = {"type": "cancelled", "expires": end, "original_headline": "stare"}
+        last = await last_after(identifier="C", original_identifier=name, **cancel)
+        assert last["title"] == "✅ Odwołane: stare"
+        assert [a["action"] for a in last["data"]["actions"]] == ["URI"]
+        assert last["data"]["timeout"] == 0
+        tags.add(last["data"]["tag"])
+    assert len(tags) == 2
     await hass.services.async_call(
         "automation", "turn_off", {"entity_id": "all"}, blocking=True
     )
