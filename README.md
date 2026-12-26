@@ -1,11 +1,21 @@
 # Ostrzeżenia dla Polski (nieoficjalne) – integracja Home Assistant
 
-Integracja pokazuje w Home Assistancie ostrzeżenia z publicznego API [alarm.gov.pl](https://alarm.gov.pl) (PL-CAP) dla wybranej gminy, powiatu, województwa albo całego kraju.
+**Ostrzeżenia z [alarm.gov.pl](https://alarm.gov.pl) w Home Assistancie: na telefonie, głośnikach, światłach i mapie z dokładnością do powiatu.** Dla wybranej gminy, powiatu, województwa albo całego kraju.
 
 > **To projekt prywatny, niezwiązany z MSWiA, RCB ani PSP.**
 > Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Działa tylko, gdy działa internet, prąd, Home Assistant i serwer alarm.gov.pl. Nie opieraj na niej bezpieczeństwa swojego ani innych.
 
 **Wersja testowa.** Portal alarm.gov.pl działa od grudnia 2026 i jego API może się zmieniać. Uwagi i błędy: [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
+
+## Najciekawsze
+
+- 🗺️ **Mapa Polski**, na której świecą powiaty z ostrzeżeniem.
+- 📱 **P1 dzwoni jak budzik**, aż ktoś kliknie „Potwierdzam”.
+- 🔊 **Syrena na głośnikach** i światła w kolorze ostrzeżenia.
+- 🖥️ **Plansza na cały ekran**, np. na tablecie w kuchni.
+- 🚗 **W podróży** telefon ostrzega o powiecie, w którym jesteś.
+- ✅ **„Jestem bezpieczny”:** widać, kto z domowników odpowiedział.
+- 🧪 **Wszystko wypróbujesz** bez czekania na alarm.
 
 ## Co potrafi
 
@@ -334,6 +344,6 @@ Jeśli masz takie urządzenie, napisz w [Issues](https://github.com/agrestbobo/h
 
 ## English
 
-Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. It is not affiliated with any public authority and must not be relied on for safety.
+Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring until acknowledged, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
 
 Licencja: MIT
