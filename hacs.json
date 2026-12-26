@@ -1,5 +1,7 @@
 {
   "name": "Ostrzeżenia dla Polski (nieoficjalne)",
   "country": ["PL"],
-  "homeassistant": "2025.8.0"
+  "homeassistant": "2025.8.0",
+  "zip_release": true,
+  "filename": "alarm_gov_pl.zip"
 }

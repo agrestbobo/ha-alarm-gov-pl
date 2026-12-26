@@ -1,0 +1,20 @@
+name: Plik do wydania
+
+# Marketplace pobiera ten plik, a GitHub liczy jego pobrania
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cd custom_components/alarm_gov_pl && zip -qr "$GITHUB_WORKSPACE/alarm_gov_pl.zip" . -x '*__pycache__*'
+      - run: gh release upload "$TAG" alarm_gov_pl.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
