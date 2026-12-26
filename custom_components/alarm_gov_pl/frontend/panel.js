@@ -49,14 +49,16 @@ const DEFAULTS = { text: "", levels: ["P1", "P2", "P3", "P4"], status: "", area:
 
 const CSS = `
 :host{display:block;min-height:100vh;background:var(--primary-background-color);color:var(--primary-text-color);font-family:var(--ha-font-family-body,Roboto,sans-serif)}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:56px;padding:0 12px;background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);position:sticky;top:0;z-index:2}
-header h1{font-size:20px;font-weight:400;margin:0 16px 0 4px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:56px;padding:0 12px;background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);position:sticky;top:var(--safe-area-inset-top,0px);z-index:2}
+/* Pod paskiem telefonu z godziną: przewijana treść nie może tam przeświecać */
+header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--safe-area-inset-top,0px);background:inherit}
+header h1{font-size:20px;font-weight:400;margin:0 8px 0 4px}
 nav{display:flex;flex:1;gap:4px;align-self:stretch}
 nav button{font:inherit;font-size:14px;font-weight:500;color:inherit;opacity:.75;background:none;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;padding:0 16px;min-height:48px;cursor:pointer}
 nav button[aria-selected=true]{opacity:1;border-bottom-color:currentColor}
 .narrow header h1{flex:1}.narrow nav{order:9;flex:0 0 100%}.narrow nav button{flex:1;padding:0 4px}
-.menu{display:none;background:none;border:0;color:inherit;padding:8px;cursor:pointer}
-.narrow .menu{display:block}
+.menu{display:none;align-items:center;justify-content:center;background:none;border:0;color:inherit;padding:8px;min-width:44px;min-height:44px;cursor:pointer}.menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.narrow .menu{display:flex}
 .help-button{font:inherit;font-size:14px;color:inherit;background:none;border:1px solid currentColor;border-radius:16px;padding:6px 14px;cursor:pointer}
 [hidden]{display:none!important}
 main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
@@ -198,11 +200,12 @@ class AlarmGovPlPanel extends HTMLElement {
     this._root = el("div", { className: this._narrow ? "narrow" : "" },
       el("header", {},
         el("button", { className: "menu", title: "Menu", "aria-label": "Menu", onclick: () =>
-          this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })) }, "☰"),
+          this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })) }),
         this._title = el("h1", {}, "Alerty"),
         this._nav = el("nav", { "aria-label": "Zakładki" }),
         this._helpButton = el("button", { className: "help-button", onclick: () => this._toggleHelp() }, "? Pomoc")),
       this._main = el("main", {}, this._setup));
+    this._root.querySelector(".menu").innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     this._map = document.createElement("alarm-gov-pl-kraj");
     this._tabs = { Mapa: el("div", { className: "tab" }, this._now, this._map) };
     if (admin) {
