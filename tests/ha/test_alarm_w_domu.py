@@ -13,6 +13,7 @@ from pytest_homeassistant_custom_component.common import (
 
 # Wczytane przed startem, inaczej Home Assistant weźmie pusty pakiet z biblioteki testowej
 import custom_components.alarm_gov_pl  # noqa: F401
+from custom_components.alarm_gov_pl.api import AlarmGovPlNotFound
 from custom_components.alarm_gov_pl.source import async_get_source
 from homeassistant.setup import async_setup_component
 
@@ -42,19 +43,38 @@ def warning(name, level="P1", **more):
 
 
 class Server:
-    """alarm.gov.pl na niby."""
+    """alarm.gov.pl na niby: lista trwających nie zawiera odwołań, pełna lista tak."""
 
     def __init__(self):
-        self.alerts = []
+        self.all = {}
+
+    def publish(self, alerts):
+        for alert in alerts:
+            self.all[alert["identifier"]] = alert
+            for old in str(alert.get("references", "")).split():
+                state = "Cancelled" if alert["msgType"] == "Cancel" else "Updated"
+                name = old.split(",")[1]
+                if name in self.all:
+                    self.all[name] = self.all[name] | {"state": state}
 
     async def active(self, _teryt="PL"):
-        return list(self.alerts)
+        return [
+            alert
+            for alert in self.all.values()
+            if alert["msgType"] != "Cancel" and alert["state"] == "Published"
+        ]
 
     async def recent(self, _teryt):
-        return list(self.alerts)
+        # Tak jak na serwerze: wskazanie poprzednika jest tylko w pełnej treści
+        return [
+            {k: v for k, v in alert.items() if k != "references"}
+            for alert in self.all.values()
+        ]
 
     async def details(self, identifier):
-        return next(a for a in self.alerts if a["identifier"] == identifier)
+        if identifier not in self.all:
+            raise AlarmGovPlNotFound(identifier)
+        return self.all[identifier]
 
 
 @pytest.fixture
@@ -110,8 +130,9 @@ async def house(hass, tmp_path):
     await hass.async_block_till_done()
 
     async def report(*alerts):
-        server.alerts = list(alerts)
+        server.publish(alerts)
         source._at = None
+        source._fresh.clear()
         await entry.runtime_data.async_refresh()
         await asyncio.sleep(STEP * 3)
 
@@ -214,6 +235,29 @@ async def test_changed_text_and_cancel(hass, house):
     assert sirens(calls) == 2
     await report(worse, warning("d", "P1", msgType="Cancel", references="x,c,y"))
     assert not running(hass)
+
+
+async def test_real_run_with_cancel(hass, house):
+    """Przebieg z 26.12.2026: wydanie, zmiana i odwołanie spoza listy trwających."""
+    report, _calls = house
+    found = []
+    hass.bus.async_listen("alarm_gov_pl_alert", lambda event: found.append(event.data))
+    await report(warning("a"))
+    await report(warning("b", msgType="Update", references="x,a,y"))
+    assert running(hass)
+    end = warning("c", "P4", msgType="Cancel", references="x,b,y")
+    await report(end)
+    assert not running(hass)
+    await report()
+    assert [(e["type"], e["original_identifier"]) for e in found] == [
+        ("new", None),
+        ("updated", "a"),
+        ("cancelled", "b"),
+    ]
+    assert found[-1]["priority"] == "P1"
+    assert found[-1]["original_headline"] == "Ostrzeżenie b"
+    state = hass.states.get(next(iter(hass.states.async_entity_ids("event"))))
+    assert state.attributes["event_type"] == "cancelled"
 
 
 async def test_trial_warning(hass, house):

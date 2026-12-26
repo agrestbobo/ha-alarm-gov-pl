@@ -38,6 +38,7 @@ from .const import (
     HISTORY_INTERVAL,
     PORTAL_URL,
 )
+from .koniec import Endings
 from .logic import (
     TYPE_CANCELLED,
     AlertEvent,
@@ -120,6 +121,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self._seen: dict[str, dict[str, Any]] = {}
         self._details: dict[str, dict[str, Any]] = {}
         self._raw: list[dict[str, Any]] = []
+        self._endings = Endings(self.source)
         self._started = False
         self.acks: Acknowledgements | None = None
         self.colors: AlertColors | None = None
@@ -164,6 +166,14 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         save = False
         if self._started and self.connected:
             events, seen = find_events(alerts, self._seen, now, *settings)
+            ended, kept = await self._endings.check(
+                seen,
+                alerts,
+                now,
+                lambda key, err: _LOGGER.debug("Nie wiadomo, co z %s: %s", key, err),
+            )
+            events += ended
+            alerts += kept
             save = seen != self._seen
             self._seen = seen
             for event in events:

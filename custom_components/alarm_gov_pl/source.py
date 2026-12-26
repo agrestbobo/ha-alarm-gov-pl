@@ -42,6 +42,7 @@ class AlarmGovPlSource:
         )  # nieudane próby, minuta po minucie
         self._details: dict[str, dict[str, Any]] = {}
         self._loading: dict[str, asyncio.Task[dict[str, Any]]] = {}
+        self._fresh: dict[str, tuple[float, asyncio.Task[Any]]] = {}
         self._areas: dict[Callable[[], Awaitable[None]], int] = {}
         self._cancel: CALLBACK_TYPE | None = None
 
@@ -65,6 +66,30 @@ class AlarmGovPlSource:
         if len(alerts) >= _SERVER_LIMIT and teryt != WHOLE_COUNTRY:
             return await self.client.active(teryt)
         return [alert for alert in alerts if covers(alert, teryt)]
+
+    async def _once(self, key: str, load: Callable[[], Awaitable[Any]]) -> Any:
+        """Zapytaj raz na minutę, a wynik albo błąd oddaj wszystkim obszarom."""
+        now = self._hass.loop.time()
+        self._fresh = {
+            name: item
+            for name, item in self._fresh.items()
+            if now - item[0] < MIN_INTERVAL - _MARGIN
+        }
+        if key not in self._fresh:
+
+            async def run() -> Any:
+                return await load()
+
+            self._fresh[key] = (now, self._hass.async_create_task(run()))
+        return await asyncio.shield(self._fresh[key][1])
+
+    async def status(self, identifier: str) -> dict[str, Any]:
+        """Bieżący stan jednego komunikatu, nie z pamięci."""
+        return await self._once(identifier, lambda: self.client.details(identifier))
+
+    async def recent(self) -> list[dict[str, Any]]:
+        """Ostatnie komunikaty w kraju, razem z odwołaniami."""
+        return await self._once("", lambda: self.client.recent(WHOLE_COUNTRY))
 
     async def details(self, identifier: str) -> dict[str, Any]:
         """Pełna treść komunikatu, pobierana raz dla wszystkich obszarów."""

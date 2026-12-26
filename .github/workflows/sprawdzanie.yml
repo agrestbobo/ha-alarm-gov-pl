@@ -21,6 +21,7 @@ jobs:
       - run: pip install pyyaml pillow
       - run: python tests/test_logic.py
       - run: python tests/test_source.py
+      - run: python tests/test_koniec.py
       - run: python tests/test_board.py
       - run: python tests/test_yaml.py
       - run: python tests/test_meshcore.py

@@ -44,7 +44,7 @@ Nic poza integracją nie jest potrzebne: żadnych kart, dodatków, konta ani klu
 ## Jak to działa
 
 1. Raz na minutę integracja pobiera listę obowiązujących ostrzeżeń i wybiera te dla Twoich obszarów.
-2. Nowe, zmienione lub odwołane ostrzeżenie zgłasza raz jako zdarzenie w Home Assistancie.
+2. Nowe, zmienione lub odwołane ostrzeżenie zgłasza raz jako zdarzenie w Home Assistancie. Gdy ostrzeżenie zniknie z listy przed czasem, integracja pyta serwer o jego stan. Odwołanie zgłasza od razu, a gdy serwer nie zna już tego ostrzeżenia, dopiero po 10 minutach. Brak połączenia nigdy nie oznacza odwołania. Ostrzeżenie, które skończyło się o podanej godzinie, znika bez powiadomienia.
 3. Na zdarzenie reagują automatyzacje z gotowych schematów: **telefon** (jedna na osobę) i **alarm w domu** (jedna na dom). Możesz mieć obie, jedną albo żadną.
 4. „Potwierdzam” zatrzymuje alarm i zapisuje, kto i kiedy je kliknął.
 
@@ -335,7 +335,7 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 ## Czego jeszcze nie sprawdzono
 
 - nadania prawdziwego ostrzeżenia na MeshCore (sprawdzone na udawanych),
-- odwołania prawdziwego alarmu (testowane na zapisanych komunikatach),
+- powiadomienia o odwołaniu prawdziwego alarmu (sprawdzone na odtworzonym przebiegu alarmu z 26.12.2026),
 - iPhone’a,
 - pytania „Jestem bezpieczny” przy prawdziwym alarmie,
 - ostrzeżeń w podróży na prawdziwym wyjeździe (sprawdzone na udawanych),

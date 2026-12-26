@@ -20,6 +20,10 @@ class AlarmGovPlError(Exception):
     """Nie udało się pobrać poprawnych danych."""
 
 
+class AlarmGovPlNotFound(AlarmGovPlError):
+    """Serwer nie zna takiego komunikatu."""
+
+
 def _usable(alerts: list[Any]) -> list[dict[str, Any]]:
     return [
         alert
@@ -43,6 +47,8 @@ class AlarmGovPlClient:
                 headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
                 timeout=ClientTimeout(total=API_TIMEOUT),
             ) as response:
+                if response.status == 404:
+                    raise AlarmGovPlNotFound(f"HTTP 404 dla {path}")
                 if response.status != 200:
                     raise AlarmGovPlError(f"HTTP {response.status} dla {path}")
                 # Przy awarii serwera pośredniego można dostać kopię sprzed wielu godzin
@@ -59,7 +65,7 @@ class AlarmGovPlClient:
             raise AlarmGovPlError(f"{type(err).__name__} dla {path}") from err
 
     async def active(self, teryt: str = WHOLE_COUNTRY) -> list[dict[str, Any]]:
-        """Obowiązujące komunikaty, razem z odwołaniami."""
+        """Obowiązujące komunikaty. Odwołań tu nie ma, patrz koniec.py."""
         params = {"active": "true"}
         if teryt != WHOLE_COUNTRY:
             params["teryt"] = teryt
