@@ -46,7 +46,7 @@ ha-card{padding:12px 16px;display:grid;gap:10px;height:100%;box-sizing:border-bo
 ha-card.open{cursor:pointer}ha-card:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:center}
 .alert{border-left:5px solid;padding-left:12px;margin-left:-4px;align-items:start}
-.head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;font-size:17px;font-weight:500}ha-card.with-head{align-content:start}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;padding-bottom:6px;border-bottom:2px solid var(--divider-color);font-size:17px;font-weight:500}ha-card.with-head{align-content:start}
 .head span{font-size:14px;text-align:right}.badge{border-radius:12px;padding:2px 10px;white-space:nowrap}
 .title{font-weight:500;overflow-wrap:anywhere}.muted{color:var(--secondary-text-color);overflow-wrap:anywhere}
 .instruction{margin-top:4px;white-space:pre-line}`;
