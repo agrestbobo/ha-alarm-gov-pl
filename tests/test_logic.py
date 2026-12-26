@@ -288,6 +288,7 @@ class LogicTest(unittest.TestCase):
                 "previous_expires": b["expiresAt"],
                 "previous_area": None,
                 "previous_priority": None,
+                "previous_priorities": ["P1"],
             },
         )
         # Poprzedni obszar tylko wtedy, gdy się zmienił
@@ -297,6 +298,18 @@ class LogicTest(unittest.TestCase):
             self.assertEqual(found["previous_area"], before)
         lower = logic.what_changed({**c, "priority": "P2"}, history)
         self.assertEqual(lower["previous_priority"], "P1")
+        # P1 -> P2 -> odwołanie: pamiętamy oba poziomy, a w każdej parze oba kierunki
+        falling = logic.merge_history([], [a, {**b, "priority": "P2"}], NOW, 30, 50)
+        cancel = {**CANCEL, "references": "rcb,b,x"}
+        found = logic.what_changed(cancel, falling)
+        self.assertEqual(found["previous_priorities"], ["P1", "P2"])
+        for old in logic.LEVELS:
+            before = logic.merge_history([], [{**b, "priority": old}], NOW, 30, 50)
+            for new in logic.LEVELS:
+                found = logic.what_changed({**c, "priority": new}, before)
+                self.assertEqual(
+                    found["previous_priority"], None if old == new else old
+                )
         self.assertFalse(logic.what_changed(a, history)["changed"])
         self.assertEqual(
             logic.what_changed(c, []),
@@ -306,6 +319,7 @@ class LogicTest(unittest.TestCase):
                 "previous_expires": None,
                 "previous_area": None,
                 "previous_priority": None,
+                "previous_priorities": [],
             },
         )
         # Lista z API nie ma pola references, więc nie może go skasować

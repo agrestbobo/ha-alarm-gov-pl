@@ -15,6 +15,7 @@ import yaml
 # Wczytane przed startem, inaczej Home Assistant weźmie pusty pakiet z biblioteki testowej
 import custom_components.alarm_gov_pl  # noqa: F401
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -195,3 +196,66 @@ async def test_change_says_what_changed(hass):
         == f"Obowiązuje do dziś, {today:%d.%m}, 22:45"
     )
     assert message(expires=None, first_sent=None)[1] == "Nadawca: RCB"
+
+
+async def test_every_level_up_and_down(hass):
+    """Wzrost i spadek między wszystkimi poziomami, także do niewybranego."""
+    source = ROOT / "blueprints/automation/alarm_gov_pl/telefon.yaml"
+    text = yaml.load(source.read_text(encoding="utf-8"), Loader=Loose)
+    title = next(
+        step["variables"]["tytul"]
+        for step in text["actions"]
+        if "tytul" in step.get("variables", {})
+    )
+    owner = MockConfigEntry(domain="alarm_gov_pl")
+    owner.add_to_hass(hass)
+    area = er.async_get(hass).async_get_or_create(
+        "event", "alarm_gov_pl", "x", config_entry=owner
+    )
+
+    def render(template, **values):
+        return Template(template, hass).async_render(values)
+
+    def comes(levels, **data):
+        event = {"entry_id": owner.entry_id, "reported_by": [], "exercise": False}
+        return render(
+            text["conditions"][0]["value_template"],
+            trigger={"id": "alert", "event": {"data": {**event, **data}}},
+            obszary=[area.entity_id],
+            poziomy=levels,
+            odwolania=True,
+            cwiczenia=False,
+            proby=True,
+            przycisk="X",
+        )
+
+    icons = {"P1": "🔴", "P2": "🟠", "P3": "🟡", "P4": "🔵"}
+    for old in icons:
+        for new in icons:
+            data = {
+                "type": "updated",
+                "priority": new,
+                "previous_priority": None if old == new else old,
+                "previous_priorities": [old],
+            }
+            trigger = {"event": {"data": data}}
+            bylo = render(text["variables"]["bylo"], trigger=trigger)
+            voice = render(text["variables"]["glos_zmiany"], trigger=trigger, bylo=bylo)
+            assert ("wzrósł" in voice) == (new < old)
+            shown = render(
+                title,
+                alert={**data, "headline": "Mgła"},
+                koniec=False,
+                zmiana=True,
+                bylo=bylo,
+            )
+            change = ", zmiana" if old == new else f" (było {old})"
+            assert shown == f"{icons[new]} {new}{change}: Mgła"
+            for level in icons:
+                assert comes([level], **data) is (level in (old, new))
+    # P1 spadło do P3 i zostało odwołane: kto dostał P1, dostaje też odwołanie
+    end = {"type": "cancelled", "priority": "P3", "previous_priorities": ["P1", "P3"]}
+    assert comes(["P1"], **end)
+    assert not comes(["P2"], **end)
+    # Pierwsze zgłoszenie poniżej wybranego poziomu nadal nie przychodzi
+    assert not comes(["P1"], type="new", priority="P3", previous_priorities=[])

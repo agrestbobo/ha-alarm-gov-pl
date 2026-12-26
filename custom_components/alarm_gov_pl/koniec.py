@@ -125,6 +125,7 @@ def _own_cancel(
         **known,
         "identifier": f"{identifier}-KONIEC",
         "msgType": "Cancel",
+        "references": f"-,{identifier},-",
         "headline": known.get("headline") or entry.get("headline"),
         "description": text,
         "instruction": text,

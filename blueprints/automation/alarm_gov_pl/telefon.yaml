@@ -191,7 +191,8 @@ conditions:
       {% elif d.test %}{{ proby }}{% else %}
       {{ d.entry_id in moje
          and not (d.reported_by | select('in', moje) | list)
-         and (d.priority in poziomy or d.priority not in ['P1', 'P2', 'P3', 'P4'])
+         and (d.priority in poziomy or d.priority not in ['P1', 'P2', 'P3', 'P4']
+              or d.get('previous_priorities', []) | select('in', poziomy) | list | count > 0)
          and (odwolania or not koniec)
          and (cwiczenia or not d.exercise) }}{% endif %}
 
