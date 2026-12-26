@@ -96,6 +96,7 @@ button.b:hover,a.b:hover{border-color:var(--primary-color)}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
 .filters label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color);min-width:0}
 select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
+select:disabled{opacity:.6;cursor:default}
 option{background:var(--card-background-color);color:var(--primary-text-color)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .chip{font:inherit;font-size:14px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);border-radius:16px;padding:6px 12px;cursor:pointer}
@@ -654,10 +655,13 @@ class AlarmGovPlPanel extends HTMLElement {
         } catch (err) { this._toast(`Nie udało się: ${err.message}`); }
       } }, "Wyślij próbę");
       const phones = Object.entries(me.phones), found = person.found_phone;
-      // Jeden telefon przypisany do osoby: nie ma czego wybierać
-      const phone = phones.length && (person.phone || person.own_phones !== 1) ? el("label", { className: "set tall" }, el("span", {}, "Telefon"), el("select", { onchange: (ev) => set({ phone: ev.target.value }) },
-        el("option", { value: "", selected: !person.phone }, `z ustawień HA${!person.phone ? ` (${found || "nie znaleziono"})` : ""}`), ...phones.map(([id, name]) => el("option", { value: id, selected: id === person.phone }, name))))
-        : el("div", { className: "set tall" }, el("span", {}, "Telefon"), found ? el("div", {}, found, " ", el("span", { className: "muted" }, "z ustawień HA")) : note( "Nie znam Twojego telefonu. Administrator może go tu wybrać."));
+      // Jeden telefon przypisany do osoby: pole jest, ale nie ma w nim czego wybierać
+      const locked = !phones.length || (!person.phone && person.own_phones === 1);
+      const about = person.phone ? (phones.length ? "wybrany ręcznie" : "wybrał administrator") : !found ? "brak w ustawieniach HA" : locked ? "z ustawień HA" : "wybierz właściwy";
+      const options = locked ? [el("option", {}, found || "brak")]
+        : [el("option", { value: "", selected: !person.phone }, found && !person.phone ? `z ustawień HA (${found})` : person.own_phones ? "z ustawień HA" : "wybierz telefon"), ...phones.map(([id, name]) => el("option", { value: id, selected: id === person.phone }, name))];
+      const phone = el("label", { className: "set tall", title: !locked ? "" : phones.length ? "Drugi telefon dodasz w Ustawienia → Osoby" : "Telefon może zmienić administrator" },
+        el("span", {}, "Telefon ", el("span", { className: "muted" }, `(${about})`)), el("select", { disabled: locked, onchange: (ev) => set({ phone: ev.target.value }) }, ...options));
       const wait = (value) => `Czekaj w nowym powiecie: ${value ? `${value} min` : "wcale"}`, title = el("span", {}, wait(person.travel_wait));
       const others = me.others.filter((item) => item.id !== person.id), tell = el("div", { className: "colors" }, ...others.map((item) => el("label", {},
         el("input", { type: "checkbox", value: item.id, checked: person.travel_tell.includes(item.id), onchange: () => set({ travel_tell: [...tell.querySelectorAll("input:checked")].map((node) => node.value) }) }), item.name)));
