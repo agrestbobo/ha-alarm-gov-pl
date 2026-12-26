@@ -10,7 +10,7 @@ def register_queue(hass):
     async def queue(call):
         data = call.data
         if data["krok"] == "poczatek":
-            seconds, old = float(data["sekundy"]), data["zastepuje"]
+            seconds, old = float(data["sekundy"]), data.get("zastepuje", "")
             return reading.start(
                 data["telefon"], data["identyfikator"], data["poziom"], seconds, old
             )
