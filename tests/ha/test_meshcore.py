@@ -62,6 +62,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         "lista_kanalow": "sensor.kanaly",
         "pamiec": memory,
         "telefony": [phone.id],
+        "dodatkowe": {},
         "pary": [
             {
                 "obszar": "Kraków (1261)",
