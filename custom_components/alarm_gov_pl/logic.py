@@ -258,6 +258,8 @@ def what_changed(
         # Tylko gdy obszar albo poziom jest inny
         "previous_area": area if area and area != alert.get("areaDesc") else None,
         "previous_priority": level if level != alert.get("priority") else None,
+        # Od najstarszej wersji. Odwołanie wskazuje tylko ostatnią
+        "previous_identifiers": [entry["identifier"] for entry in order],
         # Poziomy z całej serii. Kto dostał P1, ma się dowiedzieć o spadku i końcu
         "previous_priorities": sorted(
             {entry["priority"] for entry in order if entry.get("priority")}

@@ -1,0 +1,151 @@
+"""Schemat MeshCore: na jakie kanały i co idzie po zmianie i odwołaniu. Radio jest na niby."""
+
+import asyncio
+from pathlib import Path
+import shutil
+
+import pytest
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_mock_service,
+)
+
+# Wczytane przed startem, inaczej Home Assistant weźmie pusty pakiet z biblioteki testowej
+import custom_components.alarm_gov_pl  # noqa: F401
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+
+ROOT = Path(__file__).parents[2]
+
+
+@pytest.fixture(autouse=True)
+def _custom(enable_custom_integrations):
+    return
+
+
+async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    target = tmp_path / "blueprints/automation/agrestbobo"
+    target.mkdir(parents=True)
+    shutil.copy(ROOT / "blueprints/automation/alarm_gov_pl/meshcore.yaml", target)
+    owner = MockConfigEntry(domain="alarm_gov_pl")
+    owner.add_to_hass(hass)
+    phone = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id, identifiers={("x", "y")}, name="Telefon"
+    )
+    area = er.async_get(hass).async_get_or_create(
+        "event", "alarm_gov_pl", "x", config_entry=owner
+    )
+    async_mock_service(hass, "notify", "mobile_app_telefon")
+    radio = async_mock_service(hass, "meshcore", "send_channel_message")
+    memory = "input_text.pamiec"
+    # #kraj dostał P1 po kliknięciu, zapis ma końcówkę identyfikatora
+    hass.states.async_set(memory, "")
+    channels = ["Public (0)", "Rodzina (1)", "#kraj (2)"]
+    hass.states.async_set("sensor.kanaly", "3", {"options": channels})
+
+    async def write(call):
+        hass.states.async_set(memory, call.data["value"])
+
+    hass.services.async_register("input_text", "set_value", write)
+
+    async def heard(_call):
+        return {"kto": "", "kanal": "", "tresc": ""}
+
+    hass.services.async_register(
+        "alarm_gov_pl", "sprawdz_meshcore", heard, supports_response="optional"
+    )
+    inputs = {
+        "gotowe": True,
+        "zrodlo": area.entity_id,
+        "lista_kanalow": "sensor.kanaly",
+        "pamiec": memory,
+        "telefony": [phone.id],
+        "pary": [
+            {
+                "obszar": "Kraków (1261)",
+                "kanal": "Rodzina",
+                "poziomy": ["P1"],
+                "wysylanie": "od razu",
+            },
+            {
+                "obszar": "Kraków (1261)",
+                "kanal": "#kraj",
+                "poziomy": ["P1"],
+                "wysylanie": "pytaj",
+            },
+        ],
+    }
+    rule = {
+        "id": "radio",
+        "alias": "Radio",
+        "use_blueprint": {"path": "agrestbobo/meshcore.yaml", "input": inputs},
+    }
+    assert await async_setup_component(hass, "automation", {"automation": [rule]})
+    await hass.async_block_till_done()
+    base = {
+        "entry_id": owner.entry_id,
+        "exercise": False,
+        "test": False,
+        "headline": "Silny wiatr nad miastem",
+        "description": "",
+        "short_message": "",
+        "area": "Kraków",
+        "expires": None,
+        "scope": "powiat",
+        "teryt": ["1261"],
+        "voivodeships": ["małopolskie"],
+        "voivodeship_codes": ["12"],
+    }
+
+    async def report(**data):
+        """Zwróć, co poszło w eter: {kanał: treść}."""
+        before = len(radio)
+        hass.bus.async_fire("alarm_gov_pl_alert", {**base, **data})
+        await asyncio.sleep(1)
+        return {
+            call.data["channel_idx"]: call.data["message"] for call in radio[before:]
+        }
+
+    first = await report(type="new", priority="P1", identifier="A-00000001")
+    assert list(first) == [1]
+    assert first[1].startswith("🔴P1 ALARM: Silny wiatr")
+    # Udajemy, że ktoś kliknął „Wyślij” także na kanale publicznym
+    entries = hass.states.get(memory).state
+    assert entries.startswith("00000001x:1:")
+    hass.states.async_set(memory, entries.replace(":1:", ":1,2:"))
+    # Obcemu ostrzeżeniu nic z tego nie przysługuje
+    other = {"type": "updated", "priority": "P2", "previous_priority": "P1"}
+    sent = await report(**other, identifier="Z-9", previous_identifiers=["Z-00000008"])
+    assert sent == {}
+    lower = await report(
+        **other,
+        identifier="B-00000002",
+        original_identifier="A-00000001",
+        previous_identifiers=["A-00000001"],
+    )
+    # Drugi kanał idzie 8 sekund po pierwszym
+    assert list(lower) == [1]
+    assert lower[1].startswith("🟠ZMIANA P2 (bylo P1): Silny wiatr")
+    before = len(radio)
+    await asyncio.sleep(8)
+    assert [call.data["channel_idx"] for call in radio[before:]] == [2]
+    assert "00000002x:1,2:" in hass.states.get(memory).state
+    # Zmiana, o której kanał nie wie (P2 -> P3), a potem odwołanie wskazujące tylko ostatnią
+    hass.states.async_set(memory, "00000001x:1,2:1")
+    end = await report(
+        type="cancelled",
+        priority="P3",
+        identifier="D-00000004",
+        original_identifier="C-00000003",
+        original_headline="Silny wiatr nad miastem",
+        previous_identifiers=["A-00000001", "B-00000002", "C-00000003"],
+    )
+    assert end[1].startswith("✅ODWOLANO P3: Silny wiatr")
+    await asyncio.sleep(8)
+    assert radio[-1].data["channel_idx"] == 2
+    assert hass.states.get(memory).state == "odw::1"
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )

@@ -31,7 +31,7 @@ TEXT_WAIT = timedelta(minutes=2)
 # O odwołaniu czegoś, co i tak dawno się skończyło, nie ma sensu mówić
 TOO_LATE = timedelta(hours=12)
 
-_ACTIVE, _ENDED, _CANCELLED, _UPDATED, _UNKNOWN = range(5)
+ACTIVE, ENDED, CANCELLED, UPDATED, UNKNOWN = range(5)
 
 
 class Source(Protocol):
@@ -43,7 +43,7 @@ class Source(Protocol):
 
 
 @dataclass(slots=True)
-class _Verdict:
+class Verdict:
     kind: int
     message: dict[str, Any] | None = None
 
@@ -72,17 +72,17 @@ def missing(seen: dict[str, dict[str, Any]], alerts: list[dict[str, Any]]) -> li
     ]
 
 
-async def _verdict(source: Source, identifier: str, now: datetime) -> _Verdict:
+async def async_verdict(source: Source, identifier: str, now: datetime) -> Verdict:
     """Odczytaj stan z serwera. Brak odpowiedzi zgłasza wyjątek."""
     try:
         alert = await source.status(identifier)
     except AlarmGovPlNotFound:
-        return _Verdict(_UNKNOWN)
+        return Verdict(UNKNOWN)
     state = alert.get("state")
     if state in (None, "Published"):
-        return _Verdict(_ENDED if is_expired(alert, now) else _ACTIVE, alert)
+        return Verdict(ENDED if is_expired(alert, now) else ACTIVE, alert)
     if state not in ("Cancelled", "Updated"):
-        return _Verdict(_UNKNOWN)
+        return Verdict(UNKNOWN)
 
     # Wskazanie poprzednika jest tylko w pełnej treści, nie na liście
     sent = moment(alert.get("sentAt"))
@@ -108,12 +108,12 @@ async def _verdict(source: Source, identifier: str, now: datetime) -> _Verdict:
             chain.add(item["identifier"])
             last = item
             if item["msgType"] == "Cancel":
-                return _Verdict(_CANCELLED, item)
+                return Verdict(CANCELLED, item)
     if state == "Cancelled" or (last and last.get("state") == "Cancelled"):
-        return _Verdict(_CANCELLED)
+        return Verdict(CANCELLED)
     if last is None or last.get("state") == "Updated":
-        return _Verdict(_UNKNOWN)
-    return _Verdict(_ENDED if is_expired(last, now) else _UPDATED, last)
+        return Verdict(UNKNOWN)
+    return Verdict(ENDED if is_expired(last, now) else UPDATED, last)
 
 
 def _own_cancel(
@@ -168,7 +168,7 @@ class Endings:
         for identifier in gone:
             entry, known = seen[identifier], self._known.get(identifier, {})
             try:
-                verdict = await _verdict(self._source, identifier, now)
+                verdict = await async_verdict(self._source, identifier, now)
             except Exception as err:  # noqa: BLE001  Jedno nie zatrzymuje reszty
                 on_error(identifier, err)
                 # Czas bez odpowiedzi nie jest dowodem na odwołanie
@@ -182,20 +182,20 @@ class Endings:
             kind, message = verdict.kind, verdict.message
             over = parse_time(entry["expires"])
             expired = over is not None and over <= now
-            if kind != _UNKNOWN:
-                self._since.pop((identifier, _UNKNOWN), None)
-            if kind == _ACTIVE and message:
+            if kind != UNKNOWN:
+                self._since.pop((identifier, UNKNOWN), None)
+            if kind == ACTIVE and message:
                 alert = {**known, **message}
                 self._known[identifier] = alert
                 seen[identifier] = {**entry, "expires": alert.get("expiresAt")}
                 kept.append(alert)
                 continue
-            if kind == _UNKNOWN and not expired:
+            if kind == UNKNOWN and not expired:
                 if self._waited(identifier, kind, now) < UNKNOWN_WAIT:
                     if known:
                         kept.append(known)
                     continue
-                kind = _CANCELLED
+                kind = CANCELLED
                 message = _own_cancel(
                     identifier,
                     entry,
@@ -203,7 +203,7 @@ class Endings:
                     "Ostrzeżenie zniknęło z alarm.gov.pl przed czasem, "
                     "dlatego uznano je za odwołane.",
                 )
-            elif kind == _CANCELLED and message is None:
+            elif kind == CANCELLED and message is None:
                 if self._waited(identifier, kind, now) < TEXT_WAIT:
                     if known:
                         kept.append(known)
@@ -217,13 +217,13 @@ class Endings:
 
             seen[identifier] = {**entry, "closed": True}
             if (
-                kind not in (_CANCELLED, _UPDATED)
+                kind not in (CANCELLED, UPDATED)
                 or message is None
                 or message["identifier"] in before
                 or (over is not None and now - over > TOO_LATE)
             ):
                 continue
-            cancelled = kind == _CANCELLED
+            cancelled = kind == CANCELLED
             priority = entry["priority"] if cancelled else message.get("priority")
             events.append(
                 AlertEvent(

@@ -12,14 +12,14 @@ blueprint:
     Wymaga integracji MeshCore.
 
 
-    Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane.
+    Odwołanie i obniżenie poziomu idą same na kanały, które dostały ostrzeżenie.
     Prób i ćwiczeń nigdy nie nadaje.
 
 
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 6
+    Wersja schematu: 7
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -270,6 +270,12 @@ actions:
       # Wpis: końcówka identyfikatora : numery kanałów : czas
       wpisy: "{{ states(pamiec).split(';') | select('match', '^[^:]+:[0-9,]*:[0-9]+$') | list }}"
       klucz: "{{ (alert.original_identifier if odwolanie else alert.get('identifier', '')) | string | regex_replace('[^A-Za-z0-9]', '') | regex_replace('^.*(.{8})$', '\\\\1') }}x"
+      # Ta i wszystkie wcześniejsze wersje ostrzeżenia, bo odwołanie wskazuje tylko ostatnią
+      klucze: >-
+        {% set ns = namespace(l=[klucz]) %}{% for i in alert.get('previous_identifiers') or [] %}{% set ns.l = ns.l + [(i | string | regex_replace('[^A-Za-z0-9]', '') | regex_replace('^.*(.{8})$', '\\1')) ~ 'x'] %}{% endfor %}{{ ns.l | unique | list }}
+      # Kanały, które dostały którąkolwiek z nich
+      nadane: >-
+        {% set ns = namespace(n=[]) %}{% for w in wpisy if w.split(':')[0] in klucze %}{% set ns.n = ns.n + (w.split(':')[1].split(',') | reject('eq', '') | map('int') | list) %}{% endfor %}{{ ns.n | unique | list }}
       # Wiersze jako [kod, kanał, poziomy, tryb, minuty]; kod to ostatni w nawiasie albo wpisany sam
       reguly: >-
         {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set ns.l = ns.l + [[k[0], p.kanal | string | trim, p.poziomy | default([], true), 'pytaj' if p.wysylanie | default('') == 'od razu' and p.kanal | string | trim | lower | regex_search('^(#|public$)') else p.wysylanie | default('pytaj', true), p.minuty | default(2, true) | int(2)]] %}{% endif %}{% endfor %}{{ ns.l }}
@@ -325,7 +331,7 @@ actions:
         {% if odwolanie %}
         {% set start = 'ODWOLANO ' ~ alert.priority ~ ': ' %}{% set koniec = '. ' ~ now().strftime('%H:%M') ~ '. Zrodlo alarm.gov.pl' %}
         {% else %}
-        {% set start = ('ZMIANA ' if alert.type == 'updated' else '') ~ alert.priority ~ (' ALARM' if alert.priority == 'P1' else '') ~ ': ' %}
+        {% set start = ('ZMIANA ' if alert.type == 'updated' else '') ~ alert.priority ~ (' ALARM' if alert.priority == 'P1' else '') ~ (' (bylo ' ~ alert.previous_priority ~ ')' if alert.type == 'updated' and alert.get('previous_priority') else '') ~ ': ' %}
         {% set koniec = ('. Do ' ~ as_local(e).strftime('%H:%M' if as_local(e).date() == now().date() else '%d.%m %H:%M') if e else '') ~ '. Zrodlo alarm.gov.pl, sprawdz oficjalnie' %}
         {% endif %}
         {# 130 bajtów razem z ikoną (4); najpierw skracamy obszar, najwyżej do 25 znaków, potem opis #}
@@ -337,11 +343,14 @@ actions:
         {{ ('✅' if odwolanie else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.priority, '🔵')) ~ start ~ opis ~ '. ' ~ gdzie ~ koniec }}
       dopisek: "{{ 'PRÓBA, nic nie zostanie nadane.' if alert.test else '' }}"
   - variables:
+      # Ostrzeżenie zmieniło się tak, że kanał już by go nie dostał, np. spadło z P1 na P2
+      nizej: >-
+        {% set ns = namespace(n=[]) %}{% if alert.type == 'updated' and etap == 'od razu' %}{% for i in nadane %}{% set k = spis | select('search', '\(' ~ i ~ '\)$') | map('regex_replace', ' \([0-9]+\)$', '') | first | default('') | lower %}{% if k and k not in nazwy | map('lower') | list %}{% set ns.n = ns.n + [i] %}{% endif %}{% endfor %}{% endif %}{{ ns.n }}
       numery: >-
         {% set ns = namespace(n=[]) %}
-        {% if etap == 'samo' %}{% set ns.n = trigger.event.data.numery %}{% elif odwolanie and etap == 'pytaj' %}{% elif odwolanie %}{% for w in wpisy if w.split(':')[0] == klucz %}{% set ns.n = w.split(':')[1].split(',') | reject('eq', '') | map('int') | list %}{% endfor %}
+        {% if etap == 'samo' %}{% set ns.n = trigger.event.data.numery %}{% elif odwolanie and etap == 'pytaj' %}{% elif odwolanie %}{% set ns.n = nadane %}
         {% else %}{% for n in nazwy if (n in nazwy_od_razu) == (etap == 'od razu') %}{% for o in spis if o | regex_replace(' \([0-9]+\)$', '') | lower == n | lower %}{% set ns.n = ns.n + [o | regex_findall('\(([0-9]+)\)$') | first | int] %}{% endfor %}{% endfor %}{% endif %}
-        {{ ns.n | unique | list }}
+        {{ (ns.n + nizej) | unique | list }}
       kanaly: >-
         {% set ns = namespace(n=[]) %}{% for i in numery %}{% set ns.n = ns.n + [spis | select('search', '\(' ~ i ~ '\)$') | map('regex_replace', ' \([0-9]+\)$', '') | first | default('kanał ' ~ i, true)] %}{% endfor %}{{ ns.n }}
   # Inny region, nieznany kanał albo odwołanie czegoś, czego nie wysłano
@@ -370,7 +379,7 @@ actions:
       znacznik: "{{ 'meshcore_' ~ klucz ~ {'od razu': '_prywatny', 'samo': '_samo'}.get(etap, '') }}"
       # Limit liczymy osobno dla każdego kanału
       wyslane_godzina: >-
-        {% set ns = namespace(m=0) %}{% for i in numery %}{% set l = namespace(n=0) %}{% for w in wpisy if w.split(':')[0] != klucz and i | string in w.split(':')[1].split(',') and w.split(':')[2] | int > now().timestamp() - 3600 %}{% set l.n = l.n + 1 %}{% endfor %}{% set ns.m = [ns.m, l.n] | max %}{% endfor %}{{ ns.m }}
+        {% set ns = namespace(m=0) %}{% for i in numery %}{% set l = namespace(n=0) %}{% for w in wpisy if w.split(':')[0] not in klucze and i | string in w.split(':')[1].split(',') and w.split(':')[2] | int > now().timestamp() - 3600 %}{% set l.n = l.n + 1 %}{% endfor %}{% set ns.m = [ns.m, l.n] | max %}{% endfor %}{{ ns.m }}
       decyzja: "{{ 'wyslij' if etap in ['od razu', 'samo'] else '' }}"
       ktos: ""
       klikniete: false
@@ -542,7 +551,7 @@ actions:
     value_template: "{{ decyzja != 'koniec' }}"
   - if:
       - condition: template
-        value_template: "{{ decyzja == 'wyslij' and not odwolanie and not alert.test and wyslane_godzina >= limit }}"
+        value_template: "{{ decyzja == 'wyslij' and not odwolanie and not alert.test and numery | reject('in', nizej) | list | count > 0 and wyslane_godzina >= limit }}"
     then:
       - variables:
           decyzja: limit
@@ -557,7 +566,7 @@ actions:
         data:
           value: >-
             {% set swieze = states(pamiec).split(';') | select('match', '^[^:]+:[0-9,]*:[0-9]+$') | list %}
-            {% if odwolanie %}{% set ns = namespace(l=[]) %}{% for w in swieze %}{% set ns.l = ns.l + ['odw::' ~ w.split(':')[2] if w.split(':')[0] == klucz else w] %}{% endfor %}{{ ns.l[-8:] | join(';') }}
+            {% if odwolanie %}{% set ns = namespace(l=[]) %}{% for w in swieze %}{% set ns.l = ns.l + ['odw::' ~ w.split(':')[2] if w.split(':')[0] in klucze else w] %}{% endfor %}{{ ns.l[-8:] | join(';') }}
             {% else %}{# drugi tor mógł już coś zapisać dla tego ostrzeżenia #}{% set ns = namespace(k=[]) %}{% for w in swieze if w.split(':')[0] == klucz %}{% set ns.k = w.split(':')[1].split(',') %}{% endfor %}{{ ((swieze | reject('match', '^' ~ klucz) | list)[-7:] + [klucz ~ ':' ~ (ns.k + numery | map('string') | list) | reject('eq', '') | unique | join(',') ~ ':' ~ now().timestamp() | int]) | join(';') }}{% endif %}
   - repeat:
       for_each: "{{ uslugi }}"
@@ -580,11 +589,15 @@ actions:
               push:
                 interruption-level: passive
                 sound: none
-  # Ostatnie zabezpieczenie: na kanał publiczny tylko po kliknięciu, po czasie albo odwołanie
+  - variables:
+      bez_pytania: >-
+        {% set ns = namespace(n=[]) %}{% for i in numery if i not in nizej %}{% set ns.n = ns.n + [kanaly[numery.index(i)]] %}{% endfor %}{{ ns.n }}
+  # Ostatnie zabezpieczenie: na kanał publiczny tylko po kliknięciu, po czasie, odwołanie albo
+  # obniżenie ostrzeżenia, które ten kanał już dostał
   - condition: template
     value_template: >-
       {{ decyzja == 'wyslij' and not alert.test and (odwolanie or klikniete or etap == 'samo'
-         or (etap == 'od razu' and kanaly | select('search', '(?i)^(#|public$)') | list | count == 0)) }}
+         or (etap == 'od razu' and bez_pytania | select('search', '(?i)^(#|public$)') | list | count == 0)) }}
   # Jedna gałąź nadaje, druga słucha, co z tego wyszło, i dopiero wtedy mówi „wysłano”
   - parallel:
       - sequence:

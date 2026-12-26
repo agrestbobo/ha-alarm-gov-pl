@@ -10,7 +10,7 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
-from custom_components.alarm_gov_pl.api import AlarmGovPlError
+from custom_components.alarm_gov_pl.api import AlarmGovPlError, AlarmGovPlNotFound
 from custom_components.alarm_gov_pl.coordinator import describe
 from custom_components.alarm_gov_pl.domownicy import (
     _found,
@@ -46,12 +46,24 @@ def warning(identifier, priority, *codes, **more):
 class Source:
     def __init__(self):
         self.list = []
+        self.gone = {}  # czego nie ma na liście, a serwer nadal zna
         self.broken = False
 
     async def alerts(self, _teryt):
         if self.broken:
             raise AlarmGovPlError("brak")
         return self.list
+
+    async def status(self, identifier):
+        if self.broken:
+            raise AlarmGovPlError("brak")
+        for item in [*self.list, *self.gone.values()]:
+            if item["identifier"] == identifier:
+                return item
+        raise AlarmGovPlNotFound(identifier)
+
+    async def recent(self):
+        return [*self.list, *self.gone.values()]
 
     async def details(self, identifier):
         return {"instruction": f"Zostań w domu ({identifier})."}
@@ -137,6 +149,11 @@ async def test_travel(hass, world):
         assert len(sent) == 2
         source.broken = False
         source.list = [item for item in source.list if item["identifier"] != "wiatr"]
+        # Zniknęło z listy, ale serwer mówi, że trwa. Potem naprawdę odwołane
+        source.gone["wiatr"] = warning("wiatr", "P2", "1201")
+        await people.async_tick()
+        assert len(sent) == 2
+        source.gone["wiatr"]["state"] = "Cancelled"
         await people.async_tick()
         assert sent[2].data["title"] == "✅ Już nie obowiązuje: Ostrzeżenie wiatr"
         assert sent[2].data["data"]["tag"] == "wiatr"
@@ -148,6 +165,52 @@ async def test_travel(hass, world):
         move(BERLIN)
         await people.async_tick()
         assert len(sent) == 4
+
+
+async def test_travel_change(hass, world):
+    """Zmiana to nie koniec i nowe ostrzeżenie, a spadek poziomu widać zawsze."""
+    people, source, sent, _other, move = world
+    travel = {"travel": True, "travel_level": "P2", "travel_wait": 0}
+    await people.async_set_person("person.ala", travel)
+    move(BOCHNIA)
+
+    async def after(*alerts):
+        """Tytuły po jednym odczycie, bez samego usuwania starych."""
+        source.gone |= {item["identifier"]: item for item in source.list}
+        source.list = list(alerts)
+        for item in alerts:
+            for ref in str(item.get("references") or "").split():
+                source.gone[ref.split(",")[1]]["state"] = "Updated"
+            source.gone.pop(item["identifier"], None)
+        before = len(sent)
+        await people.async_tick()
+        return [c.data["title"] for c in sent[before:] if "title" in c.data]
+
+    with freeze_time(START) as clock:
+        await people.async_tick()
+        clock.tick(timedelta(minutes=10))
+        first = await after(warning("a", "P1", "1201"))
+        assert first == ["🔴 P1: Ostrzeżenie a"]
+        lower = warning("b", "P3", "1201", msgType="Update", references="x,a,y")
+        assert await after(lower) == ["🟡 P3 (było P1): Ostrzeżenie b"]
+        same = warning("c", "P3", "1201", msgType="Update", references="x,b,y")
+        assert await after(same) == ["🟡 P3, zmiana: Ostrzeżenie c"]
+        assert await after(same) == []
+        # Nowa wersja omija miejsce, w którym jest osoba
+        moved = warning("d", "P3", "1465", msgType="Update", references="x,c,y")
+        assert await after(moved) == ["✅ Już nie obowiązuje: Ostrzeżenie c"]
+        # Serwer przestał znać ostrzeżenie: dopiero po 10 minutach
+        await after(warning("e", "P2", "1201"))
+        source.list = []
+        source.gone = {}
+        before = len(sent)
+        for _ in range(9):
+            await people.async_tick()
+            clock.tick(timedelta(minutes=1))
+        assert len(sent) == before
+        clock.tick(timedelta(minutes=2))
+        await people.async_tick()
+        assert sent[-1].data["title"] == "✅ Już nie obowiązuje: Ostrzeżenie e"
 
 
 async def test_summary(hass, world):

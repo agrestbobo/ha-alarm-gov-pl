@@ -22,6 +22,13 @@ from homeassistant.util import dt as dt_util, slugify
 from .api import AlarmGovPlError
 from .colors import async_get_colors
 from .const import CONF_AREA, CONF_TERYT, DOMAIN, PANEL_URL, WHOLE_COUNTRY
+from .koniec import (
+    ACTIVE,
+    UNKNOWN,
+    UNKNOWN_WAIT,
+    UPDATED,
+    async_verdict,
+)
 from .logic import (
     LEVELS,
     active_alerts,
@@ -33,7 +40,6 @@ from .logic import (
     my_areas,
     parse_time,
     rank,
-    references,
 )
 from .miejsca import Places
 from .source import async_get_source
@@ -369,7 +375,7 @@ class People:
             )
         except AlarmGovPlError:
             return
-        await self._async_ended(state, everywhere, trip, away)
+        changed = await self._async_ended(state, everywhere, trip, away, now)
         if not away:
             return
         ready = now.timestamp() - trip["since"] >= config["travel_wait"] * 60
@@ -377,24 +383,36 @@ class People:
             urgent = rank(alert.get("priority")) <= rank("P1")
             if (
                 alert["identifier"] in told
-                or rank(alert.get("priority")) > rank(config["travel_level"])
+                # O obniżeniu mówimy także wtedy, gdy nowy poziom nie jest wybrany
+                or (
+                    alert["identifier"] not in changed
+                    and rank(alert.get("priority")) > rank(config["travel_level"])
+                )
                 or not covers(alert, county)
                 # O tym mówi już zwykłe powiadomienie z „Mojej okolicy”
                 or any(covers(alert, area) for area in areas if area != WHOLE_COUNTRY)
-                or not (urgent or ready)
+                or not (urgent or ready or alert["identifier"] in changed)
             ):
                 continue
             told[alert["identifier"]] = {
                 "county": county,
                 "headline": alert.get("headline") or "ostrzeżenie",
+                "priority": alert.get("priority"),
             }
             full = await self._async_full(alert)
-            await self._async_warn(state, config, full, county)
+            await self._async_warn(
+                state, config, full, county, changed.get(alert["identifier"])
+            )
             if self.on_travel:
                 await self.on_travel(full, [state.entity_id])
 
     async def _async_warn(
-        self, state: State, config: dict[str, Any], alert: dict[str, Any], county: str
+        self,
+        state: State,
+        config: dict[str, Any],
+        alert: dict[str, Any],
+        county: str,
+        before: dict[str, Any] | None = None,
     ) -> None:
         priority = alert.get("priority")
         level = priority if priority in LEVELS else "P1"
@@ -407,7 +425,11 @@ class People:
             (alert.get("instruction") or "")[:500],
             f"Obowiązuje do {until}" if until else "Obowiązuje do odwołania",
         ]
-        title = f"{_ICONS[level]} {level}: {headline}"
+        change = ""
+        if before:
+            old = before.get("priority")
+            change = f" (było {old})" if old and old != priority else ", zmiana"
+        title = f"{_ICONS[level]} {level}{change}: {headline}"
         tag = alert["identifier"]
         await self.async_send(
             state.entity_id,
@@ -421,7 +443,7 @@ class People:
             if other != state.entity_id:
                 await self.async_send(
                     other,
-                    f"{_ICONS[level]} {state.name}, {level}: {headline}",
+                    f"{_ICONS[level]} {state.name}, {level}{change}: {headline}",
                     f"Tam, gdzie jest {state.name}: {place}",
                     tag=f"{tag} {state.entity_id}",
                     color=colors[level],
@@ -433,24 +455,54 @@ class People:
         everywhere: list[dict[str, Any]],
         trip: dict[str, Any],
         away: bool,
-    ) -> None:
-        """Ostrzeżenia, które przestały obowiązywać albo zostały za nami."""
-        current = {alert["identifier"] for alert in everywhere}
-        replaced = {ref for alert in everywhere for ref in references(alert)}
-        for identifier, item in list(trip["told"].items()):
+        now: datetime,
+    ) -> dict[str, dict[str, Any]]:
+        """Ostrzeżenia, których nie ma już na liście. Zwraca zmienione: {nowe: stare}.
+
+        Zniknięcie z listy to jeszcze nie koniec, o stan pytamy serwer.
+        """
+        current = {alert["identifier"]: alert for alert in everywhere}
+        told, changed = trip["told"], {}
+        for identifier, item in list(told.items()):
             if identifier in current:
+                item.pop("lost", None)
                 continue
-            del trip["told"][identifier]
-            if away and item["county"] == trip["county"] and identifier not in replaced:
-                await self.async_send(
-                    state.entity_id,
-                    f"✅ Już nie obowiązuje: {item['headline']}",
-                    "Ostrzeżenie w miejscu, w którym jesteś, zakończyło się.",
-                    tag=identifier,
-                    quiet=True,
-                )
-            else:
+            if not away or item["county"] != trip["county"]:
+                del told[identifier]
                 await self.async_clear(state.entity_id, identifier)
+                continue
+            try:
+                verdict = await async_verdict(
+                    async_get_source(self._hass), identifier, now
+                )
+            except AlarmGovPlError:
+                item.pop("lost", None)
+                continue
+            if verdict.kind == UNKNOWN:
+                since = item.setdefault("lost", now.timestamp())
+                if now.timestamp() - since < UNKNOWN_WAIT.total_seconds():
+                    continue
+            elif verdict.kind == ACTIVE:
+                item.pop("lost", None)
+                continue
+            elif verdict.kind == UPDATED and verdict.message:
+                newer = current.get(verdict.message["identifier"])
+                if newer is None:
+                    continue  # lista bywa o minutę starsza
+                if covers(newer, trip["county"]):
+                    del told[identifier]
+                    changed[newer["identifier"]] = item
+                    await self.async_clear(state.entity_id, identifier)
+                    continue
+            del told[identifier]
+            await self.async_send(
+                state.entity_id,
+                f"✅ Już nie obowiązuje: {item['headline']}",
+                "Ostrzeżenie w miejscu, w którym jesteś, zakończyło się.",
+                tag=identifier,
+                quiet=True,
+            )
+        return changed
 
     # ---- podsumowanie ----
 

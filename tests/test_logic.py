@@ -288,6 +288,7 @@ class LogicTest(unittest.TestCase):
                 "previous_expires": b["expiresAt"],
                 "previous_area": None,
                 "previous_priority": None,
+                "previous_identifiers": ["a", "b"],
                 "previous_priorities": ["P1"],
             },
         )
@@ -319,6 +320,7 @@ class LogicTest(unittest.TestCase):
                 "previous_expires": None,
                 "previous_area": None,
                 "previous_priority": None,
+                "previous_identifiers": [],
                 "previous_priorities": [],
             },
         )
