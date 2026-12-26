@@ -7,7 +7,7 @@ globalThis.window = {};
 const defined = {};
 globalThis.customElements = { get: (name) => defined[name], define: (name, type) => { defined[name] = type; } };
 const code = readFileSync(new URL("../custom_components/alarm_gov_pl/frontend/karta.js", import.meta.url), "utf8");
-const { summarize } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const { readable, running, summarize } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 
 const alert = (identifier, priority) => ({ identifier, priority, sent: "2026-12-23T18:00:00Z" });
 const hass = { entities: {}, devices: {}, states: {} };
@@ -41,4 +41,6 @@ const Card = defined["alarm-gov-pl-card"];
 const fields = Card.getConfigForm().schema.map((field) => field.name);
 assert.deepStrictEqual(Object.keys(Card.getStubConfig(hass)).sort(), [...fields].sort());
 assert.strictEqual(window.customCards.length, 1);
+assert.deepStrictEqual([1, 2, 5, 12, 22].map(running), ["1 trwa", "2 trwają", "5 trwa", "12 trwa", "22 trwają"]);
+assert.deepStrictEqual(["#fbc02d", "#e53935"].map(readable), ["#000", "#fff"]);
 console.log("OK");

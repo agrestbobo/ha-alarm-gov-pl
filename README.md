@@ -147,6 +147,7 @@ Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsz
 
 **Edytuj dashboard → Dodaj kartę → Ostrzeżenia dla Polski.** Bez kodu, wszystko z list:
 
+- nagłówek „Alerty” z liczbą trwających ostrzeżeń w kolorze najwyższego poziomu (da się wyłączyć),
 - jeden lub kilka obszarów, razem bez powtórzeń,
 - poziomy i liczba ostrzeżeń naraz, opcjonalnie z instrukcją, co robić,
 - ukrywanie, gdy nie ma ostrzeżeń; przy braku danych karta i tak się pokaże,

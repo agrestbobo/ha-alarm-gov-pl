@@ -3,7 +3,7 @@ const TYPE = "alarm-gov-pl-card";
 const PANEL = "alarm-gov-pl";
 const LEVELS = ["P1", "P2", "P3", "P4"];
 const DEFAULT_COLORS = { P1: "#e53935", P2: "#fb8c00", P3: "#fbc02d", P4: "#1e88e5" };
-const DEFAULTS = { devices: [], levels: LEVELS, max: 3, instruction: false, hide_ok: false, no_tap: false };
+const DEFAULTS = { header: true, devices: [], levels: LEVELS, max: 3, instruction: false, hide_ok: false, no_tap: false };
 
 // Każde urządzenie integracji to jeden obszar
 export function findAreas(hass) {
@@ -46,6 +46,8 @@ ha-card{padding:12px 16px;display:grid;gap:10px;height:100%;box-sizing:border-bo
 ha-card.open{cursor:pointer}ha-card:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:center}
 .alert{border-left:5px solid;padding-left:12px;margin-left:-4px;align-items:start}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;font-size:17px;font-weight:500}ha-card.with-head{align-content:start}
+.head span{font-size:14px;text-align:right}.badge{border-radius:12px;padding:2px 10px;white-space:nowrap}
 .title{font-weight:500;overflow-wrap:anywhere}.muted{color:var(--secondary-text-color);overflow-wrap:anywhere}
 .instruction{margin-top:4px;white-space:pre-line}`;
 
@@ -73,6 +75,14 @@ const until = ({ expires, previous_expires: before }) => {
   return change ? `${change > 0 ? "przedłużone" : "skrócone"} ${to(expires)} (było ${to(before)})` : to(expires);
 };
 
+// 1 trwa, 2 trwają, 5 trwa, 22 trwają
+export const running = (count) => `${count} ${[2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100) ? "trwają" : "trwa"}`;
+// Czarny albo biały napis, zależnie od jasności tła
+export const readable = (color) => {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#000" : "#fff";
+};
+
 class AlarmGovPlCard extends HTMLElement {
   // Ukryta karta ma nadal śledzić ostrzeżenia, żeby mogła się pokazać
   connectedWhileHidden = true;
@@ -92,7 +102,7 @@ class AlarmGovPlCard extends HTMLElement {
 
   static getConfigForm() {
     const labels = {
-      devices: "Obszary", levels: "Poziomy", max: "Najwięcej ostrzeżeń naraz", instruction: "Pokaż instrukcję, co robić",
+      header: "Pokaż nagłówek z liczbą ostrzeżeń", devices: "Obszary", levels: "Poziomy", max: "Najwięcej ostrzeżeń naraz", instruction: "Pokaż instrukcję, co robić",
       hide_ok: "Ukryj, gdy nie ma ostrzeżeń", no_tap: "Nie otwieraj widoku Alerty po dotknięciu",
     };
     const helpers = {
@@ -104,6 +114,7 @@ class AlarmGovPlCard extends HTMLElement {
     };
     return {
       schema: [
+        { name: "header", selector: { boolean: {} } },
         { name: "devices", selector: { device: { multiple: true, filter: [{ integration: "alarm_gov_pl" }] } } },
         { name: "levels", selector: { select: { multiple: true, mode: "list", options: [
           { value: "P1", label: "P1 alarm" }, { value: "P2", label: "P2 ostrzeżenie" },
@@ -159,6 +170,20 @@ class AlarmGovPlCard extends HTMLElement {
     } catch (err) { /* zostają domyślne */ }
   }
 
+  _head({ alerts, missing, areas }) {
+    const state = el("span");
+    if (alerts.length) {
+      const color = this._colors[alerts[0].priority] || this._colors.P1;
+      state.className = "badge";
+      state.textContent = running(alerts.length);
+      Object.assign(state.style, { background: color, color: readable(color) });
+    } else if (areas.length) {
+      state.textContent = missing.length ? "Brak danych" : "Brak ostrzeżeń";
+      state.style.color = missing.length ? "var(--warning-color,#ffa600)" : "var(--success-color,#43a047)";
+    }
+    return el("div", { className: "head" }, "Alerty", state);
+  }
+
   _render() {
     if (!this._hass || !this._config) return;
     if (!this._colorsLoaded && !this._colorsAsked) {
@@ -171,7 +196,7 @@ class AlarmGovPlCard extends HTMLElement {
     this._key = key;
     this._data = data;
 
-    const { max, instruction, no_tap: noTap } = this._config;
+    const { header, max, instruction, no_tap: noTap } = this._config;
     const rows = data.alerts.slice(0, max).map((alert) => {
       const color = this._colors[alert.priority] || this._colors.P1;
       const row = el("div", { className: "row alert" }, icon("mdi:alert", color), el("div", {},
@@ -184,6 +209,8 @@ class AlarmGovPlCard extends HTMLElement {
     if (data.alerts.length > max) rows.push(el("div", { className: "muted" }, `Kolejnych ostrzeżeń: ${data.alerts.length - max}`));
     if (!data.areas.length) {
       rows.push(el("div", { className: "row" }, icon("mdi:map-marker-question", "var(--secondary-text-color)"), el("div", {}, "Nie ma wybranego obszaru")));
+    } else if (header && !data.alerts.length) {
+      rows.push(el("div", { className: "muted" }, (data.missing.length ? data.missing : data.areas).join(", ")));
     } else if (data.missing.length) {
       rows.push(el("div", { className: "row" }, icon("mdi:cloud-off-outline", "var(--warning-color,#ffa600)"),
         el("div", {}, el("div", { className: "title" }, "Brak danych o ostrzeżeniach"), el("div", { className: "muted" }, data.missing.join(", ")))));
@@ -192,7 +219,8 @@ class AlarmGovPlCard extends HTMLElement {
         el("div", {}, el("div", { className: "title" }, "Brak ostrzeżeń"), el("div", { className: "muted" }, data.areas.join(", ")))));
     }
 
-    const card = el("ha-card", {}, ...rows);
+    if (header) rows.unshift(this._head(data));
+    const card = el("ha-card", { className: header ? "with-head" : "" }, ...rows);
     if (!noTap && this._hass.panels?.[PANEL]) {
       card.classList.add("open");
       card.tabIndex = 0;
