@@ -144,6 +144,21 @@ class LogicTest(unittest.TestCase):
         self.assertEqual(phone["phone"], "mobile_app_x")
         self.assertEqual(logic.clean_person(phone, {"phone": ""})["phone"], "")
 
+    def test_safety_and_drill(self):
+        safety = logic.clean_safety({}, {"on": 1, "level": "P3", "remind": 99})
+        self.assertEqual(safety, {"on": False, "level": "P1", "who": [], "remind": 30})
+        bad = {"week": 0, "day": 7, "time": "7:00", "owner": 5}
+        self.assertEqual(logic.clean_drill({}, bad), logic.DRILL)
+        good = logic.clean_drill({}, {"week": 4, "day": 0, "time": "07:30"})
+        self.assertEqual((good["week"], good["day"], good["time"]), (4, 0, "07:30"))
+        self.assertEqual(str(logic.drill_day(2027, 1, 1, 5)), "2027-01-02")
+        self.assertEqual(str(logic.drill_day(2027, 5, 1, 5)), "2027-05-01")
+        self.assertEqual(str(logic.drill_day(2027, 2, 4, 6)), "2027-02-28")
+        self.assertTrue(logic.touches(["30"], "3064"))
+        self.assertTrue(logic.touches(["3064011"], "3064"))
+        self.assertTrue(logic.touches([], "3064"))
+        self.assertFalse(logic.touches(["12", "3021"], "3064"))
+
     def test_places(self):
         places = miejsca.Places.load()
         for point, code in (

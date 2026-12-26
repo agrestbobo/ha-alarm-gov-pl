@@ -123,7 +123,7 @@ class Boards:
         return {
             "allowed": is_admin or user_id not in self.blocked,
             "board": bool(self._shown),
-            "automations": _home_alarms(self._hass),
+            "automations": home_alarms(self._hass),
         }
 
     @callback
@@ -290,7 +290,7 @@ class Boards:
             return None
 
 
-def _home_alarms(hass: HomeAssistant) -> list[str]:
+def home_alarms(hass: HomeAssistant) -> list[str]:
     """Automatyzacje ze schematu „Alarm w domu”."""
     if "automation" not in hass.config.components:
         return []

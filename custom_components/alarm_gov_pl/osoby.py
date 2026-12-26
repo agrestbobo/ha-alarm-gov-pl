@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 import logging
 from typing import Any
@@ -71,6 +72,10 @@ class People:
         self._sent: dict[str, str] = {}  # dzień ostatniego podsumowania
         self._places: Places | None = None
         self._busy = False
+        # „Jestem bezpieczny” pyta też osobę w podróży, patrz domownicy.py
+        self.on_travel: (
+            Callable[[dict[str, Any], list[str]], Awaitable[None]] | None
+        ) = None
 
     async def async_load(self) -> None:
         """Wczytaj zapisane."""
@@ -200,7 +205,7 @@ class People:
 
     # ---- wysyłanie ----
 
-    async def _async_send(
+    async def async_send(
         self,
         entity_id: str,
         title: str,
@@ -210,7 +215,9 @@ class People:
         loud: bool = False,
         quiet: bool = False,
         color: str = "",
+        actions: list[dict[str, str]] | None = None,
     ) -> bool:
+        """Wyślij na telefon osoby. False, gdy się nie udało."""
         phone = self.phone(entity_id)
         if not phone:
             return False
@@ -237,6 +244,9 @@ class People:
             data |= {"ttl": 0, "priority": "high"}
         if color:
             data["color"] = color
+        if actions:
+            data["actions"] = actions
+            data["sticky"] = "true"
         return await self._async_notify(phone, title, message, data)
 
     async def _async_notify(
@@ -252,7 +262,8 @@ class People:
             return False
         return True
 
-    async def _async_clear(self, entity_id: str, tag: str) -> None:
+    async def async_clear(self, entity_id: str, tag: str) -> None:
+        """Usuń powiadomienie z telefonu."""
         if phone := self.phone(entity_id):
             await self._async_notify(phone, None, "clear_notification", {"tag": tag})
 
@@ -279,9 +290,20 @@ class People:
         finally:
             self._busy = False
 
+    async def async_home_county(self) -> str | None:
+        """Powiat domu, według położenia ustawionego w Home Assistancie."""
+        config = self._hass.config
+        return await self._async_place(config.latitude, config.longitude)
+
     async def _async_county(self, state: State) -> str | None:
-        latitude = state.attributes.get("latitude")
-        longitude = state.attributes.get("longitude")
+        attributes = state.attributes
+        return await self._async_place(
+            attributes.get("latitude"), attributes.get("longitude")
+        )
+
+    async def _async_place(
+        self, latitude: float | None, longitude: float | None
+    ) -> str | None:
         if latitude is None or longitude is None:
             return None
         if self._places is None:
@@ -336,7 +358,10 @@ class People:
                 "county": county,
                 "headline": alert.get("headline") or "ostrzeżenie",
             }
-            await self._async_warn(state, config, await self._async_full(alert), county)
+            full = await self._async_full(alert)
+            await self._async_warn(state, config, full, county)
+            if self.on_travel:
+                await self.on_travel(full, [state.entity_id])
 
     async def _async_warn(
         self, state: State, config: dict[str, Any], alert: dict[str, Any], county: str
@@ -354,7 +379,7 @@ class People:
         ]
         title = f"{_ICONS[level]} {level}: {headline}"
         tag = alert["identifier"]
-        await self._async_send(
+        await self.async_send(
             state.entity_id,
             title,
             "\n".join(filter(None, lines)),
@@ -364,7 +389,7 @@ class People:
         )
         for other in config["travel_tell"]:
             if other != state.entity_id:
-                await self._async_send(
+                await self.async_send(
                     other,
                     f"{_ICONS[level]} {state.name}, {level}: {headline}",
                     f"Tam, gdzie jest {state.name}: {place}",
@@ -387,7 +412,7 @@ class People:
                 continue
             del trip["told"][identifier]
             if away and item["county"] == trip["county"] and identifier not in replaced:
-                await self._async_send(
+                await self.async_send(
                     state.entity_id,
                     f"✅ Już nie obowiązuje: {item['headline']}",
                     "Ostrzeżenie w miejscu, w którym jesteś, zakończyło się.",
@@ -395,7 +420,7 @@ class People:
                     quiet=True,
                 )
             else:
-                await self._async_clear(state.entity_id, identifier)
+                await self.async_clear(state.entity_id, identifier)
 
     # ---- podsumowanie ----
 
@@ -450,7 +475,7 @@ class People:
             return False
         count = len(alerts)
         title = f"Ostrzeżenia na dziś: {count}" if count else "Ostrzeżenia na dziś"
-        return await self._async_send(
+        return await self.async_send(
             state.entity_id,
             title,
             "\n".join(lines) or "W Twojej okolicy nic nie obowiązuje.",
@@ -464,7 +489,7 @@ class People:
             return await self.async_summary(state, self.person(state.entity_id), True)
         county = await self._async_county(state)
         place = self._places.name(county) if county and self._places else None
-        return await self._async_send(
+        return await self.async_send(
             state.entity_id,
             "🟠 P2: TEST ostrzeżenia w podróży",
             f"Tu, gdzie jesteś: {place}\nTo próba, nie ma zagrożenia."

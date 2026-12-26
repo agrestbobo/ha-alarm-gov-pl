@@ -75,7 +75,7 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .number{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:12px;padding:0 7px;box-sizing:border-box;font-size:13px;font-weight:600;margin-left:6px}
 .rest{padding-top:6px}
 .set{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.set span{min-width:0}.set select,.set input[type=time]{width:auto;max-width:60%}
-.set.tall{display:grid;gap:6px;padding:8px 0}.set.tall select{width:100%;max-width:none}
+.set.tall{display:grid;justify-content:stretch;gap:6px;padding:8px 0}.set.tall select{width:100%;max-width:none}
 input[type=time]{font:inherit;font-size:14px;padding:8px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
 input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--primary-color)}
 .sw{appearance:none;flex:none;margin:0;width:46px;height:26px;border-radius:13px;cursor:pointer;background:radial-gradient(circle at 13px 13px,#fff 9px,transparent 10px),var(--disabled-text-color,#888)}
@@ -174,7 +174,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); if (this._hass.user?.is_admin) this._loadCopies(); this._checkSetup(); }
+    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); this._loadHousehold(); if (this._hass.user?.is_admin) this._loadCopies(); this._checkSetup(); }
     this._renderNow();
     this._renderAreas();
     this._renderHistory();
@@ -209,6 +209,9 @@ class AlarmGovPlPanel extends HTMLElement {
   _build() {
     this._now = el("section", { className: "card mine" });
     this._mineBox = el("section", { className: "card", hidden: true });
+    this._round = el("section", { className: "card mine on", hidden: true });
+    this._safety = el("div");
+    this._drill = el("div", { style: "border-top:1px solid var(--divider-color)" });
     this._setup = el("div", { className: "setup", hidden: true });
     this._status = { telefon: el("div"), dom: el("div"), meshcore: el("div") };
     this._acks = el("div");
@@ -240,7 +243,7 @@ class AlarmGovPlPanel extends HTMLElement {
       this._main = el("main", {}, this._setup));
     this._root.querySelector(".menu").innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     this._map = document.createElement("alarm-gov-pl-kraj");
-    this._tabs = { Mapa: el("div", { className: "tab" }, this._now, this._mineBox, this._map) };
+    this._tabs = { Mapa: el("div", { className: "tab" }, this._round, this._now, this._mineBox, this._map) };
     this._map.addEventListener("alarm-gov-pl-dzwoni", (ev) => { this._rings = ev.detail; this._renderNow(); });
     if (admin) {
       this._tabs.Ustawienia = el("div", { className: "tab two" },
@@ -259,6 +262,7 @@ class AlarmGovPlPanel extends HTMLElement {
               el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
             this._acks)),
         el("div", { className: "col" },
+          el("section", { className: "card" }, el("h2", {}, "Domownicy"), this._safety, this._drill),
           el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
             el("div", { className: "btns" },
               el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje")),
@@ -274,7 +278,7 @@ class AlarmGovPlPanel extends HTMLElement {
               this._colors,
               el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne"))),
             el("div", { className: "group" }, el("b", {}, "Kopia ustawień"),
-              el("div", { className: "muted" }, "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta oraz „Moją okolicę i podróże”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia."),
+              el("div", { className: "muted" }, "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, „Moją okolicę i podróże” i „Domowników”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia."),
               this._copies)),
           el("section", { className: "card muted" },
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
@@ -515,6 +519,74 @@ class AlarmGovPlPanel extends HTMLElement {
     }
     if (this._me) foot.append(el("button", { className: "cog", "aria-expanded": String(!this._mineBox.hidden), onclick: () => { this._mineBox.hidden = !this._mineBox.hidden; this._renderMine(); this._renderNow(); } }, this._mineBox.hidden ? "Moja okolica i podróże" : "Zamknij ustawienia"));
     this._now.replaceChildren(...rows, foot, more);
+  }
+
+  // Odpowiedzi domowników przychodzą na bieżąco
+  async _loadHousehold() {
+    try {
+      await this._hass.connection.subscribeMessage((data) => { this._house = data; this._renderRound(); this._renderHousehold(); }, { type: "alarm_gov_pl/household" });
+    } catch (err) { /* karta się nie pokaże */ }
+  }
+
+  _renderRound() {
+    const round = this._house?.round;
+    this._round.hidden = !round;
+    if (!round) return;
+    this._round.style.borderColor = color(round.priority);
+    const done = round.people.every((person) => person.at);
+    const answer = (person) => el("button", { className: "b", onclick: async (ev) => {
+      ev.currentTarget.disabled = true;
+      try { await this._hass.callWS({ type: "alarm_gov_pl/safe", person: person.id }); } catch (err) { this._toast(`Nie udało się: ${err.message}`); this._renderRound(); }
+    } }, round.people.filter((item) => item.can).length > 1 ? "Jest bezpieczny" : "Jestem bezpieczny");
+    this._round.replaceChildren(...[
+      el("div", { className: "what" }, el("b", {}, `${round.test ? "TEST: " : ""}${done ? "Wszyscy bezpieczni" : "Czy wszyscy są bezpieczni?"}`),
+        el("div", { className: "muted" }, `${round.priority}: ${round.headline}, ${when(round.at * 1000)}`)),
+      ...round.people.map((person) => el("div", { className: "set" }, el("span", {}, `${person.at ? "✅" : "⏳"} ${person.name}: ${person.at ? new Date(person.at * 1000).toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" }) : "jeszcze bez odpowiedzi"}`), person.can && !person.at ? answer(person) : null)),
+      this._hass.user?.is_admin ? el("div", { className: "foot" }, el("button", { className: "cog", onclick: () => this._tryHouse("end") }, "Zakończ pytanie")) : null,
+    ].filter(Boolean));
+  }
+
+  async _tryHouse(what, done) {
+    try {
+      await this._hass.callWS({ type: "alarm_gov_pl/try_household", what });
+      if (done) this._toast(done);
+    } catch (err) { this._toast(`Nie udało się: ${err.message}`); }
+  }
+
+  _renderHousehold() {
+    const { safety, drill, people = [], last, running } = this._house || {};
+    if (!safety) return;
+    const set = async (part, change) => {
+      try { await this._hass.callWS({ type: "alarm_gov_pl/set_household", [part]: change }); } catch (err) { this._toast(`Nie udało się zapisać: ${err.message}`); this._renderHousehold(); }
+    };
+    const row = (name, control) => el("label", { className: "set" }, el("span", {}, name), control);
+    const note = (text) => el("div", { className: "muted" }, text);
+    const toggle = (value, change) => el("input", { type: "checkbox", className: "sw", checked: value, onchange: (ev) => change(ev.target.checked) });
+    const pick = (value, options, change) => el("select", { onchange: (ev) => change(ev.target.value) }, ...options.map(([id, name]) => el("option", { value: String(id), selected: id === value }, name)));
+    const who = (chosen, change) => {
+      const box = el("div", { className: "colors" }, ...people.map((person) => el("label", {}, el("input", { type: "checkbox", value: person.id, checked: chosen.includes(person.id), onchange: () => change([...box.querySelectorAll("input:checked")].map((node) => node.value)) }), person.name)));
+      return people.length ? box : note("Nie widzę żadnej osoby z telefonem. Dodaj osobę w Ustawienia → Osoby i przypisz jej telefon z aplikacją.");
+    };
+    const remind = (value) => (value ? `Przypomnij po ${value} min` : "Bez przypomnienia"), title = el("span", {}, remind(safety.remind));
+    this._safety.replaceChildren(el("div", { className: "group" }, el("b", {}, "„Jestem bezpieczny”"),
+      note("Gdy ostrzeżenie dotyczy domu, każdy wybrany dostaje pytanie, a reszta widzi, kto już odpowiedział. Osoba w podróży dostaje je też wtedy, gdy ostrzeżenie dotyczy miejsca, w którym jest."),
+      row("Włączone", toggle(safety.on, (on) => set("safety", { on }))),
+      ...(safety.on ? [row("Od poziomu", pick(safety.level, [["P1", "tylko P1"], ["P2", "P1 i P2"]], (level) => set("safety", { level }))),
+        safety.level === "P2" ? note("P2 to też np. silny wiatr. Przy częstych pytaniach domownicy przestają odpowiadać.") : "",
+        el("div", { className: "set tall" }, el("span", {}, "Kto bierze udział"), who(safety.who, (list) => set("safety", { who: list }))),
+        el("label", { className: "set tall" }, title, el("input", { type: "range", min: 0, max: 30, step: 1, value: safety.remind, oninput: (ev) => { title.textContent = remind(Number(ev.target.value)); }, onchange: (ev) => set("safety", { remind: Number(ev.target.value) }) })),
+        el("button", { className: "b", disabled: !safety.who.length, onclick: () => this._tryHouse("safety", "Wysłane na wybrane telefony") }, "Wyślij próbę")] : [])));
+    this._drill.replaceChildren(el("div", { className: "group" }, el("b", {}, "Próba raz w miesiącu"),
+      note("Pyta, czy zacząć, potem wysyła próbę na telefony i sprawdza, czy ją potwierdzono. Syreny ani świateł nie włącza, tylko sprawdza, czy są dostępne."),
+      row("Włączona", toggle(drill.on, (on) => set("drill", { on }))),
+      ...(drill.on ? [row("Który w miesiącu", pick(drill.week, [[1, "pierwszy"], [2, "drugi"], [3, "trzeci"], [4, "czwarty"]], (week) => set("drill", { week: Number(week) }))),
+        row("Dzień", pick(drill.day, ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"].map((name, day) => [day, name]), (day) => set("drill", { day: Number(day) }))),
+        row("Godzina", el("input", { type: "time", value: drill.time, onchange: (ev) => ev.target.value && set("drill", { time: ev.target.value }) })),
+        row("Kto dostaje pytanie i wynik", pick(drill.owner, [["", "wybierz"], ...people.map((person) => [person.id, person.name])], (owner) => set("drill", { owner }))),
+        !drill.owner ? note("Bez wybranej osoby próba nie ruszy.") : "",
+        el("div", { className: "set tall" }, el("span", {}, "Czyje telefony sprawdzać"), who(drill.who, (list) => set("drill", { who: list }))),
+        el("button", { className: "b", disabled: !drill.who.length || !drill.owner || running === "running", onclick: () => this._tryHouse("drill", "Próba wysłana") }, running === "running" ? "Czekam na potwierdzenia…" : "Zrób próbę teraz")] : []),
+      ...(last ? [el("div", { className: "set tall" }, el("span", {}, `Ostatnia próba: ${when(last.at * 1000)}`), el("div", { className: "muted" }, ...[...last.problems.map((line) => `⚠️ ${line}`), ...last.good.map((line) => `✅ ${line}`)].map((line) => el("div", {}, line))))] : [])));
   }
 
   async _loadMine() {

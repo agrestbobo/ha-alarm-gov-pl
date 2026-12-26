@@ -99,9 +99,10 @@ Zakładka **Ustawienia** (tylko dla administratora):
 
 - **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon, dom, MeshCore), ich stan (włączone, wyłączone, nie działa), dodawanie nowych, próby i ostatnie potwierdzenia.
 - **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
+- **Domownicy:** [„Jestem bezpieczny” i próba raz w miesiącu](#domownicy).
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
 - **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
-- **Kopia ustawień:** przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta oraz „Moją okolicę i podróże”. Dwie ostatnie kopie przywrócisz przyciskiem.
+- **Kopia ustawień:** przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, „Moją okolicę i podróże” i „Domowników”. Dwie ostatnie kopie przywrócisz przyciskiem.
 
 ### Moja okolica i podróże
 
@@ -113,6 +114,13 @@ Przycisk pod paskiem na Mapie. Każde konto ustawia swoje, administrator także 
 - **Poranne podsumowanie:** jedno ciche powiadomienie o tym, co obowiązuje w Twojej okolicy. Godzina, dni tygodnia i poziomy do wyboru. Gdy nic nie obowiązuje, nie przychodzi, chyba że to włączysz. Po instalacji wyłączone.
 
 Dwie ostatnie funkcje działają dla osób z Home Assistanta (Ustawienia → Osoby) z przypisanym telefonem, a ostrzeżenia w podróży wymagają udostępniania lokalizacji w aplikacji. Powiat integracja ustala sama, z granic zapisanych w paczce, więc położenie nie opuszcza Home Assistanta.
+
+### Domownicy
+
+W zakładce **Ustawienia**, tylko dla administratora. Po instalacji obie funkcje są wyłączone.
+
+- **„Jestem bezpieczny”:** gdy ostrzeżenie dotyczy domu (powiatu z położenia ustawionego w Home Assistancie), każda wybrana osoba dostaje pytanie z przyciskiem, a reszta widzi, kto już odpowiedział. Osoba z włączonymi ostrzeżeniami w podróży dostaje je też, gdy ostrzeżenie dotyczy miejsca, w którym jest. Działa od P1 albo od P2. Kto nie odpowie, dostaje jedno przypomnienie, na start po 5 minutach. Odpowiedzieć można też w widoku Alerty. Pytanie przychodzi tylko o obszarach, które obserwujesz.
+- **Próba raz w miesiącu:** w wybrany dzień, na start w pierwszą sobotę o 12:00, jedna osoba dostaje pytanie, czy zacząć. Po zgodzie próba idzie na wybrane telefony i czeka 30 minut na potwierdzenia. Integracja sprawdza też, czy głośniki i światła z „Alarmu w domu” są dostępne i czy są dane z alarm.gov.pl. Syreny ani świateł nie włącza. Wynik dostaje tylko ta sama osoba.
 
 ### Pomoc
 
@@ -317,6 +325,7 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 - nadania prawdziwego ostrzeżenia na MeshCore (sprawdzone na udawanych),
 - odwołania prawdziwego alarmu (testowane na zapisanych komunikatach),
 - iPhone’a,
+- pytania „Jestem bezpieczny” przy prawdziwym alarmie,
 - ostrzeżeń w podróży na prawdziwym wyjeździe (sprawdzone na udawanych),
 - planszy na różnych modelach ekranów Google Cast.
 

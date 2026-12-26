@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 import re
 from typing import Any
 
@@ -652,4 +652,62 @@ def at_home(county: str, areas: list[str]) -> bool:
     return any(
         area != "PL" and (county.startswith(area) or area.startswith(county))
         for area in areas
+    )
+
+
+SAFETY: dict[str, Any] = {"on": False, "level": "P1", "who": [], "remind": 5}
+DRILL: dict[str, Any] = {
+    "on": False,
+    "week": 1,
+    "day": 5,
+    "time": "12:00",
+    "who": [],
+    "owner": "",
+    "done": "",  # miesiąc ostatniej próby
+}
+
+
+def clean_safety(old: dict[str, Any], change: dict[str, Any]) -> dict[str, Any]:
+    """Ustawienia „Jestem bezpieczny”. Tylko P1 albo P1 i P2, bo niższe są zbyt częste."""
+    new = {**SAFETY, **old}
+    if isinstance(change.get("on"), bool):
+        new["on"] = change["on"]
+    if change.get("level") in ("P1", "P2"):
+        new["level"] = change["level"]
+    if "who" in change:
+        new["who"] = _texts(change["who"], 20)
+    if isinstance(change.get("remind"), int | float):
+        new["remind"] = max(0, min(30, int(change["remind"])))
+    return new
+
+
+def clean_drill(old: dict[str, Any], change: dict[str, Any]) -> dict[str, Any]:
+    """Ustawienia próby raz w miesiącu."""
+    new = {**DRILL, **old}
+    if isinstance(change.get("on"), bool):
+        new["on"] = change["on"]
+    for key, high in (("week", 4), ("day", 6)):
+        if type(change.get(key)) is int and int(key == "week") <= change[key] <= high:
+            new[key] = change[key]
+    if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(change.get("time") or "")):
+        new["time"] = change["time"]
+    if "who" in change:
+        new["who"] = _texts(change["who"], 20)
+    for key in ("owner", "done"):
+        if isinstance(change.get(key), str):
+            new[key] = change[key][:255]
+    return new
+
+
+def drill_day(year: int, month: int, week: int, day: int) -> date:
+    """Np. pierwsza sobota miesiąca: week=1, day=5."""
+    first = date(year, month, 1)
+    return first + timedelta(days=(day - first.weekday()) % 7 + 7 * (week - 1))
+
+
+def touches(codes: list[str], county: str) -> bool:
+    """Czy ostrzeżenie obejmuje powiat. Bez podanego obszaru lepiej zapytać."""
+    return not codes or any(
+        code == "PL" or code.startswith(county) or county.startswith(code)
+        for code in codes
     )

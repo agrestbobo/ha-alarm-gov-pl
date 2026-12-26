@@ -35,6 +35,7 @@ from .const import (
     SERVICE_TEST,
 )
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
+from .domownicy import async_setup_household
 from .kopie import Copies
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
 from .osoby import async_setup_people
@@ -202,6 +203,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_setup_boards(hass)
     await async_setup_panel(hass)
     await async_setup_people(hass)
+    await async_setup_household(hass)
     return True
 
 

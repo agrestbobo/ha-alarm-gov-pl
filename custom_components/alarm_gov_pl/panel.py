@@ -16,6 +16,7 @@ from .api import AlarmGovPlError
 from .board import async_get_boards
 from .colors import async_get_colors
 from .const import CONF_PANEL, DOMAIN, PANEL_URL, VERSION
+from .domownicy import async_get_household
 from .logic import LEVELS
 from .obszary import async_get_areas
 from .osoby import async_get_people
@@ -173,6 +174,7 @@ async def async_current_settings(hass: HomeAssistant) -> dict[str, Any] | None:
         "users": boards.users,
         "blocked": boards.blocked,
         "mine": (await async_get_people(hass)).settings(),
+        "household": (await async_get_household(hass)).settings(),
     }
 
 
@@ -208,6 +210,8 @@ async def _ws_restore(
     boards = await async_get_boards(hass)
     await boards.async_set_users(data.get("users", []))
     await boards.async_set_blocked(data.get("blocked", []))
+    if "household" in data:
+        await (await async_get_household(hass)).async_restore(data["household"])
     if "mine" in data:
         await (await async_get_people(hass)).async_restore(data["mine"])
     for entry in hass.config_entries.async_entries(DOMAIN):

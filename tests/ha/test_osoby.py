@@ -12,6 +12,11 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.alarm_gov_pl.api import AlarmGovPlError
 from custom_components.alarm_gov_pl.coordinator import describe
+from custom_components.alarm_gov_pl.domownicy import (
+    _found,
+    async_get_household,
+    async_setup_household,
+)
 from custom_components.alarm_gov_pl.osoby import async_get_people, async_setup_people
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.setup import async_setup_component
@@ -67,6 +72,8 @@ async def world(hass, enable_custom_integrations, hass_admin_user):
     other = async_mock_service(hass, "notify", "mobile_app_olek")
     assert await async_setup_component(hass, "websocket_api", {})
     await async_setup_people(hass)
+    await async_setup_household(hass)
+    hass.config.latitude, hass.config.longitude = HOME
     people = await async_get_people(hass)
     for name in ("ala", "olek"):
         change = {"phone": f"mobile_app_{name}"}
@@ -207,3 +214,114 @@ async def test_who_can_change(
     assert (olek["travel"], olek["phone"]) == (True, "mobile_app_olek")
     await ask(admin, "set_mine", person="person.olek", change={"areas": ["3064"]})
     assert people.account(hass_read_only_user.id)["areas"] == ["3064"]
+
+
+def tap(hass, call, index=0):
+    """Dotknięcie przycisku w powiadomieniu."""
+    action = call.data["data"]["actions"][index]["action"]
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action})
+
+
+def alert(identifier, priority, *codes, **more):
+    data = {"identifier": identifier, "priority": priority, "teryt": list(codes)}
+    return {**data, "type": "new", "headline": f"Alarm {identifier}", **more}
+
+
+async def test_safe(hass, world, hass_ws_client):
+    people, source, sent, other, move = world
+    home = await async_get_household(hass)
+    admin = await hass_ws_client(hass)
+
+    async def ask(command, **data):
+        await admin.send_json_auto_id({"type": f"alarm_gov_pl/{command}", **data})
+        return await admin.receive_json()
+
+    async def fire(data):
+        hass.bus.async_fire("alarm_gov_pl_alert", data)
+        await hass.async_block_till_done()
+
+    await fire(alert("a", "P1", "30"))
+    assert not sent  # po instalacji wyłączone
+    who = ["person.ala", "person.olek"]
+    assert (await ask("set_household", safety={"on": True, "who": who}))["success"]
+    with freeze_time(START) as clock:
+        for quiet in (
+            alert("b", "P2", "30"),
+            alert("c", "P1", "12"),
+            alert("d", "P1", "30", test=True),
+            alert("e", "P1", "30", exercise=True),
+        ):
+            await fire(quiet)
+        assert not sent
+        await fire(alert("f", "P1", "30"))
+        await fire(alert("f", "P1", "30"))  # zgłosił to też drugi obszar
+        await fire(alert("g", "P1", "3064", type="updated"))
+        assert (len(sent), len(other)) == (1, 1)
+        assert sent[0].data["title"] == "Czy jesteś bezpieczny?"
+        tap(hass, sent[0])
+        await hass.async_block_till_done()
+        assert len(other) == 1  # Olek nadal ma pytanie
+        assert sent[1].data["title"] == "Odpowiedzi domowników"
+        assert "⏳ Olek" in sent[1].data["message"]
+        clock.tick(timedelta(minutes=5))
+        await home.async_tick()
+        await home.async_tick()
+        assert (len(sent), len(other)) == (2, 2)  # przypomnienie tylko raz
+        assert (await ask("safe", person="person.olek"))["success"]
+        assert sent[2].data["title"] == "Wszyscy bezpieczni"
+        assert other[2].data["title"] == "Wszyscy bezpieczni"
+        await fire(alert("h", "P1", type="cancelled", original_identifier="f"))
+        assert home.round is None
+        # W podróży pytanie dostaje tylko ta osoba
+        await people.async_set_person("person.ala", {"travel": True})
+        move(BOCHNIA)
+        source.list = [warning("daleko", "P1", "1201")]
+        await people.async_tick()
+        assert [call.data["title"] for call in sent[3:]] == [
+            "🔴 P1: Ostrzeżenie daleko",
+            "Czy jesteś bezpieczny?",
+        ]
+        assert len(other) == 3
+        clock.tick(timedelta(hours=13))
+        await home.async_tick()
+        assert home.round is None
+        assert sent[5].data["message"] == "clear_notification"
+
+
+async def test_monthly_drill(hass, world):
+    _people, source, sent, other, _move = world
+    home = await async_get_household(hass)
+    who = ["person.ala", "person.olek"]
+    home.drill |= {"on": True, "who": who, "owner": "person.ala"}
+    saturday = datetime(2027, 1, 2, 11, 0, tzinfo=dt_util.UTC)
+    with freeze_time(saturday - timedelta(days=1)) as clock:
+        await home.async_tick()
+        assert not sent
+        clock.move_to(saturday)
+        await home.async_tick()
+        await home.async_tick()
+        assert [call.data["title"] for call in sent] == ["Czas na próbę powiadomień"]
+        assert not other
+        tap(hass, sent[0])
+        await hass.async_block_till_done()
+        assert (len(sent), len(other)) == (2, 1)
+        tap(hass, sent[1])
+        await hass.async_block_till_done()
+        assert len(sent) == 2
+        vars(source)["PL"].last_update_success = False
+        clock.tick(timedelta(minutes=31))
+        await home.async_tick()
+        assert sent[2].data["title"] == "Próba powiadomień: są problemy"
+        text = sent[2].data["message"]
+        assert "Bez potwierdzenia: Olek" in text
+        assert "Brak danych z alarm.gov.pl: cała Polska" in text
+        assert "Ala: potwierdzone 12:00" in text
+        assert len(other) == 1  # wynik dostaje tylko jedna osoba
+        clock.tick(timedelta(days=1))
+        await home.async_tick()
+        assert len(sent) == 3
+
+
+def test_devices_in_blueprint():
+    inputs = {"a": ["light.x", {"entity_id": "media_player.y"}], "b": "input_text.z"}
+    assert _found({"use_blueprint": {"input": inputs}}) == {"light.x", "media_player.y"}
