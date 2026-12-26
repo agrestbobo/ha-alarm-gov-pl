@@ -44,7 +44,6 @@ from .logic import (
     active_alerts,
     area_codes,
     coverage,
-    earlier,
     event_colors,
     find_events,
     history_status,
@@ -52,6 +51,7 @@ from .logic import (
     merge_history,
     rank,
     replaced_at,
+    what_changed,
 )
 from .source import async_get_source
 
@@ -181,7 +181,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             )
 
         return [
-            {**describe(alert), **earlier(alert, self._history)}
+            {**describe(alert), **what_changed(alert, self._history)}
             for alert in active_alerts(alerts, now, *settings)
         ]
 
@@ -287,7 +287,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         )
         data = {
             **describe(full),
-            **earlier(full, self._history),
+            **what_changed(full, self._history),
             "type": event.type,
             "priority": event.priority,
             "original_identifier": event.original_id,

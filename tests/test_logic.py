@@ -221,16 +221,16 @@ class LogicTest(unittest.TestCase):
         c = alert("c", "20", "2026-12-21T21:45:00Z", "b")
         history = logic.merge_history([], [a, b], NOW, 30, 50)
         self.assertEqual(
-            logic.earlier(c, history),
+            logic.what_changed(c, history),
             {
                 "changed": True,
                 "first_sent": a["sentAt"],
                 "previous_expires": b["expiresAt"],
             },
         )
-        self.assertFalse(logic.earlier(a, history)["changed"])
+        self.assertFalse(logic.what_changed(a, history)["changed"])
         self.assertEqual(
-            logic.earlier(c, []),
+            logic.what_changed(c, []),
             {"changed": True, "first_sent": None, "previous_expires": None},
         )
         # Lista z API nie ma pola references, więc nie może go skasować
@@ -242,7 +242,7 @@ class LogicTest(unittest.TestCase):
         )
         # Zapętlone wskazania nie mogą zawiesić odświeżania
         loop = [{**entry, "replaces": ["a", "b"]} for entry in history]
-        self.assertTrue(logic.earlier(c, loop)["changed"])
+        self.assertTrue(logic.what_changed(c, loop)["changed"])
 
     def test_history(self):
         history = logic.merge_history([], [ALARM, CANCEL, NOTICE], NOW, 30, 50)

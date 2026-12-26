@@ -237,7 +237,9 @@ def references(alert: dict[str, Any]) -> list[str]:
     return result
 
 
-def earlier(alert: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+def what_changed(
+    alert: dict[str, Any], history: list[dict[str, Any]]
+) -> dict[str, Any]:
     """Co było przed zmianą: kiedy wyszło pierwsze ostrzeżenie i do kiedy trwało ostatnie."""
     known = {entry["identifier"]: entry for entry in history}
     waiting, chain = references(alert), {}
