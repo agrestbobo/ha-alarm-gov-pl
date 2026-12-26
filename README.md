@@ -342,8 +342,18 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 
 Jeśli masz takie urządzenie, napisz w [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues), jak poszło.
 
+## Jak powstaje
+
+Pomysły, decyzje i próby w prawdziwym domu są moje, a kod powstaje we współpracy z AI (Claude). Każda zmiana przechodzi automatyczne testy, także w prawdziwym Home Assistancie. Kod jest otwarty, więc każdy może go sprawdzić.
+
+**Bezpieczeństwo.** Testy pilnują między innymi, żeby jeden błędny komunikat nie zatrzymał pozostałych i żeby zwykłe konto nie zmieniło cudzych ustawień. Położenie telefonu nie opuszcza Home Assistanta. To nie jest niezależny audyt.
+
+**Pomysły mile widziane.** Czegoś brakuje albo coś działa inaczej, niż się spodziewasz? Napisz w [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues), nawet jednym zdaniem.
+
 ## English
 
 Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring until acknowledged, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
+
+The ideas, decisions and real-home testing are mine; the code is written together with AI (Claude) and tested automatically on every change. There has been no independent security audit. Ideas and bug reports are welcome in [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
 
 Licencja: MIT
