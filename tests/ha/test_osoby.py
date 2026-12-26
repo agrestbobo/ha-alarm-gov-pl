@@ -414,7 +414,7 @@ async def test_safe_changed_warning(hass, world, hass_ws_client):
         assert "P1: " in sent[0].data["message"]
         assert [person["at"] for person in window()["people"]] == [None, None]
         await answer()
-        await ask("try_household", what="end")
+        await home.async_finish("koniec", keep=True)  # „Zakończ pytanie”
         await fire("e", "P1", "updated", "d")
         assert not sent and window() is None
         await fire("x", "P1", "cancelled", "a")  # dawno zastąpione
