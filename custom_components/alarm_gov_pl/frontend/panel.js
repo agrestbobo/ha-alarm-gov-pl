@@ -34,7 +34,7 @@ const LEVELS = {
   P3: ["uwaga", "#fbc02d"],
   P4: ["informacja", "#1e88e5"],
 };
-const STATUS = { active: "trwa", cancelled: "odwołane", updated: "zmienione", expired: "zakończone" };
+const STATUS = { active: "trwa", cancelled: "odwołane", updated: "zastąpione nowszym", expired: "zakończone" };
 const HAZARDS = {
   "MET-BURZA": "burza", "MET-WIATR": "silny wiatr", "MET-UPAL": "upał", "HYD-POWODZ": "powódź",
   "FIRE-LAS": "pożar lasu", "FIRE-BUDYNEK": "pożar obiektu", "CBRNE-CHEM": "zagrożenie chemiczne",
@@ -102,10 +102,9 @@ const el = (tag, props = {}, ...children) => {
 const color = (level) => (LEVELS[level] || [0, "#e53935"])[1];
 const when = (iso) => {
   const date = new Date(iso);
-  const time = date.toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" });
-  return date.toDateString() === new Date().toDateString()
-    ? time
-    : `${date.toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })} ${time}`;
+  const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  const name = { "-1": "wczoraj, ", 0: "dziś, ", 1: "jutro, " }[days] || "";
+  return `${name}${date.toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })}, ${date.toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" })}`;
 };
 const shortArea = (text) => {
   const area = text || "";
@@ -479,7 +478,7 @@ class AlarmGovPlPanel extends HTMLElement {
       el("summary", {}, el("span", { className: "dot", style: `background:${color(entry.priority)}` }),
         el("span", {}, el("b", {}, `${entry.priority} ${entry.headline}`),
           el("br"), el("span", { className: "muted" },
-            [when(entry.sent), entry.headline.includes(area) ? "" : area, STATUS[entry.status] || entry.status,
+            [when(entry.sent), entry.headline.includes(area) ? "" : area, `${STATUS[entry.status] || entry.status}${entry.replaced_at ? ` (${when(entry.replaced_at)})` : ""}`,
               entry.exercise ? "ćwiczenie" : "", who ? `potwierdził: ${who}` : ""].filter(Boolean).join(" · ")))),
       full);
       return node;

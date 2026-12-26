@@ -11,7 +11,18 @@
     if (text) node.textContent = text;
     return node;
   };
-  const when = (iso) => new Date(iso).toLocaleString("pl", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const when = (iso) => {
+    const date = new Date(iso);
+    const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+    const name = { "-1": "wczoraj, ", 0: "dziś, ", 1: "jutro, " }[days] || "";
+    return `${name}${date.toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })}, ${date.toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" })}`;
+  };
+  const until = ({ expires, previous_expires: before }) => {
+    if (!expires) return "do odwołania";
+    const to = (iso) => `do ${when(iso)}`.replace("jutro", "jutra");
+    const change = before ? Date.parse(expires) - Date.parse(before) : 0;
+    return change ? `${change > 0 ? "przedłużone" : "skrócone"} ${to(expires)} (było ${to(before)})` : to(expires);
+  };
 
   const close = () => { host?.remove(); host = null; };
 
@@ -38,7 +49,7 @@
     text.append(el("div", "font-weight:600", board.area || ""));
     if (board.instruction) text.append(el("div", "margin-top:.7em", board.instruction));
     text.append(el("div", "margin-top:.7em;font-size:.75em", [
-      board.expires ? `Obowiązuje do ${when(board.expires)}` : "Obowiązuje do odwołania",
+      `Obowiązuje ${until(board)}`,
       board.sender ? `Nadawca: ${board.sender}` : ""].filter(Boolean).join(" · ")));
     const confirm = button("Potwierdzam", ink, ink, async () => {
       confirm.disabled = true;

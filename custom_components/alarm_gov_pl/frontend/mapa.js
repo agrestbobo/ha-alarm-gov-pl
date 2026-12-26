@@ -3,7 +3,7 @@
 const TYPE = "alarm-gov-pl-kraj";
 const LEVELS = { P1: "alarm", P2: "ostrzeżenie", P3: "uwaga", P4: "informacja" };
 const DEFAULT_COLORS = { P1: "#e53935", P2: "#fb8c00", P3: "#fbc02d", P4: "#1e88e5" };
-const STATUS = { active: "trwa", cancelled: "odwołane", updated: "zmienione", expired: "zakończone" };
+const STATUS = { active: "trwa", cancelled: "odwołane", updated: "zastąpione nowszym", expired: "zakończone" };
 const DEFAULTS = { days: 7, levels: Object.keys(LEVELS), exercises: true, silence: true };
 const DAY = 864e5;
 const VERSION = new URL(import.meta.url).search;
@@ -88,6 +88,7 @@ details.over{opacity:.75}
 summary{cursor:pointer;list-style:none;display:grid;gap:2px}
 summary::-webkit-details-marker{display:none}
 .title{font-weight:500;overflow-wrap:anywhere}
+.changed{display:inline-block;padding:0 8px;border:1px solid var(--secondary-text-color);border-radius:10px;font-size:.8em;font-weight:400;color:var(--secondary-text-color)}
 .muted{color:var(--secondary-text-color);overflow-wrap:anywhere}
 .do{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
 .more{margin-top:8px;white-space:pre-line;overflow-wrap:anywhere;display:grid;gap:8px}
@@ -119,8 +120,18 @@ const dayName = (iso) => {
   const date = new Date(iso).toLocaleDateString("pl", { weekday: "long", day: "numeric", month: "long" });
   return ago === 0 ? "dziś" : ago === 1 ? "wczoraj" : date;
 };
-const moment = (iso) => (midnight(iso) === midnight(Date.now()) ? hour(iso)
-  : `${new Date(iso).toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })} ${hour(iso)}`);
+const when = (iso) => {
+  const date = new Date(iso);
+  const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  const name = { "-1": "wczoraj, ", 0: "dziś, ", 1: "jutro, " }[days] || "";
+  return `${name}${date.toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })}, ${date.toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" })}`;
+};
+const until = ({ expires, previous_expires: before }) => {
+  if (!expires) return "do odwołania";
+  const to = (iso) => `do ${when(iso)}`.replace("jutro", "jutra");
+  const change = before ? Date.parse(expires) - Date.parse(before) : 0;
+  return change ? `${change > 0 ? "przedłużone" : "skrócone"} ${to(expires)} (było ${to(before)})` : to(expires);
+};
 
 class AlarmGovPlMapa extends HTMLElement {
   constructor() {
@@ -376,14 +387,17 @@ class AlarmGovPlMapa extends HTMLElement {
 
   _item(alert) {
     const id = alert.identifier, over = alert.status !== "active";
-    const time = over ? `${hour(alert.sent)} · ${STATUS[alert.status] || alert.status}`
-      : `od ${moment(alert.sent)} ${alert.expires ? `do ${moment(alert.expires)}` : "do odwołania"}`;
+    const near = (iso, base) => (midnight(iso) === midnight(base) ? hour(iso) : when(iso));
+    const time = over ? `${hour(alert.sent)} · ${STATUS[alert.status] || alert.status}${alert.replaced_at ? ` o ${near(alert.replaced_at, alert.sent)}` : ""}`
+      : alert.first_sent ? until(alert) : `od ${when(alert.sent)} ${until(alert)}`;
+    const first = !over && alert.first_sent && `pierwsze ostrzeżenie: ${when(alert.first_sent)} · zmiana: ${near(alert.sent, alert.first_sent)}`;
     const more = el("div", { className: "more" });
     const node = el("details", { className: over || alert.exercise ? "over" : "", open: this._open.has(id) },
       el("summary", {},
-        el("div", { className: "title" }, `${alert.exercise ? "ĆWICZENIE " : ""}${alert.priority}: ${alert.headline}`),
+        el("div", { className: "title" }, `${alert.exercise ? "ĆWICZENIE " : ""}${alert.priority}: ${alert.headline}`, !over && alert.changed && " ", !over && alert.changed && el("span", { className: "changed" }, "zmienione")),
         el("div", { className: "muted" }, this._area(alert)),
         el("div", { className: "muted" }, time),
+        first && el("div", { className: "muted" }, first),
         // Przy trwającym ostrzeżeniu instrukcja musi być widoczna bez klikania
         !over && alert.instruction && el("div", { className: "do" }, alert.instruction)), more);
     node.style.borderColor = this._colors[levelOf(alert)];

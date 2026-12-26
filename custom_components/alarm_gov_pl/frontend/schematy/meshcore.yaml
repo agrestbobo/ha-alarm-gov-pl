@@ -19,7 +19,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 5
+    Wersja schematu: 6
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -269,7 +269,7 @@ actions:
       spis: "{{ state_attr(lista_kanalow, 'options') | default([], true) }}"
       # Wpis: końcówka identyfikatora : numery kanałów : czas
       wpisy: "{{ states(pamiec).split(';') | select('match', '^[^:]+:[0-9,]*:[0-9]+$') | list }}"
-      klucz: "{{ (alert.original_identifier if odwolanie else alert.identifier) | string | regex_replace('[^A-Za-z0-9]', '') | regex_replace('^.*(.{8})$', '\\\\1') }}x"
+      klucz: "{{ (alert.original_identifier if odwolanie else alert.get('identifier', '')) | string | regex_replace('[^A-Za-z0-9]', '') | regex_replace('^.*(.{8})$', '\\\\1') }}x"
       # Wiersze jako [kod, kanał, poziomy, tryb, minuty]; kod to ostatni w nawiasie albo wpisany sam
       reguly: >-
         {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set ns.l = ns.l + [[k[0], p.kanal | string | trim, p.poziomy | default([], true), 'pytaj' if p.wysylanie | default('') == 'od razu' and p.kanal | string | trim | lower | regex_search('^(#|public$)') else p.wysylanie | default('pytaj', true), p.minuty | default(2, true) | int(2)]] %}{% endif %}{% endfor %}{{ ns.l }}

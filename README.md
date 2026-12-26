@@ -63,7 +63,7 @@ Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wy
 | Pilne ostrzeżenie | włączone, gdy obowiązuje P1 lub P2 |
 | Ostatni komunikat | nagłówek i pełna treść ostatniej zmiany |
 | Zmiana ostrzeżenia | encja zdarzeń: nowe, zmienione, odwołane, koniec zagrożenia |
-| Historia | liczba komunikatów, w atrybucie `history` ich lista ze stanem: trwa, odwołane, zmienione, zakończone |
+| Historia | liczba komunikatów, w atrybucie `history` ich lista ze stanem: trwa, odwołane, zastąpione nowszym, zakończone |
 | Połączenie | czy ostatnie sprawdzenie się udało |
 
 Gdy przez ustawiony czas (domyślnie 5 minut) nie ma świeżych danych, encje stają się **niedostępne**. Brak danych nigdy nie jest pokazywany jako brak ostrzeżeń.
@@ -286,7 +286,7 @@ actions:
       message: "{{ trigger.event.data.area }}. {{ trigger.event.data.instruction }} (alarm.gov.pl)"
 ```
 
-Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
+Pola zdarzenia: `type` (`new`, `updated`, `cancelled`, `all_clear`), `priority`, `headline`, `event`, `description`, `instruction`, `short_message`, `area`, `teryt`, `sender`, `sent`, `effective`, `expires`, `changed` (czy zastąpiło wcześniejsze), `first_sent` (pierwsze ostrzeżenie z serii), `previous_expires` (poprzedni koniec), `exercise`, `identifier`, `original_identifier`, `original_headline`, `monitored_area`, `monitored_teryt`, `url`, `test`, `entry_id`, `reported_by`, `color` (np. `#e53935`), `light_color` (RGB dla świateł), `image` (adres planszy PNG dla Google Cast, może być pusty).
 
 ### Rozdzielanie według zasięgu
 

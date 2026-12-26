@@ -60,7 +60,18 @@ const icon = (name, color) => {
   node.style.color = color;
   return node;
 };
-const until = (iso) => new Date(iso).toLocaleString("pl", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const when = (iso) => {
+  const date = new Date(iso);
+  const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  const name = { "-1": "wczoraj, ", 0: "dziś, ", 1: "jutro, " }[days] || "";
+  return `${name}${date.toLocaleDateString("pl", { day: "2-digit", month: "2-digit" })}, ${date.toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" })}`;
+};
+const until = ({ expires, previous_expires: before }) => {
+  if (!expires) return "do odwołania";
+  const to = (iso) => `do ${when(iso)}`.replace("jutro", "jutra");
+  const change = before ? Date.parse(expires) - Date.parse(before) : 0;
+  return change ? `${change > 0 ? "przedłużone" : "skrócone"} ${to(expires)} (było ${to(before)})` : to(expires);
+};
 
 class AlarmGovPlCard extends HTMLElement {
   // Ukryta karta ma nadal śledzić ostrzeżenia, żeby mogła się pokazać
@@ -155,7 +166,7 @@ class AlarmGovPlCard extends HTMLElement {
       this._loadColors();
     }
     const data = summarize(this._hass, this._config);
-    const key = JSON.stringify(data);
+    const key = `${new Date().toDateString()} ${JSON.stringify(data)}`; // o północy „dziś” znaczy co innego
     if (key === this._key) return;
     this._key = key;
     this._data = data;
@@ -165,7 +176,7 @@ class AlarmGovPlCard extends HTMLElement {
       const color = this._colors[alert.priority] || this._colors.P1;
       const row = el("div", { className: "row alert" }, icon("mdi:alert", color), el("div", {},
         el("div", { className: "title" }, `${alert.exercise ? "ĆWICZENIE " : ""}${alert.priority}: ${alert.headline}`),
-        el("div", { className: "muted" }, [alert.area, alert.expires ? `do ${until(alert.expires)}` : "do odwołania"].filter(Boolean).join(" · ")),
+        el("div", { className: "muted" }, [alert.area, until(alert)].filter(Boolean).join(" · ")),
         instruction && alert.instruction ? el("div", { className: "instruction" }, alert.instruction) : null));
       row.style.borderColor = color;
       return row;

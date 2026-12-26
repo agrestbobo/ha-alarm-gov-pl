@@ -45,6 +45,7 @@ _FIELDS = (
     "sender",
     "sent",
     "expires",
+    "previous_expires",
     "exercise",
     "test",
     "color",

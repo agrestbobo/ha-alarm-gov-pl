@@ -203,6 +203,47 @@ class LogicTest(unittest.TestCase):
             events, _ = logic.find_events([odd], {}, NOW, False, "P4", ["MET-BURZA"])
             self.assertEqual(len(events), 1)
 
+    def test_replaced(self):
+        """Nowsza wersja zna pierwsze ostrzeżenie z serii i poprzedni koniec."""
+
+        def alert(name, hour, end, *refs):
+            return {
+                **ALARM,
+                "identifier": name,
+                "msgType": "Update" if refs else "Alert",
+                "sentAt": f"2026-12-20T{hour}:00:00Z",
+                "expiresAt": end,
+                "references": " ".join(f"rcb,{ref},x" for ref in refs),
+            }
+
+        a = alert("a", "10", "2026-12-20T21:45:00Z")
+        b = alert("b", "15", "2026-12-20T22:45:00Z", "a")
+        c = alert("c", "20", "2026-12-21T21:45:00Z", "b")
+        history = logic.merge_history([], [a, b], NOW, 30, 50)
+        self.assertEqual(
+            logic.earlier(c, history),
+            {
+                "changed": True,
+                "first_sent": a["sentAt"],
+                "previous_expires": b["expiresAt"],
+            },
+        )
+        self.assertFalse(logic.earlier(a, history)["changed"])
+        self.assertEqual(
+            logic.earlier(c, []),
+            {"changed": True, "first_sent": None, "previous_expires": None},
+        )
+        # Lista z API nie ma pola references, więc nie może go skasować
+        bare = {key: value for key, value in c.items() if key != "references"}
+        history = logic.merge_history(history, [c], NOW, 30, 50)
+        history = logic.merge_history(history, [bare], NOW, 30, 50)
+        self.assertEqual(
+            logic.replaced_at(history), {"a": b["sentAt"], "b": c["sentAt"]}
+        )
+        # Zapętlone wskazania nie mogą zawiesić odświeżania
+        loop = [{**entry, "replaces": ["a", "b"]} for entry in history]
+        self.assertTrue(logic.earlier(c, loop)["changed"])
+
     def test_history(self):
         history = logic.merge_history([], [ALARM, CANCEL, NOTICE], NOW, 30, 50)
         self.assertEqual([h["identifier"] for h in history], [ALARM["identifier"]])

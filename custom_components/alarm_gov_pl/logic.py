@@ -237,6 +237,33 @@ def references(alert: dict[str, Any]) -> list[str]:
     return result
 
 
+def earlier(alert: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+    """Co było przed zmianą: kiedy wyszło pierwsze ostrzeżenie i do kiedy trwało ostatnie."""
+    known = {entry["identifier"]: entry for entry in history}
+    waiting, chain = references(alert), {}
+    while waiting:
+        ref = waiting.pop()
+        if ref in known and ref not in chain and ref != alert.get("identifier"):
+            chain[ref] = known[ref]
+            waiting += known[ref].get("replaces") or []
+    order = sorted(chain.values(), key=lambda entry: moment(entry.get("sent")))
+    return {
+        "changed": bool(order) or alert.get("msgType") == "Update",
+        "first_sent": order[0].get("sent") if order else None,
+        "previous_expires": order[-1].get("expires") if order else None,
+    }
+
+
+def replaced_at(history: list[dict[str, Any]]) -> dict[str, str]:
+    """Kiedy wyszła nowsza wersja: {stary identyfikator: czas nowszego}."""
+    result: dict[str, str] = {}
+    for entry in sorted(
+        history, key=lambda entry: moment(entry.get("sent")), reverse=True
+    ):
+        result |= {ref: entry["sent"] for ref in entry.get("replaces") or []}
+    return result
+
+
 def area_codes(alert: dict[str, Any]) -> list[str]:
     """Kody TERYT obszaru, bez powtórzeń."""
     codes = [str(code.get("value")) for code in alert.get("geocodes") or []]
@@ -514,6 +541,7 @@ def merge_history(
             "sent": alert.get("sentAt") or old.get("sent") or now.isoformat(),
             "expires": alert.get("expiresAt"),
             "state": alert.get("state") or old.get("state"),
+            "replaces": references(alert) or old.get("replaces", []),
             "exercise": is_exercise(alert),
             "event_code": alert.get("eventCode") or old.get("event_code"),
             "voivodeship_codes": coverage(area_codes(alert))["voivodeship_codes"]

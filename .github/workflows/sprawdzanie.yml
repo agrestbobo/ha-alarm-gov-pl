@@ -30,6 +30,7 @@ jobs:
       - run: node tests/test_pomoc.mjs
       - run: node tests/test_karta.mjs
       - run: node tests/test_mapa.mjs
+      - run: node tests/test_czas.mjs
 
   home-assistant:
     runs-on: ubuntu-latest

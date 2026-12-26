@@ -14,7 +14,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 4
+    Wersja schematu: 5
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml
@@ -246,7 +246,8 @@ actions:
         {{ '✅' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') }}
         {{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ ('Odwołane: ' ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ ': ' ~ alert.headline }}
       tresc: >-
-        {% set e = as_datetime(alert.expires or '', none) %}{{ alert.area }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{{ '\nObowiązuje do ' ~ as_local(e).strftime('%d.%m %H:%M') if e and not koniec else '' }}{{ '\nNadawca: ' ~ (alert.sender or 'nieznany') }}{{ '\nPrzekazuje Home Assistant' }}
+        {% macro kiedy(x) %}{% set l = as_local(x) %}{{ {-1: 'wczoraj, ', 0: 'dziś, ', 1: 'jutro, '}.get((l.date() - now().date()).days, '') ~ l.strftime('%d.%m, %H:%M') }}{% endmacro %}
+        {% set e = as_datetime(alert.get('expires') or '', none) %}{% set b = as_datetime(alert.get('previous_expires') or '', none) %}{% set p = as_datetime(alert.get('first_sent') or '', none) %}{{ alert.area }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{% if e and not koniec %}{{ '\n' ~ ('Obowiązuje' if not b or b == e else 'Przedłużone' if e > b else 'Skrócone') ~ ' do ' ~ kiedy(e) | replace('jutro', 'jutra') }}{{ ' (było do ' ~ kiedy(b) | replace('jutro', 'jutra') ~ ')' if b and b != e else '' }}{% endif %}{{ '\nPierwsze ostrzeżenie: ' ~ kiedy(p) if p and not koniec else '' }}{{ '\nNadawca: ' ~ (alert.sender or 'nieznany') }}{{ '\nPrzekazuje Home Assistant' }}
   - repeat:
       for_each: "{{ uslugi }}"
       sequence:

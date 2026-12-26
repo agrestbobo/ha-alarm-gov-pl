@@ -44,12 +44,14 @@ from .logic import (
     active_alerts,
     area_codes,
     coverage,
+    earlier,
     event_colors,
     find_events,
     history_status,
     is_exercise,
     merge_history,
     rank,
+    replaced_at,
 )
 from .source import async_get_source
 
@@ -178,7 +180,10 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
                 }
             )
 
-        return [describe(alert) for alert in active_alerts(alerts, now, *settings)]
+        return [
+            {**describe(alert), **earlier(alert, self._history)}
+            for alert in active_alerts(alerts, now, *settings)
+        ]
 
     async def _update_history(self, now: datetime, changed: bool) -> bool:
         """Uzupełnij historię z serwera. Zwraca True, gdy trzeba ją zapisać."""
@@ -231,8 +236,13 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
     def history(self) -> list[dict[str, Any]]:
         """Historia z bieżącym stanem każdego wpisu."""
         now = dt_util.utcnow()
+        newer = replaced_at(self._history)
         return [
-            {**entry, "status": history_status(entry, now)}
+            {
+                **{key: value for key, value in entry.items() if key != "replaces"},
+                "status": history_status(entry, now),
+                "replaced_at": newer.get(entry["identifier"]),
+            }
             for entry in self._history
             if rank(entry["priority"]) <= rank(self._min_level)
         ]
@@ -277,6 +287,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         )
         data = {
             **describe(full),
+            **earlier(full, self._history),
             "type": event.type,
             "priority": event.priority,
             "original_identifier": event.original_id,
