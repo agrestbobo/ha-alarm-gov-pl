@@ -335,7 +335,7 @@ actions:
         {% set start = 'NADAL TRWA ' ~ alert.still_priority ~ '. Odwolano wczesniejsze: ' if alert.get('still_priority') else 'ODWOLANO ' ~ alert.priority ~ ': ' %}{% set koniec = '. ' ~ now().strftime('%H:%M') ~ '. Zrodlo alarm.gov.pl' %}
         {% else %}
         {% set start = ('ZMIANA ' if alert.type == 'updated' else '') ~ alert.priority ~ (' ALARM' if alert.priority == 'P1' else '') ~ (' (bylo ' ~ alert.previous_priority ~ ')' if alert.type == 'updated' and alert.get('previous_priority') else '') ~ ': ' %}
-        {% set koniec = ('. Do ' ~ as_local(e).strftime('%H:%M' if as_local(e).date() == now().date() else '%d.%m %H:%M') if e else '') ~ '. Zrodlo alarm.gov.pl, sprawdz oficjalnie' %}
+        {% set koniec = ('. Do ' ~ as_local(e).strftime('%H:%M' if as_local(e).date() == now().date() else '%d.%m %H:%M') if e else '') ~ '. Zrodlo alarm.gov.pl' ~ ('' if alert.type == 'updated' and alert.get('previous_priority') else ', sprawdz oficjalnie') %}
         {% endif %}
         {# 130 bajtów razem z ikoną (4); najpierw skracamy obszar, najwyżej do 25 znaków, potem opis #}
         {% set wolne = 124 - start | length - koniec | length %}

@@ -135,7 +135,9 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     )
     # Drugi kanał idzie 8 sekund po pierwszym
     assert list(lower) == [1]
-    assert lower[1].startswith("🟠ZMIANA P2 (bylo P1): Silny wiatr")
+    assert lower[1] == (
+        "🟠ZMIANA P2 (bylo P1): Silny wiatr nad miastem. Krakow. Zrodlo alarm.gov.pl"
+    )
     before = len(radio)
     await asyncio.sleep(8)
     assert [call.data["channel_idx"] for call in radio[before:]] == [2]
