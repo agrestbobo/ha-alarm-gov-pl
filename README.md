@@ -7,6 +7,10 @@
 
 **Wersja testowa.** Portal alarm.gov.pl działa od grudnia 2026 i jego API może się zmieniać. Uwagi i błędy: [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
 
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/mapa.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/mapa.png" width="800" alt="Mapa Polski z ostrzeżeniami i lista obok"></a>
+
+*Wszystkie obrazki w tym opisie są na przykładowych danych. Powiadomienia na telefonie to podgląd, na Twoim mogą wyglądać trochę inaczej. Kliknij, żeby powiększyć.*
+
 ## Najciekawsze
 
 - 🗺️ **Mapa Polski**, na której świecą powiaty z ostrzeżeniem.
@@ -99,6 +103,8 @@ Historia uzupełnia się z serwera (do 200 ostatnich komunikatów), więc od raz
 
 ## Widok „Alerty”
 
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/ustawienia.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/ustawienia.png" width="600" alt="Zakładka Ustawienia: telefony, alarm w domu, MeshCore, domownicy"></a>
+
 Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, później zmienisz to w opcjach obszaru („Widok Alerty w menu bocznym”).
 
 Zakładka **Mapa** otwiera się pierwsza. Na górze od razu widać, czy coś dotyczy [Twojej okolicy](#moja-okolica-i-podróże), a **Wycisz alarm** pojawia się podczas alarmu lub ostrzeżenia. Niżej jest ta sama [mapa](#mapa-na-całą-zakładkę), którą można wstawić na dashboard.
@@ -117,6 +123,8 @@ Zakładka **Ustawienia** (tylko dla administratora):
 
 ### Moja okolica i podróże
 
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/podroze.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/podroze.png" width="600" alt="Moja okolica, ostrzeżenia w podróży i poranne podsumowanie"></a>
+
 Przycisk pod paskiem na Mapie. Każde konto ustawia swoje, administrator także innym domownikom.
 
 - **Moja okolica:** które obszary są Twoje. Bez wyboru wszystkie dodane poza „cała Polska”. Od niej zależy pasek nad mapą, liczba w menu i podsumowanie. Zwykłych powiadomień na telefon nie zmienia, te ustawiasz w automatyzacji.
@@ -127,6 +135,8 @@ Przycisk pod paskiem na Mapie. Każde konto ustawia swoje, administrator także 
 Dwie ostatnie funkcje działają dla osób z Home Assistanta (Ustawienia → Osoby) z przypisanym telefonem (przy kilku telefonach wybierasz właściwy), a ostrzeżenia w podróży wymagają udostępniania lokalizacji w aplikacji. Powiat integracja ustala sama, z granic zapisanych w paczce, więc położenie nie opuszcza Home Assistanta.
 
 ### Domownicy
+
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/bezpieczni.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/bezpieczni.png" width="600" alt="Czy wszyscy są bezpieczni: kto już odpowiedział"></a>
 
 W zakładce **Ustawienia**, tylko dla administratora. Po instalacji obie funkcje są wyłączone.
 
@@ -145,6 +155,8 @@ Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsz
 
 ### Karta na dashboard
 
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/karta.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/karta.png" width="420" alt="Karta Alerty z dwoma ostrzeżeniami"></a>
+
 **Edytuj dashboard → Dodaj kartę → Ostrzeżenia dla Polski.** Bez kodu, wszystko z list:
 
 - podczas startu pokazuje „Trwa uruchamianie Home Assistant”, a gdy integracja się nie wczyta, mówi o tym wprost (przy dashboardach w plikach YAML dodaj zasób `/alarm_gov_pl_karta/karta.js`, typ `module`),
@@ -157,6 +169,8 @@ Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsz
 Kolory są te same co w widoku Alerty. Nazwy obszarów pochodzą z urządzeń integracji, więc zmienisz je w ustawieniach urządzenia, np. na „Dom”. Jeśli karty nie ma na liście, odśwież stronę.
 
 ### Mapa na całą zakładkę
+
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/wojewodztwo.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/wojewodztwo.png" width="600" alt="Jedno województwo w przybliżeniu, z powiatami"></a>
 
 Dla ciekawych, co się gdzie dzieje. Karta **Ostrzeżenia dla Polski – mapa** pokazuje, które powiaty obejmują ostrzeżenia, listę trwających i historię.
 
@@ -177,6 +191,8 @@ Historia sięga tak daleko, jak ustawisz w opcjach obszaru „cała Polska”. G
 Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podobna zakładka z samych wbudowanych kart, sama znajduje dodane obszary.
 
 ## Powiadomienia na telefon
+
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/telefon-p1.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/telefon-p1.png" width="250" alt="Powiadomienie P1 i pytanie, czy jesteś bezpieczny"></a> <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/telefon-p2.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/telefon-p2.png" width="250" alt="Powiadomienie P2 i odwołanie"></a>
 
 [![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Ftelefon.yaml)
 
@@ -236,6 +252,8 @@ Jeśli przełącznik odcina prąd inteligentnej żarówce, wybierz żarówkę, a
 
 ### Plansza na ekranach
 
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/plansza-p1.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/plansza-p1.png" width="390" alt="Plansza P1 na cały ekran"></a> <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/plansza-p2.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/plansza-p2.png" width="390" alt="Plansza P2 na cały ekran"></a> <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/plansza-telefon.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/plansza-telefon.png" width="113" alt="Plansza na telefonie"></a>
+
 Zasłania cały ekran treścią ostrzeżenia, z przyciskami „Potwierdzam” i „Ukryj tylko tutaj”. Znika po potwierdzeniu, odwołaniu albo ustawionym czasie (1–120 min).
 
 - **Tablet na ścianie, komputer, telefon, telewizor z przeglądarką:** działa wszędzie, gdzie otwarty jest Home Assistant, w przeglądarce, w aplikacji i w programach typu kiosk. W widoku Alerty → **Ustawienia → Plansza na ekranach** zaznacz konto, na które zalogowane jest urządzenie. Najlepiej, żeby tablet miał własne konto bez uprawnień administratora, inaczej plansza pokaże się na wszystkich urządzeniach z tym kontem.
@@ -245,6 +263,8 @@ Zasłania cały ekran treścią ostrzeżenia, z przyciskami „Potwierdzam” i 
 „Pokaż próbną planszę” sprawdza ją bez syreny. Po instalacji i aktualizacji odśwież stronę na tablecie.
 
 ## Kanały MeshCore
+
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/telefon-meshcore.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/telefon-meshcore.png" width="250" alt="Pytanie przed wysłaniem na kanały i wynik"></a>
 
 [![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Fmeshcore.yaml)
 
@@ -357,6 +377,8 @@ Pomysły, decyzje i próby w prawdziwym domu są moje, a kod powstaje we współ
 **Pomysły mile widziane.** Czegoś brakuje albo coś działa inaczej, niż się spodziewasz? Napisz w [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues), nawet jednym zdaniem.
 
 ## English
+
+*The pictures above show sample data and the Polish interface: the map, phone alerts, the full-screen board, the household safety check, settings and the MeshCore question. The phone notifications are previews, not real screenshots.*
 
 Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring until acknowledged, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
 
