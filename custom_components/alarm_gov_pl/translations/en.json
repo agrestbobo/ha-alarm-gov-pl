@@ -10,7 +10,7 @@
       },
       "powiat": {
         "title": "County or city",
-        "description": "Warnings for the voivodeship and the whole country are included.",
+        "description": "Warnings for the voivodeship and the whole country are included. A large city is a county of its own. To get warnings from the surrounding area too, add the county around it afterwards, e.g. Poznań and powiat poznański.",
         "data": {
           "powiat": "County"
         }

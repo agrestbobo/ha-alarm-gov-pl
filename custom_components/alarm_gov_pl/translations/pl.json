@@ -10,7 +10,7 @@
       },
       "powiat": {
         "title": "Powiat lub miasto",
-        "description": "Ostrzeżenia dla województwa i całego kraju też będą pokazywane.",
+        "description": "Ostrzeżenia dla województwa i całego kraju też będą pokazywane. Duże miasto to osobny powiat. Jeśli chcesz też ostrzeżenia z okolicy, dodaj potem powiat dookoła, np. Poznań i powiat poznański.",
         "data": {
           "powiat": "Powiat"
         }

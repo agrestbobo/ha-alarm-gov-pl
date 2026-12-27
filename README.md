@@ -59,7 +59,7 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 1. **Ustawienia → Marketplace → ⋮ → Własne repozytoria**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`, typ: integracja.
 2. Zainstaluj i uruchom ponownie Home Assistanta.
 3. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski**.
-4. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo.
+4. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo. Duże miasto to osobny powiat, więc jeśli chcesz też ostrzeżenia z okolicy, dodaj oba, np. Poznań i powiat poznański. Ostrzeżenie dla obu przyjdzie raz.
 5. Zgódź się na dodanie widoku „Alerty” do menu bocznego.
 6. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „Dodaj telefon”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
 7. Kliknij **Próba P2** i sprawdź, czy telefon się odezwał. [Więcej o powiadomieniach](#powiadomienia-na-telefon)
