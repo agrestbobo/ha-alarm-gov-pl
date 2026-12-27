@@ -289,10 +289,10 @@ class AlarmGovPlPanel extends HTMLElement {
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
             el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))] },
       ];
-      this._sections = sections?.(items, [
+      this._sections = sections?.(items, { foot: [
         el("div", { className: "muted", style: "margin-bottom:8px" }, "Sprawdź działanie. Próbę dostaną telefony i dom, które mają włączone próby."),
-        el("div", { className: "btns" }, test("P1"), test("P2"))]);
-      this._tabs.Ustawienia = el("div", { className: "tab" }, this._sections?.root || el("section", { className: "card" }, "Nie udało się wczytać ustawień. Odśwież stronę."));
+        el("div", { className: "btns" }, test("P1"), test("P2"))] });
+      this._tabs.Ustawienia = el("div", { className: "tab", style: "--secs-top:112px" }, this._sections?.root || el("section", { className: "card" }, "Nie udało się wczytać ustawień. Odśwież stronę."));
     }
     this._tabs.Historia = el("div", { className: "tab" },
       el("section", { className: "card" }, this._chips, this._filters, this._count, this._list));
