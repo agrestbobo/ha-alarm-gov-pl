@@ -38,6 +38,7 @@ from .const import (
     HISTORY_INTERVAL,
     PORTAL_URL,
 )
+from .kalibracja import Pace, async_get_pace
 from .koniec import Endings
 from .logic import (
     TYPE_ALL_CLEAR,
@@ -53,7 +54,6 @@ from .logic import (
     merge_history,
     on_screen,
     rank,
-    reading_seconds,
     replaced_at,
     spoken,
     still_active,
@@ -131,12 +131,14 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self.acks: Acknowledgements | None = None
         self.colors: AlertColors | None = None
         self.boards: Boards | None = None
+        self.pace: Pace | None = None
 
     async def _async_setup(self) -> None:
         """Wczytaj, co zgłoszono przed restartem."""
         self.acks = await async_get_acks(self.hass)
         self.colors = await async_get_colors(self.hass)
         self.boards = await async_get_boards(self.hass)
+        self.pace = await async_get_pace(self.hass)
         stored = await self._store.async_load() or {}
         self._seen = stored.get("seen", {})
         self.latest = stored.get("latest")
@@ -213,6 +215,11 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
     def kept(self) -> int:
         """Ile wpisów jest w historii tego obszaru."""
         return len(self._history)
+
+    @property
+    def past(self) -> list[dict[str, Any]]:
+        """Wpisy w historii."""
+        return self._history
 
     async def _update_history(self, now: datetime, changed: bool) -> bool:
         """Uzupełnij historię z serwera. Zwraca True, gdy trzeba ją zapisać."""
@@ -344,7 +351,8 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             **colors,
             **on_screen(data),
             "voice": voice,
-            "voice_seconds": reading_seconds(voice),
+            "voice_seconds": self.pace.seconds(voice),
+            "voice_pause": self.pace.settings["pause"],
             "teryt": area_codes(full),
             "entry_id": entry_id,
             "image": self.boards.async_image_url(full["identifier"]),

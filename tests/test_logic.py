@@ -496,6 +496,17 @@ class LogicTest(unittest.TestCase):
         same = {"area": "Kraków", "instruction": "Zostań."}
         self.assertEqual(list(logic.on_screen(same).values()), ["Kraków", "Zostań."])
 
+    def test_pace(self):
+        default = {"speed": 10.0, "pause": 3.0, "measured": {}}
+        for broken in (None, [], {"speed": "x", "pause": True, "measured": 5}):
+            self.assertEqual(logic.clean_pace(broken), default)
+        found = logic.clean_pace({"speed": 99, "pause": 0, "measured": {"a": 13}})
+        self.assertEqual(found, {"speed": 20.0, "pause": 1.0, "measured": {"a": 13.0}})
+        # Liczy się najwolniejszy głos i zapas
+        self.assertEqual(logic.slowest({"a": 13, "b": 16}), 11.0)
+        self.assertEqual(logic.slowest({"a": 4}), 5.0)
+        self.assertEqual(logic.reading_seconds("a" * 100, 20), 6)
+
     def test_official_short_text_on_radio(self):
         """Integracja nadaje krótki tekst urzędowy, a w nim tytuł jest inny."""
         title, area = "Zagrożenie atakiem z powietrza", "lubelskie (powiat zamojski)"

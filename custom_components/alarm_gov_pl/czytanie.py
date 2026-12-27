@@ -36,6 +36,10 @@ class Reading:
         }
         return self._ringing[phone]
 
+    def busy(self) -> bool:
+        """Czy na którymś telefonie dzwoni teraz ostrzeżenie."""
+        return any(self._line(phone) for phone in list(self._ringing))
+
     def _voice(self, phone: str) -> tuple[float, float, str, int] | None:
         """Czytanie, które zaczęło się ostatnie. Mogło potrwać dłużej, niż liczymy."""
         now = self._clock()

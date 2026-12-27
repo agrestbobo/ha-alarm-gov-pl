@@ -19,6 +19,7 @@ from .colors import async_get_colors
 from .const import CONF_PANEL, DOMAIN, PANEL_URL, VERSION
 from .domownicy import async_get_household
 from .logic import LEVELS
+from .kalibracja import async_get_pace, async_setup_pace
 from .obszary import async_get_areas
 from .osoby import async_get_people
 from .source import async_get_source
@@ -46,6 +47,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, _ws_areas)
     websocket_api.async_register_command(hass, _ws_copies)
     websocket_api.async_register_command(hass, _ws_restore)
+    async_setup_pace(hass)
 
 
 def panel_wanted(hass: HomeAssistant, removed: str | None = None) -> bool:
@@ -192,6 +194,7 @@ async def async_current_settings(hass: HomeAssistant) -> dict[str, Any] | None:
         "blocked": boards.blocked,
         "mine": (await async_get_people(hass)).settings(),
         "household": (await async_get_household(hass)).settings(),
+        "pace": (await async_get_pace(hass)).settings,
     }
 
 
@@ -250,6 +253,8 @@ async def _ws_restore(
     boards = await async_get_boards(hass)
     await boards.async_set_users(data.get("users", []))
     await boards.async_set_blocked(data.get("blocked", []))
+    if "pace" in data:
+        await (await async_get_pace(hass)).async_set(data["pace"])
     if "household" in data:
         await (await async_get_household(hass)).async_restore(data["household"])
     if "mine" in data:

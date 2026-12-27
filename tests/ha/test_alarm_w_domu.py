@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
+    async_capture_events,
     async_mock_service,
 )
 
@@ -87,7 +88,7 @@ async def house(hass, tmp_path, request):
     if more:  # z głosem: wszystko kilka razy szybciej, żeby nie czekać
         for old, new in (
             ("{{ 12 if plik", "{{ 2 if plik"),
-            ("przerwa: 3", "przerwa: 1"),
+            ("(alert.voice_pause | default(3))", "1"),
         ):
             assert old in text
             text = text.replace(old, new)
@@ -439,3 +440,68 @@ async def test_change_is_read_from_the_start(hass, house):
     assert spoken[-1].data["message"] == last
     await ack(hass, "b")
     assert not running(hass)
+
+
+@pytest.mark.parametrize("house", [{"glos": ["tts.mowa"]}], indirect=True)
+async def test_reading_pace(hass, hass_ws_client, house):
+    """Pomiar w karcie ustawia jedno tempo, a prawdziwe ostrzeżenie przerywa próbę."""
+    report, calls = house
+    spoken = async_mock_service(hass, "tts", "speak")
+    sent = async_mock_service(hass, "notify", "mobile_app_telefon")
+    for name, maker in (("Telefon", "samsung"), ("iPhone", "Apple")):
+        data = {"device_name": name, "manufacturer": maker}
+        MockConfigEntry(domain="mobile_app", title=name, data=data).add_to_hass(hass)
+    async_mock_service(hass, "notify", "mobile_app_iphone")
+    client = await hass_ws_client(hass)
+
+    async def ask(**data):
+        await client.send_json_auto_id({"type": "alarm_gov_pl/pace", **data})
+        answer = await client.receive_json()
+        return answer.get("result") or answer["error"]["message"]
+
+    first = await ask()
+    assert [row["id"] for row in first["voices"]] == ["mobile_app_telefon", "dom"]
+    assert (first["speed"], first["pause"]) == (10, 3)
+    changed = await ask(action="set", pause=5)
+    assert (changed["speed"], changed["pause"]) == (10, 5)
+
+    trial = await ask(action="try", voice="mobile_app_telefon")
+    text = sent[-1].data["data"]["tts_text"]
+    assert text.startswith("Próba. Nie ma zagrożenia. Silny wiatr. Kraków")
+    assert trial["characters"] == len(text)
+    assert "media_stream" not in sent[-1].data["data"]
+    done = await ask(
+        action="measure",
+        voice="mobile_app_telefon",
+        characters=len(text),
+        seconds=len(text) / 15,
+    )
+    assert (done["speed"], done["measured"]) == (13, {"mobile_app_telefon": 15})
+    assert sent[-1].data["message"] == "command_stop_tts"
+    done = await ask(action="measure", voice="dom", characters=120, seconds=10)
+    assert done["speed"] == 10  # głośniki czytają wolniej
+    assert "nie zgadza" in await ask(
+        action="measure", voice="dom", characters=900, seconds=2
+    )
+    assert "Nie widzę" in await ask(action="try", voice="mobile_app_iphone")
+
+    await ask(action="set", speed=20)
+    await ask(action="try", voice="dom", times=2)
+    assert spoken[-1].data["message"] == text
+    assert not sirens(calls)
+    events = async_capture_events(hass, "alarm_gov_pl_alert")
+    await report(warning("a", instruction="Idź."))
+    stops = calls["media_player.media_stop"]
+    assert len(stops) == 1
+    voice = events[0].data["voice"]
+    assert voice == "Ostrzeżenie a. Poznań. Idź."
+    assert events[0].data["voice_seconds"] == round(len(voice) / 20 + 1, 1)
+    assert events[0].data["voice_pause"] == 5
+    assert "Trwa ostrzeżenie" in await ask(action="try", voice="dom")
+    await ack(hass, "a")
+    # Ostrzeżenie z historii można przeczytać jako próbę
+    found = (await ask())["texts"]
+    assert [row["identifier"] for row in found] == ["a"]
+    await ask(action="try", voice="dom", identifier="a")
+    assert spoken[-1].data["message"] == f"Próba. Nie ma zagrożenia. {voice}"
+    await ask(action="stop")

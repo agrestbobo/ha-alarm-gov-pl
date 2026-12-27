@@ -181,7 +181,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); this._loadHousehold(); if (this._hass.user?.is_admin) { this._loadCopies(); this._loadUsage(); } this._checkSetup(); }
+    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); this._loadHousehold(); if (this._hass.user?.is_admin) { this._loadCopies(); this._loadUsage(); this._loadPace(); } this._checkSetup(); }
     this._renderNow();
     this._renderAreas();
     this._renderHistory();
@@ -268,7 +268,8 @@ class AlarmGovPlPanel extends HTMLElement {
             group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
               el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
               el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
-            this._acks)),
+            this._acks),
+          this._pace = el("div")),
         el("div", { className: "col" },
           el("section", { className: "card" }, el("h2", {}, "Domownicy"), this._safety, this._drill, this._persons),
           el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
@@ -435,6 +436,12 @@ class AlarmGovPlPanel extends HTMLElement {
       this._renderColors();
       this._toast(`Nie udało się zapisać kolorów: ${err.message}`);
     }
+  }
+
+  async _loadPace() {
+    if (!this._pace) return;
+    const { card } = await import(new URL(`czytanie.js${new URL(BASE).search}`, BASE).href);
+    this._pace.replaceChildren(card({ call: (data) => this._hass.callWS({ type: "alarm_gov_pl/pace", ...data }), toast: (text) => this._toast(text) }));
   }
 
   async _loadUsage() {

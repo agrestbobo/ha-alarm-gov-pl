@@ -307,7 +307,6 @@ variables:
   poziomy: !input poziomy
   czas: !input czas
   powtorzenia: !input powtorzenia
-  przerwa: 3
   glosniki: !input glosniki
   glosnosc: !input glosnosc
   nagranie: !input nagranie
@@ -361,7 +360,7 @@ actions:
       # Jednakowo na telefonie i w domu: sygnał, cała treść, przerwa i od nowa
       czyta: "{{ glosniki | count > 0 and glos | count > 0 }}"
       sygnal: "{{ 12 if plik else 0 }}"
-      cykl: &cykl "{{ sygnal + (alert.voice_seconds | default(tekst | string | length / 10 + 1, true)) + przerwa if czyta else 14 }}"
+      cykl: &cykl "{{ sygnal + (alert.voice_seconds | default(tekst | string | length / 10 + 1, true)) + (alert.voice_pause | default(3)) if czyta else 14 }}"
       # Przebieg: skąd liczymy czas, co się właśnie dzieje i kiedy zgłoszono to ostrzeżenie
       # Zgaszona żarówka nie mówi, jaki ma kolor, a zapali się potem w ostatnim, czyli czerwonym
       zgaszone: "{{ expand(swiatla) | selectattr('state', 'eq', 'off') | map(attribute='entity_id') | list if po_alarmie == 'przywroc' else [] }}"

@@ -170,7 +170,7 @@ variables:
   czytaj: !input czytaj
   # Jednakowo na telefonie i w domu: sygnał, cała treść, przerwa i od nowa
   sygnal: 12
-  przerwa: 3
+  przerwa: "{{ alert.voice_pause | default(3) }}"
   otworz: !input otworz
   odwolania: !input odwolania
   cwiczenia: !input cwiczenia

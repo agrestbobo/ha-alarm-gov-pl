@@ -778,9 +778,36 @@ def spoken(alert: dict[str, Any]) -> str:
     return whole_sentences(start + body, 3000)
 
 
-def reading_seconds(text: str) -> float:
-    """Ile potrwa czytanie, z zapasem na wolniejszy głos."""
-    return round(len(text) / 10 + 1, 1)
+DEFAULT_SPEED = 10.0  # znaków na sekundę, z zapasem na wolniejszy głos
+
+
+def reading_seconds(text: str, speed: float = DEFAULT_SPEED) -> float:
+    """Ile potrwa czytanie."""
+    return round(len(text) / speed + 1, 1)
+
+
+def slowest(measured: dict[str, float]) -> float:
+    """Wspólne tempo z pomiarów: najwolniejszy głos i 15% zapasu, w dół do połówki."""
+    return min(20.0, max(5.0, int(min(measured.values()) / 1.15 * 2) / 2))
+
+
+def clean_pace(data: Any) -> dict[str, Any]:
+    """Tempo i przerwa. Błędne wartości zastępuje domyślnymi."""
+    data = data if isinstance(data, dict) else {}
+
+    def number(value: Any, low: float, high: float, default: float) -> float:
+        good = isinstance(value, int | float) and not isinstance(value, bool)
+        return float(min(high, max(low, value))) if good else default
+
+    measured = data.get("measured")
+    return {
+        "speed": number(data.get("speed"), 5, 20, DEFAULT_SPEED),
+        "pause": number(data.get("pause"), 1, 15, 3.0),
+        "measured": {
+            str(key): number(value, 4, 40, DEFAULT_SPEED)
+            for key, value in (measured if isinstance(measured, dict) else {}).items()
+        },
+    }
 
 
 def on_screen(alert: dict[str, Any]) -> dict[str, str]:

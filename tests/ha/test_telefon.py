@@ -41,7 +41,7 @@ def copy_faster(target, speed):
     text = (ROOT / "blueprints/automation/alarm_gov_pl/telefon.yaml").read_text("utf-8")
     for old, new in (
         ("sygnal: 12", "sygnal: 0.1"),
-        ("przerwa: 3", "przerwa: 0.1"),
+        ("voice_pause | default(3)", "voice_pause | default(0.1)"),
         ("length / 10 + 1", f"length / {speed}"),
     ):
         assert text.count(old) == 1
