@@ -4,6 +4,11 @@ const BLUEPRINTS = {
   dom: "agrestbobo/dom.yaml",
   meshcore: "agrestbobo/meshcore.yaml",
 };
+const OFF_WARNINGS = {
+  telefon: "Na ten telefon nie przyjdzie nawet P1.",
+  dom: "Syrena i światła nie włączą się nawet przy P1.",
+  meshcore: "Ostrzeżenia nie pójdą na żaden kanał.",
+};
 const BLUEPRINT_NAMES = {
   telefon: "Ostrzeżenia dla Polski – na telefon",
   dom: "Ostrzeżenia dla Polski – alarm w domu",
@@ -92,7 +97,7 @@ h2{font-size:16px;font-weight:500;margin:0 0 12px}
 button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 button.b:hover,a.b:hover{border-color:var(--primary-color)}
 .wide{grid-column:1/-1}
-.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}.card>.btns+.group{border-top:0}.status{display:flex;align-items:flex-start;gap:8px;width:100%;padding:6px 0;font:inherit;font-size:14px;text-align:left;color:var(--primary-text-color);background:none;border:0;cursor:pointer}.status b{font-weight:600}.status .dot{margin-top:4px;flex:none}.setup:not([hidden]){display:grid;gap:16px}.notice{border:2px solid var(--warning-color,#ffa600)}.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.colors label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.colors input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--primary-color)}.colors input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--divider-color);border-radius:8px;background:none;cursor:pointer;flex:none}
+.group{padding:12px 0;border-top:1px solid var(--divider-color)}.group:first-of-type{border-top:0;padding-top:0}.group b{font-weight:500}.group .btns{margin-top:8px}.card>.btns+.group{border-top:0}.status{display:flex;align-items:flex-start;gap:8px;width:100%;padding:6px 0;font:inherit;font-size:14px;text-align:left;color:var(--primary-text-color);background:none;border:0;cursor:pointer}.status b{font-weight:600}.status .dot{margin-top:4px;flex:none}.auto{display:flex;align-items:center;gap:12px;min-height:44px}.auto .status{flex:1;min-width:0;overflow-wrap:anywhere}.ask{padding:2px 0 12px 20px}.setup:not([hidden]){display:grid;gap:16px}.notice{border:2px solid var(--warning-color,#ffa600)}.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.colors label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.colors input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--primary-color)}.colors input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--divider-color);border-radius:8px;background:none;cursor:pointer;flex:none}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
 .filters label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color);min-width:0}
 select,input[type=search]{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
@@ -913,18 +918,38 @@ class AlarmGovPlPanel extends HTMLElement {
     this._renderSetup();
   }
 
+  // Trwający alarm dokończy się normalnie. Przerwany w połowie zostawiłby światła w kolorze ostrzeżenia
+  async _turn(id, value) {
+    this._asking = null;
+    try {
+      await this._hass.callService("automation", value ? "turn_on" : "turn_off", value ? {} : { stop_actions: false }, { entity_id: id });
+    } catch (err) {
+      this._toast(`Nie udało się ${value ? "włączyć" : "wyłączyć"}: ${err.message}`);
+    }
+    this._renderSetup();
+  }
+
   // Podpowiedzi na górze i stan automatyzacji przy telefonach i domu
   _renderSetup() {
     this._shownState = this._setupState();
     const name = (id) => this._hass.states[id]?.attributes.friendly_name || id;
     const on = (id) => this._hass.states[id]?.state === "on";
     for (const [kind, ids] of Object.entries(this._used)) {
-      this._status[kind].replaceChildren(...ids.map((id) => {
-        const state = this._hass.states[id];
-        const [tint, text] = on(id) ? ["#43a047", "włączone"]
-          : state?.state === "off" ? ["#fb8c00", "wyłączone"] : ["#e53935", "nie działa, sprawdź ustawienia"];
-        return el("button", { className: "status", title: "Otwórz ustawienia", onclick: () => this._go(`/config/automation/edit/${state?.attributes.id}`) },
-          el("span", { className: "dot", style: `background:${tint}` }), el("span", {}, `${name(id)}: `, el("b", {}, text)));
+      this._status[kind].replaceChildren(...ids.flatMap((id) => {
+        const state = this._hass.states[id], broken = !["on", "off"].includes(state?.state);
+        const link = el("button", { className: "status", title: "Otwórz ustawienia", onclick: () => this._go(`/config/automation/edit/${state?.attributes.id}`) },
+          el("span", { className: "dot", style: `background:${broken ? "#e53935" : on(id) ? "#43a047" : "#fb8c00"}` }),
+          el("span", {}, name(id), ...(broken ? [": ", el("b", {}, "nie działa, sprawdź ustawienia")] : [])));
+        if (broken) return [link];
+        const ask = (value) => { this._asking = value; this._renderSetup(); };
+        const toggle = el("input", { type: "checkbox", className: "sw", checked: on(id), onchange: () => (on(id) ? ask(id) : this._turn(id, true)) });
+        toggle.setAttribute("role", "switch");
+        toggle.setAttribute("aria-label", name(id));
+        const row = el("div", { className: "auto" }, link, toggle);
+        if (this._asking !== id || !on(id)) return [row];
+        return [row, el("div", { className: "ask", role: "alert" }, `Wyłączyć? ${OFF_WARNINGS[kind]}`,
+          el("div", { className: "btns" }, el("button", { className: "b", onclick: () => this._turn(id, false) }, "Wyłącz"),
+            el("button", { className: "b", onclick: () => ask(null) }, "Anuluj")))];
       }));
     }
 

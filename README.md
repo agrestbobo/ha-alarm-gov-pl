@@ -115,7 +115,7 @@ Zakładka **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, s
 
 Zakładka **Ustawienia** (tylko dla administratora):
 
-- **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon, dom, MeshCore), ich stan (włączone, wyłączone, nie działa), dodawanie nowych, próby i ostatnie potwierdzenia.
+- **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon, dom, MeshCore), z przełącznikiem przy każdej (wyłączenie pyta o potwierdzenie, a trwający alarm dokończy się normalnie), dodawanie nowych, próby i ostatnie potwierdzenia.
 - **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
 - **Domownicy:** [„Jestem bezpieczny” i próba raz w miesiącu](#domownicy).
 - **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
