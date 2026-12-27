@@ -216,7 +216,11 @@ Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „P
 
 ### Ile razy ma dzwonić
 
-W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–30 razy) i **Powtarzaj co** (10–120 s). Za pierwszym razem telefon czyta całą instrukcję (przy ok. 500 znakach trwa to blisko minutę), a powtórki są krótkie. Następne czytanie zaczyna się dopiero po poprzednim. Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
+W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–5 razy, domyślnie 2, czyli razem trzy razy). Bez czytania na głos o przerwie decyduje **Powtarzaj co** (10–120 s).
+
+Z czytaniem jest tak samo na telefonie i na głośnikach: 12 sekund sygnału, cała treść (tytuł, obszar, instrukcja) słowo w słowo od nadawcy, krótka przerwa i od nowa. Od nas jest tylko „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia” na początku. Długi komunikat, ok. 600 znaków, trwa blisko minutę.
+
+ Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
 
 ### Syrena przy P1
 
@@ -228,7 +232,7 @@ W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0�
 4. Dotknij **Dźwięk** i wybierz syrenę.
 5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu, i wyślij próbę jeszcze raz.
 
-**Wyciszony Samsung** może nie zadzwonić, bo blokuje dźwięk powiadomień nawet na kanale alarmowym. Czytanie na głos działa wtedy nadal, więc włącz **Czytaj głośne na głos**. Domyślnie powtarza się razem z dzwonieniem.
+**Wyciszony Samsung** może nie zadzwonić, bo blokuje dźwięk powiadomień nawet na kanale alarmowym. Czytanie na głos działa wtedy nadal, więc włącz **Czytaj głośne na głos**. 
 
 Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, one również dostaną ten dźwięk. Nazwy w menu mogą się trochę różnić między wersjami.
 
@@ -240,15 +244,15 @@ Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, o
 
 Syrena na głośnikach, światła i plansza. Wystarczy jedna automatyzacja na dom. Wybierasz:
 
-- obszary, poziomy (domyślnie tylko P1) i najdłuższy czas (10–600 s),
-- głośniki, głośność, dźwięk (syrena, gong, własny plik) i czytanie treści głosem: za pierwszym razem cała instrukcja, potem w skrócie,
+- obszary, poziomy (domyślnie tylko P1) liczba powtórzeń, a bez czytania na głos najdłuższy czas (10–600 s),
+- głośniki, głośność, dźwięk (syrena, gong, własny plik do 12 s) i czytanie całej treści głosem, tak jak na telefonie,
 - światła, efekt, kolory (z widoku Alerty albo własne dla każdego poziomu), jasność i tempo,
 - planszę na ekranach i jak długo zostaje,
 - warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
 
 „Potwierdzam” ucisza dom i telefon, na którym je kliknięto, a „Wycisz alarm” w widoku Alerty ucisza dom oraz te telefony, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty” (domyślnie wyłączone). Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, także kolor żarówek, które były zgaszone, radio internetowe też. Spotify trzeba wznowić ręcznie.
 
-Gdy w trakcie alarmu przyjdzie nowe ostrzeżenie, co najmniej tak samo pilne, przejmuje alarm: nowa treść, kolor i plansza, a czas liczy się od początku. Mniej pilne trafia tylko na telefon. Zmiana treści tego samego ostrzeżenia nie przerywa syreny, chyba że wzrósł poziom.
+Gdy w trakcie alarmu przyjdzie nowe ostrzeżenie, co najmniej tak samo pilne, przejmuje alarm: nowa treść, kolor i plansza, a czas liczy się od początku. Mniej pilne trafia tylko na telefon. Z czytaniem na głos tak samo pilne czeka, aż poprzednie wybrzmi raz w całości, a zmiana treści jest czytana od początku.
 
 Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_gov_pl.potwierdz` bez podawania identyfikatora. Wycisza wtedy wszystkie ostrzeżenia z ostatniej godziny.
 
@@ -312,7 +316,8 @@ Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pocho
 - „Od razu” działa tylko na kanałach prywatnych. Kanały z # i Public słyszą obcy, więc schemat zawsze najpierw zapyta.
 - Ostrzeżenie dla całego kraju idzie tylko na kanały z wierszy „cała Polska”.
 - Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane, także w jednej z wcześniejszych wersji.
-- Gdy poziom spadnie, kanał, który dostał ostrzeżenie, dostaje wiadomość bez pytania, np. „ZMIANA P2 (bylo P1)”.
+- W eter idzie krótki tekst urzędowy, słowo w słowo, np. „🔴P1 lubelskie (5 powiatow). Zagrozenie z powietrza. Natychmiast schron sie w budynku, z dala od okien. alarm.gov.pl”. Gdy nadawca go nie podał (zwykle przy P3), idzie urzędowy tytuł i obszar.
+- Gdy poziom spadnie, kanał, który dostał ostrzeżenie, dostaje wiadomość z nowym poziomem bez pytania.
 - Jeśli po odwołaniu trwa tam inne pilne ostrzeżenie, wiadomość zaczyna się od „NADAL TRWA P1”.
 - Jeśli głośny alarm zasłoni pytanie, przyjdzie ono jeszcze raz po „Potwierdzam”.
 - Gdy ktoś inny nadał to samo w ostatnich 30 minutach, pytanie o tym powie. Liczy się tytuł i miejsce, więc pożar w innym powiecie to osobne ostrzeżenie.
