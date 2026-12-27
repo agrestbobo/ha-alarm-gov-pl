@@ -14,7 +14,7 @@ Dla każdej osoby zrób osobną automatyzację. Wtedy każdy ma własne poziomy,
 
 W zakładce **Ustawienia** kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
 
-Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, więc w ustawieniach powiadomienia włącz **Czytaj głośne na głos**. Czytanie działa mimo wyciszenia i powtarza się do „Potwierdzam”. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
+Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, więc w ustawieniach powiadomienia włącz **Czytaj głośne na głos**. Czytanie działa mimo wyciszenia. Telefon czyta całą treść, domyślnie 3 razy, a „Potwierdzam” przerywa. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
 
 ## 3. Ustaw syrenę w telefonie (Android)
 
@@ -32,11 +32,21 @@ Syrena na głośnikach, światła w kolorze ostrzeżenia i plansza na ekranach. 
 
 Po zapisaniu zrób próbę P1 i **popatrz na żarówki**. Niektóre zgłaszają, że świecą, choć nie świecą.
 
-## 5. Włącz planszę na tablecie
+## 5. Wybierz, co i jak czytać na głos
+
+W zakładce **Ustawienia** jest karta **Czytanie na głos**, wspólna dla telefonów i głośników.
+
+- **Co czytać:** pełna treść słowo w słowo, skrócona, tytuł i obszar albo własna. Własną układasz ze słów i wstawek, np. **{tytuł}**. Pod spodem widać, jak zabrzmi i ile potrwa.
+- **Zmierz tempo:** wybierz, kto czyta, a gdy głos skończy, dotknij **Skończył**. Zrób to dla telefonu i dla głośników. Wspólne tempo wyznacza najwolniejszy.
+- **Posłuchaj 2 razy z przerwą:** sprawdź, czy czytania się nie nakładają.
+
+Próba jest bez syreny i świateł. W prawdziwym alarmie przed każdym czytaniem jest 12 sekund sygnału.
+
+## 6. Włącz planszę na tablecie
 
 W zakładce **Ustawienia** zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
 
-## 6. Dodaj kartę na dashboard
+## 7. Dodaj kartę na dashboard
 
 Na dowolnym dashboardzie wybierz **Edytuj → Dodaj kartę → Ostrzeżenia dla Polski**, zaznacz obszary i zapisz. Na tablecie na ścianie włącz **Nie otwieraj widoku Alerty po dotknięciu**.
 
@@ -77,7 +87,7 @@ Ustaw syrenę i głośność budzika według „Pierwsze kroki”, punkt 3. Spra
 
 ## Czytania nakładają się albo przerwa jest za długa
 
-W zakładce **Ustawienia**, w karcie **Czytanie na głos**, kliknij **Zmierz tempo**. Gdy głos skończy, dotknij **Skończył**. Potem sprawdź wynik przyciskiem **Posłuchaj 2 razy z przerwą**.
+W zakładce **Ustawienia**, w karcie **Czytanie na głos**, kliknij **Zmierz tempo**. Gdy głos skończy, dotknij **Skończył**. Potem sprawdź wynik przyciskiem **Posłuchaj 2 razy z przerwą**. Tempo i przerwę poprawisz też suwakami.
 
 ## Nie widać planszy
 

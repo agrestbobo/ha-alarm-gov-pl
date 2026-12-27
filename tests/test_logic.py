@@ -532,7 +532,7 @@ class LogicTest(unittest.TestCase):
             found, default | {"speed": 20.0, "pause": 1.0, "measured": {"a": 13.0}}
         )
         # Liczy się najwolniejszy głos i zapas
-        self.assertEqual(logic.slowest({"a": 13, "b": 16}), 11.0)
+        self.assertEqual(logic.slowest({"a": 11.7, "b": 12.5}), 11.1)
         self.assertEqual(logic.slowest({"a": 4}), 5.0)
         self.assertEqual(logic.reading_seconds("a" * 100, 20), 6)
 

@@ -813,8 +813,8 @@ def reading_seconds(text: str, speed: float = DEFAULT_SPEED) -> float:
 
 
 def slowest(measured: dict[str, float]) -> float:
-    """Wspólne tempo z pomiarów: najwolniejszy głos i 15% zapasu, w dół do połówki."""
-    return min(20.0, max(5.0, int(min(measured.values()) / 1.15 * 2) / 2))
+    """Wspólne tempo z pomiarów: najwolniejszy głos i 5% zapasu."""
+    return min(20.0, max(5.0, int(min(measured.values()) / 1.05 * 10) / 10))
 
 
 def clean_pace(data: Any) -> dict[str, Any]:

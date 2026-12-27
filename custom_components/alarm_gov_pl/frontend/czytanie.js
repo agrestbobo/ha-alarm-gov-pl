@@ -91,10 +91,13 @@ export const card = ({ call, toast }) => {
       el("button", { className: "b", type: "button", style: TALL, onclick: cancel }, "Przerwij"))]);
 
   const draw = () => {
-    const measured = state.voices.filter(({ id }) => state.measured[id]).map(({ id, name }) => `${name}: ${number(state.measured[id])}`).join(", ");
     if (!state.voices.some(({ id }) => id === voice)) voice = state.voices[0]?.id || "";
     if (text !== "przyklad" && !state.texts.some((row) => row.identifier === text)) text = "przyklad";
     total = el("b", {}, whole());
+    // Pomiar wybranego urządzenia, a obok ten, od którego zależy wspólne tempo
+    const known = state.voices.filter(({ id }) => state.measured[id]).sort((a, b) => state.measured[a.id] - state.measured[b.id]);
+    const mine = state.measured[voice], first = known[0];
+    const measured = `${mine ? `Zmierzone: ${number(mine)} znaków na sekundę.` : "Jeszcze niezmierzone."}${first && first.id !== voice ? ` Wspólne tempo wyznacza najwolniejszy: ${first.name}, ${number(state.measured[first.id])}.` : mine && known.length > 1 ? " To najwolniejszy głos, więc wyznacza wspólne tempo." : ""}`;
     const texts = [...state.texts.map((row) => [row.identifier, `${row.priority} ${new Date(row.sent).toLocaleString("pl", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} ${row.headline}`]), ["przyklad", "Tekst przykładowy"]];
     root.replaceChildren(...[el("h2", {}, "Czytanie na głos"),
       el("div", { style: MUTED }, "Jedno ustawienie dla telefonów i głośników. Każdy głos czyta trochę szybciej lub wolniej, więc zmierz swój, a powtórki nie będą się nakładać. Liczy się najwolniejszy."),
@@ -103,12 +106,13 @@ export const card = ({ call, toast }) => {
       pick("Na przykładzie", text, texts, (value) => { text = value; preview(); }),
       el("div", { style: `${MUTED};margin:12px 0 4px` }, "Tak zabrzmi:"), shown,
       el("div", { style: `${MUTED};margin-top:4px` }, "Na początku zawsze jest „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia”, jeśli tak jest. Na ekranie zawsze widać pełną treść."),
-      slider("Tempo czytania", "speed", 5, 20, 0.5, (value) => `${number(value)} znaków na sekundę`, true),
+      slider("Tempo czytania", "speed", 5, 20, 0.1, (value) => `${number(value)} znaków na sekundę`, true),
       slider("Przerwa po czytaniu", "pause", 1, 15, 1, (value) => `${number(value)} s`),
       el("div", { style: "display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--divider-color)" }, el("span", { style: MUTED }, "Jeden raz: sygnał, treść i przerwa"), total),
-      measured && el("div", { style: `${MUTED};margin-top:4px` }, `Zmierzone, znaków na sekundę: ${measured}`),
       ...(state.voices.length ? [
-        pick("Kto czyta", voice, state.voices.map(({ id, name }) => [id, name]), (value) => { voice = value; }),
+        el("h3", { style: "margin:20px 0 0;padding-top:16px;border-top:1px solid var(--divider-color);font-size:16px;font-weight:500" }, "Pomiar i odsłuch"),
+        pick("Kto czyta", voice, state.voices.map(({ id, name }) => [id, name]), (value) => { voice = value; result = ""; draw(); }),
+        el("div", { style: "margin-top:8px" }, measured),
         el("div", { style: `${MUTED};margin:8px 0 12px` }, "Bez syreny i świateł. Zaczyna się od słów „Próba. Nie ma zagrożenia.” Pomiar czyta zawsze pełną treść. Telefon czyta z głośnością multimediów, głośniki z obecną."),
         ...(trial ? running() : [el("div", { style: BTNS }, el("button", { className: "b", type: "button", style: TALL, onclick: () => start(1) }, "Zmierz tempo"), el("button", { className: "b", type: "button", style: TALL, onclick: () => start(2) }, "Posłuchaj 2 razy z przerwą"))]),
         result && el("div", { role: "status", style: "margin-top:12px" }, result),

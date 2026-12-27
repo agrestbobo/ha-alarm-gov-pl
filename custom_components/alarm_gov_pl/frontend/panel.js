@@ -296,6 +296,9 @@ class AlarmGovPlPanel extends HTMLElement {
     }
     this._tabs.Historia = el("div", { className: "tab" },
       el("section", { className: "card" }, this._chips, this._filters, this._count, this._list));
+    // Ustawienia zawsze na końcu, tak jak w pozostałych integracjach
+    const { Ustawienia, ...rest } = this._tabs;
+    this._tabs = Ustawienia ? { ...rest, Ustawienia } : rest;
     this._main.append(...Object.values(this._tabs));
     this._nav.append(...Object.keys(this._tabs).map((name) => el("button", { onclick: () => this._show(name) }, name)));
     this._show("Mapa");

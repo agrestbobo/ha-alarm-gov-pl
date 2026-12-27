@@ -476,10 +476,10 @@ async def test_reading_pace(hass, hass_ws_client, house):
         characters=len(text),
         seconds=len(text) / 15,
     )
-    assert (done["speed"], done["measured"]) == (13, {"mobile_app_telefon": 15})
+    assert (done["speed"], done["measured"]) == (14.2, {"mobile_app_telefon": 15})
     assert sent[-1].data["message"] == "command_stop_tts"
     done = await ask(action="measure", voice="dom", characters=120, seconds=10)
-    assert done["speed"] == 10  # głośniki czytają wolniej
+    assert done["speed"] == 11.4  # głośniki czytają wolniej
     assert "nie zgadza" in await ask(
         action="measure", voice="dom", characters=900, seconds=2
     )
