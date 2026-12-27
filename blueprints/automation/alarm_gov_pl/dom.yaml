@@ -16,7 +16,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 9
+    Wersja schematu: 10
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -42,6 +42,7 @@ blueprint:
           options: [P1, P2, P3, P4]
     czas:
       name: Najdłużej przez
+      description: Pierwsze czytanie treści zawsze dobiega końca, nawet gdy trwa dłużej.
       default: 120
       selector:
         number:
@@ -332,8 +333,6 @@ conditions:
 actions:
   - variables:
       plik: "{{ wlasne if wlasne else '' if nagranie == 'brak' else '/alarm_gov_pl/' ~ nagranie ~ '.mp3' }}"
-      # Co ile sekund zaczyna się nagranie; z czytaniem robimy miejsce na głos
-      cykl: "{{ 26 if glos and plik else 14 }}"
       # Czysta czerwień leży na krawędzi skali barw (x + y = 1) i część żarówek
       # Zigbee przy niej gaśnie. Odrobina pozostałych barw to omija, a jest niewidoczna.
       kolor: &kolor "{{ (alert.light_color if kolory == 'widok' and alert.light_color is defined else {'P2': kolor_p2, 'P3': kolor_p3, 'P4': kolor_p4}.get(alert.priority, kolor_p1)) | map('int') | map('string') | map('regex_replace', '^([0-9]|1[0-5])$', '16') | map('int') | list }}"
@@ -342,7 +341,16 @@ actions:
       # Głośność i to, co grało. Radio wróci samo, Spotify trzeba wznowić ręcznie.
       poprzednie: >-
         {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% set u = state_attr(g, 'media_content_id') | string %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level') | float(-1), 'u': u if is_state(g, 'playing') and u.startswith('http') else '', 't': state_attr(g, 'media_content_type') or 'music'}] %}{% endfor %}{{ ns.l }}
-      tekst: &tekst "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise }}{{ ('Zmiana ostrzeżenia, poziom wzrósł. ' if (alert.get('previous_priority') or '') > alert.priority else 'Zmiana ostrzeżenia. ') if alert.type == 'updated' else '' if alert.test or alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area if alert.area | length < 80 else '' }}. {{ (alert.instruction or '')[:200] }}"
+      krotko: &krotko "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise }}{{ ('Zmiana ostrzeżenia, poziom wzrósł. ' if (alert.get('previous_priority') or '') > alert.priority else 'Zmiana ostrzeżenia. ') if alert.type == 'updated' else '' if alert.test or alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area ~ '.' if alert.area and alert.area | length < 80 else '' }}"
+      # Za pierwszym razem cała instrukcja, potem w skrócie. Bardzo długa kończy się na pełnym zdaniu
+      instrukcja: &instrukcja >-
+        {% set cala = (alert.instruction or '') | trim %}{% set czesc = cala[:1000] %}{% set zdania = czesc | regex_replace('(?s)^(.*(?<! np)(?<! tj)(?<! ul)(?<!m\\.in)[.!?])\\s.*$', '\\1') %}
+        {{ cala if cala | length <= 1000 else (zdania if zdania != czesc else czesc.rsplit(' ', 1)[0] ~ '…') ~ ' Dalszy ciąg w widoku Alerty.' }}
+      tekst: &tekst "{{ krotko }} {{ instrukcja | string | replace('• ', '') }}"
+      # Co ile sekund zaczyna się nagranie; z czytaniem robimy miejsce na głos
+      cykl: &cykl "{{ [26 if plik else 14, (12 if plik else 0) + krotko | length / 12 + 2] | max | round(0, 'ceil') if glos else 14 }}"
+      # Pierwszy raz trwa tyle, ile czytanie (ok. 12 znaków na sekundę), żeby syrena go nie przerwała
+      pierwszy: &pierwszy "{{ [cykl, (12 if plik else 0) + tekst | length / 12 + 3] | max | round(0, 'ceil') if glos and glosniki else cykl }}"
       # Przebieg: skąd liczymy czas, co się właśnie dzieje i kiedy zgłoszono to ostrzeżenie
       # Zgaszona żarówka nie mówi, jaki ma kolor, a zapali się potem w ostatnim, czyli czerwonym
       zgaszone: "{{ expand(swiatla) | selectattr('state', 'eq', 'off') | map(attribute='entity_id') | list if po_alarmie == 'przywroc' else [] }}"
@@ -384,7 +392,7 @@ actions:
   - repeat:
       while:
         - condition: template
-          value_template: "{{ stan != 'koniec' and (repeat.index - 1 - poczatek) * tempo < czas }}"
+          value_template: "{{ stan != 'koniec' and (repeat.index - 1 - poczatek) * tempo < ([czas, pierwszy] | max if glos and glosniki else czas) }}"
       sequence:
         # Czy to ostrzeżenie nadal obowiązuje i czy nie przyszło ważniejsze
         - action: alarm_gov_pl.stan_alarmu
@@ -408,7 +416,16 @@ actions:
                 od: "{{ teraz.alert.reported_at }}"
             - variables:
                 kolor: *kolor
+                krotko: *krotko
+                instrukcja: *instrukcja
                 tekst: *tekst
+            - if:
+                - condition: template
+                  value_template: "{{ stan == 'przejecie' }}"
+              then:
+                - variables:
+                    cykl: *cykl
+                    pierwszy: *pierwszy
             - if:
                 - condition: template
                   value_template: "{{ plansza }}"
@@ -422,11 +439,12 @@ actions:
           value_template: "{{ stan != 'koniec' }}"
         - variables:
             sekunda: "{{ (repeat.index - 1 - poczatek) * tempo }}"
+            chwila: "{{ sekunda if sekunda < pierwszy else (sekunda - pierwszy) % cykl }}"
             swieci: "{{ (repeat.index - poczatek) % 2 == 1 }}"
             nowy_kolor: "{{ repeat.first or stan in ['przejecie', 'zmiana'] }}"
         - if:
             - condition: template
-              value_template: "{{ glosniki | count > 0 and plik != '' and sekunda % cykl < tempo }}"
+              value_template: "{{ glosniki | count > 0 and plik != '' and chwila < tempo }}"
           then:
             # Google Cast z ekranem pokaże planszę obok dźwięku, bez przerywania go
             - if:
@@ -460,7 +478,7 @@ actions:
                     media_content_type: music
         - if:
             - condition: template
-              value_template: "{{ glosniki | count > 0 and glos | count > 0 and (sekunda + cykl - (12 if plik else 0)) % cykl < tempo }}"
+              value_template: "{{ glosniki | count > 0 and glos | count > 0 and 0 <= chwila - (12 if plik else 0) < tempo }}"
           then:
             - action: tts.speak
               continue_on_error: true
@@ -468,7 +486,7 @@ actions:
                 entity_id: "{{ glos[0] }}"
               data:
                 media_player_entity_id: "{{ glosniki }}"
-                message: "{{ tekst }}"
+                message: "{{ tekst if sekunda < pierwszy else krotko }}"
         # Zapal zgaszone żarówki ich własnym światłem i zapamiętaj je. Syrena już gra
         - if:
             - condition: template

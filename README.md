@@ -216,7 +216,7 @@ Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „P
 
 ### Ile razy ma dzwonić
 
-W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–30 razy) i **Powtarzaj co** (10–120 s). Gdy czytanie trwa dłużej, następne zaczyna się dopiero po nim. Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
+W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–30 razy) i **Powtarzaj co** (10–120 s). Za pierwszym razem telefon czyta całą instrukcję (przy ok. 500 znakach trwa to blisko minutę), a powtórki są krótkie. Następne czytanie zaczyna się dopiero po poprzednim. Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
 
 ### Syrena przy P1
 
@@ -241,7 +241,7 @@ Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, o
 Syrena na głośnikach, światła i plansza. Wystarczy jedna automatyzacja na dom. Wybierasz:
 
 - obszary, poziomy (domyślnie tylko P1) i najdłuższy czas (10–600 s),
-- głośniki, głośność, dźwięk (syrena, gong, własny plik) i czytanie treści głosem,
+- głośniki, głośność, dźwięk (syrena, gong, własny plik) i czytanie treści głosem: za pierwszym razem cała instrukcja, potem w skrócie,
 - światła, efekt, kolory (z widoku Alerty albo własne dla każdego poziomu), jasność i tempo,
 - planszę na ekranach i jak długo zostaje,
 - warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.

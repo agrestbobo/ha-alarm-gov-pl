@@ -3,7 +3,6 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-import shutil
 
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -78,12 +77,18 @@ class Server:
 
 
 @pytest.fixture
-async def house(hass, tmp_path):
+async def house(hass, tmp_path, request):
     """Dom z alarmem. Zwraca funkcję zmieniającą listę ostrzeżeń i zapis tego, co zadziałało."""
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints/automation/agrestbobo"
     target.mkdir(parents=True)
-    shutil.copy(ROOT / "blueprints/automation/alarm_gov_pl/dom.yaml", target)
+    text = (ROOT / "blueprints/automation/alarm_gov_pl/dom.yaml").read_text("utf-8")
+    more = getattr(request, "param", {})
+    if more:  # z głosem: wszystko kilka razy szybciej, żeby nie czekać
+        for old, new in (("(12 if", "(2 if"), ("26 if", "5 if"), ("/ 12 +", "/ 60 +")):
+            assert old in text
+            text = text.replace(old, new)
+    (target / "dom.yaml").write_text(text, "utf-8")
     assert await async_setup_component(hass, "http", {})
     source, server = async_get_source(hass), Server()
     source.client = server
@@ -120,7 +125,7 @@ async def house(hass, tmp_path):
         "swiatla": ["light.salon", "light.blat"],
         "po_alarmie": "przywroc",
         "proby": True,
-    }
+    } | more
     rule = {
         "id": "alarm",
         "alias": "Alarm",
@@ -384,3 +389,27 @@ async def test_drill_finds_missing_devices(hass, house):
     )
     hass.states.async_remove("light.blat")
     assert sorted(household._devices()) == ["Głośnik w salonie", "light.blat"]
+
+
+@pytest.mark.parametrize("house", [{"glos": ["tts.mowa"], "czas": 10}], indirect=True)
+async def test_first_reading_is_whole(hass, house):
+    """Pierwszy raz cała instrukcja i żadna syrena jej nie przerywa, potem w skrócie."""
+    report, calls = house
+    spoken = async_mock_service(hass, "tts", "speak")
+    text = "Jesteś w budynku:\n• Idź do schronu. " + "Zostań tam. " * 40
+    await report(warning("a", instruction=text))
+    await asyncio.sleep(2)
+    assert (sirens(calls), len(spoken)) == (1, 1)
+    whole = text.strip().replace("• ", "")
+    assert spoken[0].data["message"] == f"Uwaga! Ostrzeżenie a. Poznań. {whole}"
+    await asyncio.sleep(7.5)  # skończył się ustawiony czas, a czytanie jeszcze trwa
+    assert running(hass)
+    assert (sirens(calls), len(spoken)) == (1, 1)
+    # Nowe ostrzeżenie zaczyna od syreny i swojej całej treści
+    await report(warning("b", instruction="Zejdź do piwnicy."))
+    await asyncio.sleep(2)
+    assert (sirens(calls), len(spoken)) == (2, 2)
+    assert spoken[1].data["message"].endswith("Zejdź do piwnicy.")
+    await asyncio.sleep(6)
+    assert spoken[2].data["message"] == "Uwaga! Ostrzeżenie b. Poznań."
+    await ack(hass, "b")

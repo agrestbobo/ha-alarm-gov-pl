@@ -735,6 +735,17 @@ def clean_drill(old: dict[str, Any], change: dict[str, Any]) -> dict[str, Any]:
     return new
 
 
+def whole_sentences(text: str, limit: int) -> str:
+    """Skróć długi tekst na końcu zdania, nigdy w środku słowa. Tak samo skracają schematy."""
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    part = text[:limit]
+    found = re.match(r"(?s)(.*(?<! np)(?<! tj)(?<! ul)(?<!m\.in)[.!?])\s", part)
+    short = found[1] if found else part.rsplit(" ", 1)[0] + "…"
+    return f"{short} Dalszy ciąg w widoku Alerty."
+
+
 def drill_day(year: int, month: int, week: int, day: int) -> date:
     """Np. pierwsza sobota miesiąca: week=1, day=5."""
     first = date(year, month, 1)

@@ -40,6 +40,7 @@ from .logic import (
     my_areas,
     parse_time,
     rank,
+    whole_sentences,
 )
 from .miejsca import Places
 from .source import async_get_source
@@ -422,7 +423,7 @@ class People:
         headline = alert.get("headline") or alert.get("event") or "ostrzeżenie"
         lines = [
             f"Tu, gdzie jesteś: {place}",
-            (alert.get("instruction") or "")[:500],
+            whole_sentences(alert.get("instruction") or "", 1000),
             f"Obowiązuje do {until}" if until else "Obowiązuje do odwołania",
         ]
         change = ""

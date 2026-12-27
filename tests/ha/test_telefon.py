@@ -356,6 +356,75 @@ async def test_two_at_once_are_read_in_turn(hass, tmp_path):
     )
 
 
+LONG = (
+    "Jesteś w budynku:\n• Idź do schronu, np. do piwnicy. "
+    + "Zostań tam do odwołania. " * 60
+)
+
+
+async def test_whole_instruction_is_read(hass, tmp_path):
+    """27.12.2026 telefon urwał w pół słowa: „dwiema ścianami od z”."""
+    hass.config.config_dir = str(tmp_path)
+    target = tmp_path / "blueprints/automation/agrestbobo"
+    target.mkdir(parents=True)
+    copy_faster(target, 120)
+    owner = MockConfigEntry(domain="mobile_app")
+    owner.add_to_hass(hass)
+    phone = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id,
+        identifiers={("mobile_app", "x")},
+        name="Telefon",
+        manufacturer="samsung",
+    )
+    sent = async_mock_service(hass, "notify", "mobile_app_telefon")
+    register_queue(hass)
+    rule = {
+        "id": "telefon",
+        "alias": "Telefon",
+        "use_blueprint": {
+            "path": "agrestbobo/telefon.yaml",
+            "input": {
+                "telefony": [phone.id],
+                "obszary": [],
+                "proby": True,
+                "czytaj": True,
+                "powtorzenia": 0,
+            },
+        },
+    }
+    assert await async_setup_component(hass, "automation", {"automation": [rule]})
+    alert = {
+        "type": "new",
+        "priority": "P1",
+        "headline": "Atak",
+        "area": "Poznań",
+        "test": True,
+        "exercise": False,
+    }
+
+    async def send(name, instruction):
+        sent.clear()
+        hass.bus.async_fire(
+            "alarm_gov_pl_alert",
+            alert | {"identifier": name, "instruction": instruction},
+        )
+        await hass.async_block_till_done()
+        voice = next(
+            c.data["data"]["tts_text"] for c in sent if c.data["message"] == "TTS"
+        )
+        return voice, next(c.data["message"] for c in sent if "title" in c.data)
+
+    whole = LONG[:481]
+    voice, screen = await send("A", whole)
+    assert voice == f"Próba. Atak. Poznań. {whole.strip().replace('• ', '')}"
+    assert whole.strip() in screen
+    voice, screen = await send("B", LONG)
+    end = "Zostań tam do odwołania. Dalszy ciąg w widoku Alerty."
+    assert voice.endswith(end) and end in screen and 900 < len(voice) < 1080
+    voice, _screen = await send("C", "słowo " * 300)
+    assert voice.endswith("słowo… Dalszy ciąg w widoku Alerty.")
+
+
 async def test_cancel_when_another_still_lasts(hass):
     """RCB wydaje nowy alarm i dopiero potem odwołuje stary."""
     source = ROOT / "blueprints/automation/alarm_gov_pl/telefon.yaml"

@@ -456,6 +456,17 @@ class LogicTest(unittest.TestCase):
         entry = logic.merge_history([], [cleaned], NOW, 30, 50)[0]
         self.assertEqual((entry["area"], entry["sent"]), ("", NOW.isoformat()))
 
+    def test_long_text_ends_with_a_sentence(self):
+        more = " Dalszy ciąg w widoku Alerty."
+        self.assertEqual(logic.whole_sentences(" Idź. ", 9), "Idź.")
+        text = "Idź do schronu, np. do piwnicy. Zostań w niej."
+        self.assertEqual(
+            logic.whole_sentences(text, 40), "Idź do schronu, np. do piwnicy." + more
+        )
+        self.assertEqual(
+            logic.whole_sentences(text, 24), "Idź do schronu, np. do…" + more
+        )
+
     def test_old_entries_are_forgotten(self):
         _, _, seen = run([ALARM])
         self.assertEqual(run([], seen, now=NOW + timedelta(days=8))[2], {})

@@ -14,7 +14,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 7
+    Wersja schematu: 8
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml
@@ -258,16 +258,20 @@ actions:
       potwierdz: "{{ przycisk ~ alert.identifier }}"
       tytul: >-
         {{ '⚠️ Nadal trwa ' ~ alert.still_priority ~ '. ' if koniec and alert.get('still_priority') else '✅ ' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') ~ ' ' }}{{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ (('Odwołano wcześniejsze: ' if alert.get('still_priority') else 'Odwołane: ') ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ (' (było ' ~ bylo ~ '): ' if zmiana and bylo else ', zmiana: ' if zmiana else ': ') ~ alert.headline }}
+      # Cała instrukcja. Bardzo długa kończy się na pełnym zdaniu, nie w środku słowa
+      instrukcja: >-
+        {% set cala = (alert.instruction or '') | trim %}{% set czesc = cala[:1000] %}{% set zdania = czesc | regex_replace('(?s)^(.*(?<! np)(?<! tj)(?<! ul)(?<!m\\.in)[.!?])\\s.*$', '\\1') %}
+        {{ cala if cala | length <= 1000 else (zdania if zdania != czesc else czesc.rsplit(' ', 1)[0] ~ '…') ~ ' Dalszy ciąg w widoku Alerty.' }}
       tresc: >-
         {% macro kiedy(x) %}{% set l = as_local(x) %}{{ {-1: 'wczoraj, ', 0: 'dziś, ', 1: 'jutro, '}.get((l.date() - now().date()).days, '') ~ l.strftime('%d.%m, %H:%M') }}{% endmacro %}
-        {% set e = as_datetime(alert.get('expires') or '', none) %}{% set b = as_datetime(alert.get('previous_expires') or '', none) %}{% set p = as_datetime(alert.get('first_sent') or '', none) %}{{ 'Nadal trwa ' ~ alert.still_priority ~ ': ' ~ alert.still_headline ~ ', ' ~ (alert.still_area or '')[:200] ~ '\nOdwołano dla: ' if koniec and alert.get('still_priority') else '' }}{{ alert.area }}{{ '\nWcześniej: ' ~ alert.previous_area[:200] if alert.get('previous_area') and not koniec else '' }}{{ '\n' ~ alert.instruction[:500] if alert.instruction else '' }}{% if e and not koniec %}{{ '\n' ~ ('Obowiązuje' if not b or b == e else 'Przedłużone' if e > b else 'Skrócone') ~ ' do ' ~ kiedy(e) | replace('jutro', 'jutra') }}{{ ' (było do ' ~ kiedy(b) | replace('jutro', 'jutra') ~ ')' if b and b != e else '' }}{% endif %}{{ '\nPierwsze ostrzeżenie: ' ~ kiedy(p) if p and not koniec else '' }}{{ '\nNadawca: ' ~ (alert.sender or 'nieznany') }}{{ '\nPrzekazuje Home Assistant' }}
+        {% set e = as_datetime(alert.get('expires') or '', none) %}{% set b = as_datetime(alert.get('previous_expires') or '', none) %}{% set p = as_datetime(alert.get('first_sent') or '', none) %}{{ 'Nadal trwa ' ~ alert.still_priority ~ ': ' ~ alert.still_headline ~ ', ' ~ (alert.still_area or '')[:200] ~ '\nOdwołano dla: ' if koniec and alert.get('still_priority') else '' }}{{ alert.area }}{{ '\nWcześniej: ' ~ alert.previous_area[:200] if alert.get('previous_area') and not koniec else '' }}{{ '\n' ~ (instrukcja if alert.area | length <= 1200 else instrukcja[:500].rsplit(' ', 1)[0] ~ '…') if instrukcja else '' }}{% if e and not koniec %}{{ '\n' ~ ('Obowiązuje' if not b or b == e else 'Przedłużone' if e > b else 'Skrócone') ~ ' do ' ~ kiedy(e) | replace('jutro', 'jutra') }}{{ ' (było do ' ~ kiedy(b) | replace('jutro', 'jutra') ~ ')' if b and b != e else '' }}{% endif %}{{ '\nPierwsze ostrzeżenie: ' ~ kiedy(p) if p and not koniec else '' }}{{ '\nNadawca: ' ~ (alert.sender or 'nieznany') }}{{ '\nPrzekazuje Home Assistant' }}
       kolejka: "{{ przycisk }}"
       # Długą listę powiatów widać na ekranie, na głos wystarczy ich liczba
       na_glos: >-
         {% set tytul = alert.headline.split(' — ')[0] if alert.headline | length > 80 else alert.headline %}
         {% set obszar = alert.area or '' %}{% if obszar | length > 80 %}{% set n = obszar | regex_findall(',') | count + 1 %}{% set obszar = (obszar.split('(')[0] | trim if '(' in obszar else alert.get('voivodeships') or [] | join(', ')) ~ ', ' ~ n ~ (' powiaty' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else ' powiatów') %}{% endif %}
         {{ 'Próba. ' if alert.test }}{{ glos_zmiany ~ ' ' if zmiana else '' if alert.test else 'Uwaga! ' }}{{ tytul }}{{ '. ' ~ obszar if obszar and obszar not in tytul }}
-      na_glos_calosc: "{{ na_glos }}. {{ (alert.instruction or '')[:250] }}"
+      na_glos_calosc: "{{ na_glos }}. {{ instrukcja | string | replace('• ', '') }}"
       # Ile trwa czytanie: ok. 12 znaków na sekundę i chwila na start
       sekundy_calosc: "{{ (na_glos_calosc | length / 12 + 2) | round(1) if czytaj else 0 }}"
       sekundy: "{{ (na_glos | length / 12 + 2) | round(1) if czytaj and czytaj_znowu else 0 }}"
