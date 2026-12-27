@@ -220,7 +220,11 @@ W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0�
 
 Z czytaniem jest tak samo na telefonie i na głośnikach: 12 sekund sygnału, cała treść (tytuł, obszar, instrukcja) słowo w słowo od nadawcy, krótka przerwa i od nowa. Od nas jest tylko „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia” na początku. Długi komunikat, ok. 600 znaków, trwa blisko minutę.
 
- Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
+Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
+
+### Czas czytania na głos
+
+Każdy głos czyta trochę szybciej lub wolniej. W **Alerty → Ustawienia → Czas czytania na głos** kliknij **Zmierz tempo**, a gdy głos skończy, **Skończył**. Integracja sama ustawi tempo z zapasem. Jest jedno dla telefonów i głośników, liczy się najwolniejszy. Suwakami poprawisz tempo i przerwę, a **Posłuchaj 2 razy z przerwą** pokaże, czy powtórki się nie nakładają. Próba jest bez syreny i świateł, a prawdziwe ostrzeżenie ją przerywa.
 
 ### Syrena przy P1
 

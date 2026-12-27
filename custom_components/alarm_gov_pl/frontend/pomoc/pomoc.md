@@ -75,6 +75,10 @@ To uzupełnienie syren, Alertu RCB i aplikacji ALARM.SOIA, a nie ich zamiennik. 
 
 Ustaw syrenę i głośność budzika według „Pierwsze kroki”, punkt 3. Sprawdź też, czy P1 jest wybrane w **Głośne poziomy**.
 
+## Czytania nakładają się albo przerwa jest za długa
+
+W zakładce **Ustawienia**, w karcie **Czas czytania na głos**, kliknij **Zmierz tempo**. Gdy głos skończy, dotknij **Skończył**. Potem sprawdź wynik przyciskiem **Posłuchaj 2 razy z przerwą**.
+
 ## Nie widać planszy
 
 - Zaznacz konto, na które **naprawdę** zalogowane jest urządzenie. Kliknięcie jego nazwy w menu bocznym pokaże, które to konto.
