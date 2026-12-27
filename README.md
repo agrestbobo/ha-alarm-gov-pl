@@ -392,7 +392,6 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 ## Czego jeszcze nie sprawdzono
 
 - nadania prawdziwego ostrzeżenia na MeshCore (sprawdzone na udawanych),
-- powiadomienia o odwołaniu prawdziwego alarmu (sprawdzone na odtworzonym przebiegu alarmu z 26.12.2026),
 - iPhone’a,
 - pytania „Jestem bezpieczny” przy prawdziwym alarmie,
 - ostrzeżeń w podróży na prawdziwym wyjeździe (sprawdzone na udawanych),
