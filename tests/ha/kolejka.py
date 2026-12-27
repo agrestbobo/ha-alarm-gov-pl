@@ -17,6 +17,8 @@ def register_queue(hass):
         if data["krok"] == "powtorka":
             seconds = float(data["sekundy"])
             return reading.again(data["telefon"], data["identyfikator"], seconds)
+        if data["krok"] == "czytanie":
+            return reading.mine(data["telefon"], data["identyfikator"])
         return reading.stop(data["telefon"], data["identyfikator"])
 
     hass.services.async_register(
