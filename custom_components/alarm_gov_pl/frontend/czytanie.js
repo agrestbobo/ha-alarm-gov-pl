@@ -12,7 +12,7 @@ const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).p
 const MODES = [["full", "Pełna treść, słowo w słowo"], ["short", "Skrócona, do ok. 300 znaków instrukcji"], ["title", "Tytuł i obszar"], ["own", "Własna treść"]];
 const FIELDS = ["{poziom}", "{tytuł}", "{obszar}", "{instrukcja}", "{do kiedy}"];
 
-export const card = ({ call, toast }) => {
+export const card = ({ call, toast, onstate = () => {} }) => {
   const root = el("section", { className: "card" });
   let state = null, voice = "", text = "przyklad", trial = null, result = "", asked = 0;
 
@@ -91,14 +91,17 @@ export const card = ({ call, toast }) => {
       el("button", { className: "b", type: "button", style: TALL, onclick: cancel }, "Przerwij"))]);
 
   const draw = () => {
+    const modes = { full: "pełna treść", short: "skrócona treść", title: "tytuł i obszar", own: "własna treść" };
+    const done = Object.keys(state.measured).length > 0;
+    onstate(state.voices.length ? `${modes[state.mode]}, przerwa ${number(state.pause)} s${done ? "" : ", tempo niezmierzone"}` : "nikt nie czyta na głos", done ? "ok" : "");
     if (!state.voices.some(({ id }) => id === voice)) voice = state.voices[0]?.id || "";
     if (text !== "przyklad" && !state.texts.some((row) => row.identifier === text)) text = "przyklad";
     total = el("b", {}, whole());
     // Pomiar wybranego urządzenia, a obok ten, od którego zależy wspólne tempo
     const known = state.voices.filter(({ id }) => state.measured[id]).sort((a, b) => state.measured[a.id] - state.measured[b.id]);
     const mine = state.measured[voice], first = known[0];
-    const measured = `${mine ? `Zmierzone: ${number(mine)} znaków na sekundę.` : "Jeszcze niezmierzone."}${first && first.id !== voice ? ` Wspólne tempo wyznacza najwolniejszy: ${first.name}, ${number(state.measured[first.id])}.` : mine && known.length > 1 ? " To najwolniejszy głos, więc wyznacza wspólne tempo." : ""}`;
-    const texts = [...state.texts.map((row) => [row.identifier, `${row.priority} ${new Date(row.sent).toLocaleString("pl", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} ${row.headline}`]), ["przyklad", "Tekst przykładowy"]];
+    const measured = `${mine ? `Zmierzone: ${number(mine)} znaków na sekundę.` : "Jeszcze niezmierzone. Kliknij „Zmierz tempo”, a powtórki dopasują się do tego głosu."}${first && first.id !== voice ? ` Wspólne tempo wyznacza najwolniejszy: ${first.name}, ${number(state.measured[first.id])}.` : mine && known.length > 1 ? " To najwolniejszy głos, więc wyznacza wspólne tempo." : ""}`;
+    const texts = [...state.texts.map((row) => [row.identifier, `${row.priority} ${new Date(row.sent).toLocaleString("pl", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} ${row.headline}${row.area ? `, ${row.area.split(" (")[0].slice(0, 60)}` : ""}`]), ["przyklad", "Tekst przykładowy"]];
     root.replaceChildren(...[el("h2", {}, "Czytanie na głos"),
       el("div", { style: MUTED }, "Jedno ustawienie dla telefonów i głośników. Każdy głos czyta trochę szybciej lub wolniej, więc zmierz swój, a powtórki nie będą się nakładać. Liczy się najwolniejszy."),
       pick("Co czytać", state.mode, MODES, (mode) => save({ mode })),

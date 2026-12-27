@@ -125,13 +125,16 @@ Zakładka **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, s
 
 Zakładka **Ustawienia** (tylko dla administratora):
 
-- **Powiadomienia:** Twoje automatyzacje z gotowych schematów (telefon, dom, MeshCore), z przełącznikiem przy każdej (wyłączenie pyta o potwierdzenie, a trwający alarm dokończy się normalnie), dodawanie nowych, próby i ostatnie potwierdzenia.
-- **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
+Po lewej jest lista, po prawej wybrana sekcja, a na telefonie sekcja rozwija się pod nazwą. Krótki opis pod nazwą i kropka mówią, czy wszystko działa.
+
+- **Telefony:** automatyzacje z gotowego schematu, z przełącznikiem przy każdej (wyłączenie pyta o potwierdzenie), dźwięk syreny do pobrania i ostatnie potwierdzenia.
+- **Dom:** alarm w domu (wyłączony w trakcie dokończy się normalnie), konta z [planszą](#plansza-na-ekranach) i **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
+- **Czytanie na głos:** [co czytać, tempo i przerwa](#czytanie-na-głos), wspólne dla telefonów i głośników.
+- **MeshCore:** [ostrzeżenia na kanały radiowe](#meshcore). Widać ją tylko z integracją MeshCore.
 - **Domownicy:** [„Jestem bezpieczny” i próba raz w miesiącu](#domownicy).
-- **Plansza na ekranach:** wybór kont, na których pokaże się [plansza](#plansza-na-ekranach).
-- **Kolory poziomów:** wspólne dla widoku, powiadomień na telefon i świateł. Światła mogą też mieć własne, ustawiane w alarmie w domu.
-- **Stan integracji:** ile zajmuje miejsca, ile pracuje procesor, jak długo się uruchamia i kiedy ostatnio odpowiedział serwer. Przycisk **Kopiuj** przygotuje dane do zgłoszenia, bez nazw i położeń.
-- **Kopia ustawień:** przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, „Moją okolicę i podróże” i „Domowników”. Dwie ostatnie kopie przywrócisz przyciskiem.
+- **Integracja:** obszary i opcje, kolory poziomów (wspólne dla widoku, powiadomień i świateł, światła mogą mieć własne), kopia ustawień (przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Domowników”, dwie ostatnie przywrócisz przyciskiem) i stan integracji z przyciskiem **Kopiuj** do zgłoszeń, bez nazw i położeń.
+
+Pod listą są zawsze **Próba P1** i **Próba P2**.
 
 ### Moja okolica i podróże
 
@@ -150,7 +153,7 @@ Dwie ostatnie funkcje działają dla osób z Home Assistanta (Ustawienia → Oso
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/bezpieczni.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/bezpieczni.png" width="600" alt="Czy wszyscy są bezpieczni: kto już odpowiedział"></a>
 
-W zakładce **Ustawienia**, tylko dla administratora. Po instalacji obie funkcje są wyłączone.
+W **Ustawienia → Domownicy**, tylko dla administratora. Po instalacji obie funkcje są wyłączone.
 
 - **„Jestem bezpieczny”:** gdy ostrzeżenie dotyczy domu (powiatu z położenia ustawionego w Home Assistancie), każda wybrana osoba dostaje pytanie z przyciskiem, a reszta widzi, kto już odpowiedział. Osoba z włączonymi ostrzeżeniami w podróży dostaje je też, gdy ostrzeżenie dotyczy miejsca, w którym jest. Działa od P1 albo od P2. Kto nie odpowie, dostaje jedno przypomnienie, na start po 5 minutach. Odpowiedzieć można też w widoku Alerty. Gdy odpowiedzą wszyscy, okienko znika po 5 minutach, a gdy kogoś brakuje, zostaje najwyżej 12 godzin albo do odwołania. Zmienione ostrzeżenie nie pyta od nowa, chyba że wzrośnie jego poziom. Próba działa tak samo, ma tylko w tytule „TEST”. Pytanie przychodzi tylko o obszarach, które obserwujesz.
 - **Które osoby pokazywać:** osoby, których tu nie potrzebujesz (np. konto tabletu albo kopie z drugiego Home Assistanta), znikają z list i nic z tych funkcji nie dostają. Ich ustawienia zostają.
@@ -232,7 +235,7 @@ Każdy głos czyta trochę szybciej lub wolniej. Tam też kliknij **Zmierz tempo
 
 **Android.** Home Assistant nie może wskazać dźwięku, wybiera się go raz w telefonie:
 
-1. Pobierz na telefon dźwięk z widoku Alerty → **Ustawienia** („Pobierz dźwięk”) albo użyj własnego pliku MP3 lub OGG. Przenieś go do folderu `Notifications`.
+1. Pobierz na telefon dźwięk z widoku Alerty → **Ustawienia → Telefony** („Pobierz dźwięk”) albo użyj własnego pliku MP3 lub OGG. Przenieś go do folderu `Notifications`.
 2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
 3. Aplikacja Home Assistant → **Ustawienia** → **Aplikacja towarzysząca** → **Kanały powiadomień** → `alarm_stream`.
 4. Dotknij **Dźwięk** i wybierz syrenę.
@@ -302,7 +305,7 @@ Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajes
 
 1. Dodaj w integracji obszar **cała Polska**, wtedy zadziała każda reguła.
 2. Utwórz pomocnik **Tekst** z limitem 255 znaków. Schemat zapisuje w nim, co i gdzie wysłano.
-3. W widoku Alerty → **Ustawienia**, w części **MeshCore**, kliknij **+ Dodaj kanały**.
+3. W widoku Alerty → **Ustawienia → MeshCore** kliknij **+ Dodaj kanały**.
 4. Dodaj wiersze: obszar, kanał, poziomy i sposób wysyłania, na przykład:
 
 | Obszar | Kanał | Poziomy | Wysyłanie |

@@ -14,6 +14,8 @@ const BLUEPRINT_NAMES = {
   dom: "Ostrzeżenia dla Polski – alarm w domu",
   meshcore: "Ostrzeżenia dla Polski – na kanały MeshCore",
 };
+// Bez tego pliku zakładka Mapa i alarmy muszą działać dalej
+const { sections, SECTIONS_CSS = "" } = await import(new URL(`sekcje.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const schemaVersion = (text) => Number(/Wersja schematu: (\d+)/.exec(text || "")?.[1] || 0);
@@ -69,7 +71,6 @@ nav button[aria-selected=true]{opacity:1;border-bottom-color:currentColor}
 main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .narrow main{padding:8px;gap:8px}
 .tab{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}.narrow .tab{gap:8px}
-.tab.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.narrow .tab.two{grid-template-columns:minmax(0,1fr)}
 .mine{padding:14px 16px;border-width:1px}.mine.on{border-width:2px}
 .lead{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.lead+.lead{margin-top:14px}
 .sign{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center}.sign svg{width:26px;height:26px;fill:currentColor}
@@ -254,45 +255,44 @@ class AlarmGovPlPanel extends HTMLElement {
     this._tabs = { Mapa: el("div", { className: "tab" }, this._round, this._now, this._mineBox, this._map) };
     this._map.addEventListener("alarm-gov-pl-dzwoni", (ev) => { this._rings = ev.detail; this._renderNow(); });
     if (admin) {
-      this._tabs.Ustawienia = el("div", { className: "tab two" },
-        el("div", { className: "col" },
-          el("section", { className: "card" }, el("h2", {}, "Powiadomienia"),
-            group("Telefony", "Kto dostaje ostrzeżenia, o jakich poziomach i jak głośno. Jedna automatyzacja na osobę.", this._status.telefon,
-              ...list("telefon", "+ Dodaj osobę")),
-            group("Dom", "Syrena na głośnikach i kolorowe światła. Jedna automatyzacja na dom.", this._status.dom,
-              ...list("dom", "+ Dodaj alarm")),
-            this._meshcore = group("MeshCore", "Ostrzeżenia na kanały radiowe. Na publiczne po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
-              ...list("meshcore", "+ Dodaj kanały")),
-            group("Sprawdź działanie", "Wysyła wiadomość z dopiskiem TEST. Kto ją dostaje, ustawiasz wyżej: Zmień ustawienia → próby.", null,
-              test("P1"), test("P2")),
-            group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
-              el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
-              el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
-            this._acks),
-          this._pace = el("div")),
-        el("div", { className: "col" },
-          el("section", { className: "card" }, el("h2", {}, "Domownicy"), this._safety, this._drill, this._persons),
-          el("section", { className: "card" }, el("h2", {}, "Ustawienia"),
-            el("div", { className: "btns" },
-              el("button", { className: "b wide", onclick: () => this._go("/config/integrations/integration/alarm_gov_pl") }, "Obszary i opcje")),
-            el("div", { className: "group" }, el("b", {}, "Kto może wyciszyć alarm"),
-              el("div", { className: "muted" }, "Zaznaczone konta mają przycisk „Wycisz alarm” na zakładce Mapa, a podczas alarmu także na karcie z mapą. Nowe konta mają go od razu, administrator zawsze. Nie dotyczy przycisku „Potwierdzam” w telefonie."),
-              this._silencers),
-            el("div", { className: "group" }, el("b", {}, "Plansza na ekranach"),
-              el("div", { className: "muted" }, "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie."),
-              this._screens,
-              el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._sampleBoard() }, "Pokaż próbną planszę (bez syreny)"))),
-            el("div", { className: "group" }, el("b", {}, "Kolory poziomów"),
-              el("div", { className: "muted" }, "Dla tego widoku, karty na dashboardzie i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne."),
-              this._colors,
-              el("div", { className: "btns" }, el("button", { className: "b wide", onclick: () => this._saveColors({}) }, "Przywróć domyślne"))),
-            el("div", { className: "group" }, el("b", {}, "Kopia ustawień"),
-              el("div", { className: "muted" }, "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, „Moją okolicę i podróże” i „Domowników”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia."),
-              this._copies)),
-          this._usage = el("div"),
-          el("section", { className: "card muted" },
+      const part = (name, text, ...nodes) => el("div", { className: "group" }, el("b", {}, name), text && el("div", { className: "muted" }, text), ...nodes);
+      const wide = (name, onclick) => el("div", { className: "btns" }, el("button", { className: "b wide", onclick }, name));
+      const items = [
+        { id: "telefony", name: "Telefony", body: [
+          group("Telefony", "Kto dostaje ostrzeżenia, o jakich poziomach i jak głośno. Jedna automatyzacja na osobę.", this._status.telefon,
+            ...list("telefon", "+ Dodaj osobę")),
+          group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
+            el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
+            el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
+          this._acks] },
+        { id: "dom", name: "Dom", body: [
+          group("Alarm w domu", "Syrena na głośnikach, kolorowe światła i czytanie na głos. Jedna automatyzacja na dom.", this._status.dom,
+            ...list("dom", "+ Dodaj alarm")),
+          part("Plansza na ekranach", "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie.",
+            this._screens, wide("Pokaż próbną planszę (bez syreny)", () => this._sampleBoard())),
+          part("Kto może wyciszyć alarm", "Zaznaczone konta mają przycisk „Wycisz alarm” na zakładce Mapa, a podczas alarmu także na karcie z mapą. Nowe konta mają go od razu, administrator zawsze. Nie dotyczy przycisku „Potwierdzam” w telefonie.",
+            this._silencers)] },
+        { id: "czytanie", name: "Czytanie na głos", body: [this._pace = el("div")] },
+        { id: "meshcore", name: "MeshCore", body: [
+          group("MeshCore", "Ostrzeżenia na kanały radiowe. Na publiczne po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
+            ...list("meshcore", "+ Dodaj kanały"))] },
+        { id: "domownicy", name: "Domownicy", body: [this._safety, this._drill, this._persons] },
+        { id: "integracja", name: "Integracja", body: [
+          part("Obszary i opcje", "Które powiaty i województwa obserwować, jak często sprawdzać, ćwiczenia i historia.",
+            wide("Otwórz", () => this._go("/config/integrations/integration/alarm_gov_pl"))),
+          part("Kolory poziomów", "Dla tego widoku, karty na dashboardzie i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne.",
+            this._colors, wide("Przywróć domyślne", () => this._saveColors({}))),
+          part("Kopia ustawień", "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Domowników”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia.",
+            this._copies),
+          el("div", { className: "group" }, this._usage = el("div")),
+          el("div", { className: "group muted" },
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
-            el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))));
+            el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))] },
+      ];
+      this._sections = sections?.(items, [
+        el("div", { className: "muted", style: "margin-bottom:8px" }, "Sprawdź działanie. Próbę dostaną telefony i dom, które mają włączone próby."),
+        el("div", { className: "btns" }, test("P1"), test("P2"))]);
+      this._tabs.Ustawienia = el("div", { className: "tab" }, this._sections?.root || el("section", { className: "card" }, "Nie udało się wczytać ustawień. Odśwież stronę."));
     }
     this._tabs.Historia = el("div", { className: "tab" },
       el("section", { className: "card" }, this._chips, this._filters, this._count, this._list));
@@ -303,7 +303,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._nav.append(...Object.keys(this._tabs).map((name) => el("button", { onclick: () => this._show(name) }, name)));
     this._show("Mapa");
     this._loadMap();
-    this.shadowRoot.append(el("style", {}, CSS), this._root);
+    this.shadowRoot.append(el("style", {}, CSS + SECTIONS_CSS), this._root);
     this._renderFilters();
     this._showMeshcore();
   }
@@ -330,7 +330,34 @@ class AlarmGovPlPanel extends HTMLElement {
 
   // Po restarcie MeshCore może wstać później niż ten widok
   _showMeshcore() {
-    if (this._meshcore) this._meshcore.hidden = !this._hass.services?.meshcore;
+    this._sections?.hide("meshcore", !this._hass.services?.meshcore);
+  }
+
+  // Krótki stan pod nazwą sekcji, żeby większość rzeczy sprawdzić bez otwierania
+  _sectionStates() {
+    if (!this._sections) return;
+    const count = (n, one, few, many) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many}`;
+    const say = (id, text, kind) => this._sections.status(id, text, kind);
+    const used = this._used;
+    if (used) {
+      const state = (id) => this._hass.states[id]?.state;
+      const sum = (kind) => {
+        const ids = used[kind], on = ids.filter((id) => state(id) === "on").length, off = ids.filter((id) => state(id) === "off").length;
+        return { all: ids.length, on, off, broken: ids.length - on - off, old: this._old.some(([name]) => name === kind) };
+      };
+      const kind = ({ all, on, broken, old }) => (broken ? "bad" : !all ? "" : old || !on ? "warn" : "ok");
+      const tail = ({ off, broken, old }) => `${off ? `, ${count(off, "wyłączony", "wyłączone", "wyłączonych")}` : ""}${broken ? ", coś nie działa" : ""}${old ? ", jest nowszy schemat" : ""}`;
+      const phones = sum("telefon"), home = sum("dom"), radio = sum("meshcore");
+      say("telefony", phones.all ? `${count(phones.on, "włączony", "włączone", "włączonych")}${tail(phones)}` : "nikt nie dostaje jeszcze powiadomień", kind(phones));
+      const boards = this._screens.querySelectorAll("input:checked").length;
+      const alarm = !home.all ? "bez alarmu" : home.broken ? "alarm nie działa" : home.on ? "alarm włączony" : "alarm wyłączony";
+      say("dom", `${alarm}${home.old ? ", jest nowszy schemat" : ""}${boards ? `, plansza na ${boards} ${boards === 1 ? "koncie" : "kontach"}` : ""}`, kind(home));
+      say("meshcore", radio.all ? `${radio.broken ? "nie działa" : radio.on ? "włączone" : "wyłączone"}${radio.old ? ", jest nowszy schemat" : ""}` : "nieustawione", kind(radio));
+    }
+    const { safety, drill, people = [] } = this._house || {};
+    if (safety) say("domownicy", [count(people.length, "osoba", "osoby", "osób"), safety.on && "pytanie o bezpieczeństwo", drill.on && "próba co miesiąc"].filter(Boolean).join(", "), safety.on || drill.on ? "ok" : "");
+    const areas = this._areas().length, version = new URL(import.meta.url).searchParams.get("v");
+    say("integracja", `${count(areas, "obszar", "obszary", "obszarów")}${version ? `, wersja ${version}` : ""}`, areas ? "" : "warn");
   }
 
   _renderFilters() {
@@ -380,6 +407,7 @@ class AlarmGovPlPanel extends HTMLElement {
         el("label", {}, el("input", { type: "checkbox", value: user.id, checked: user.selected, onchange: () => this._saveScreens() }), user.name)));
       this._silencers.replaceChildren(...users.map((user) =>
         el("label", {}, el("input", { type: "checkbox", value: user.id, checked: user.silence, disabled: user.admin, onchange: () => this._saveSilencers() }), user.name)));
+      this._sectionStates();
     } catch (err) {
       this._screens.textContent = "Nie udało się wczytać kont.";
       this._silencers.textContent = "Nie udało się wczytać kont.";
@@ -418,6 +446,7 @@ class AlarmGovPlPanel extends HTMLElement {
     try {
       await this._hass.callWS({ type: "alarm_gov_pl/set_screens", users: [...this._screens.querySelectorAll("input:checked")].map((node) => node.value) });
       this._toast("Ekrany zapisane");
+      this._sectionStates();
     } catch (err) {
       this._toast(`Nie udało się zapisać: ${err.message}`);
       this._loadScreens();
@@ -444,7 +473,7 @@ class AlarmGovPlPanel extends HTMLElement {
   async _loadPace() {
     if (!this._pace) return;
     const { card } = await import(new URL(`czytanie.js${new URL(BASE).search}`, BASE).href);
-    this._pace.replaceChildren(card({ call: (data) => this._hass.callWS({ type: "alarm_gov_pl/pace", ...data }), toast: (text) => this._toast(text) }));
+    this._pace.replaceChildren(card({ call: (data) => this._hass.callWS({ type: "alarm_gov_pl/pace", ...data }), toast: (text) => this._toast(text), onstate: (text, kind) => this._sections?.status("czytanie", text, kind) }));
   }
 
   async _loadUsage() {
@@ -588,6 +617,7 @@ class AlarmGovPlPanel extends HTMLElement {
   _renderHousehold() {
     const { safety, drill, people = [], everyone = [], last, running } = this._house || {};
     if (!safety) return;
+    this._sectionStates();
     const set = async (part, change) => {
       try { await this._hass.callWS({ type: "alarm_gov_pl/set_household", [part]: change }); } catch (err) { this._toast(`Nie udało się zapisać: ${err.message}`); this._renderHousehold(); }
     };
@@ -842,7 +872,7 @@ class AlarmGovPlPanel extends HTMLElement {
     if (level === "P1" && !confirm("Wysłać próbny alarm P1? Telefony, głośniki i światła z włączonymi próbami zareagują jak przy prawdziwym alarmie.")) return;
     try {
       await this._hass.callService("alarm_gov_pl", "wyslij_probne", {
-        poziom: level, naglowek: level === "P1" ? "próba alarmu" : "próba ostrzeżenia" });
+        poziom: level, naglowek: level === "P1" ? "alarm testowy" : "ostrzeżenie testowe" });
       this._toast(`Próba ${level} wysłana`);
     } catch (err) {
       this._toast(`Nie udało się wysłać próby: ${err.message}`);
@@ -1009,6 +1039,7 @@ class AlarmGovPlPanel extends HTMLElement {
       notice("Jest nowsza wersja schematów",
         `Dotyczy: ${this._old.map(([kind]) => BLUEPRINT_NAMES[kind]).join(", ")}. Wybrane przez Ciebie ustawienia zostaną.`, button);
     }
+    this._sectionStates();
     this._setup.replaceChildren(...cards);
     this._setup.hidden = !cards.length;
   }

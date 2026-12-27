@@ -1,0 +1,81 @@
+// Zakładka „Ustawienia”: lista po lewej, wybrana sekcja po prawej. Na wąskim ekranie rozwija się pod nazwą.
+// Ten sam plik jest w integracjach „Ostrzeżenia dla Polski”, „Mesh Radio Chat + Bot” i „Strażnik sieci dla UniFi”.
+export const SECTIONS_CSS = `
+.secs{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:4px 0;align-items:start}
+.secs-back,.secs>.in{background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px)}
+.secs-back{grid-column:1;align-self:stretch;margin:0 16px 0 0}
+.secs>button,.secs>.secs-foot{grid-column:1;grid-row:var(--n);margin:0 24px 0 8px;z-index:1}.secs>button.first{margin-top:8px}
+.secs>button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;font:inherit;font-size:15px;text-align:left;color:inherit;background:none;border:1px solid transparent;border-radius:10px;cursor:pointer}
+.secs>button:hover{background:var(--secondary-background-color)}
+.secs>button.on{background:var(--secondary-background-color);border-color:var(--primary-color)}
+.secs>button>span{flex:1;min-width:0;overflow-wrap:anywhere}.secs>button small{display:block;font-size:13px;color:var(--secondary-text-color)}
+.secs i{flex:none;width:10px;height:10px;border-radius:50%;background:transparent}.secs i.ok{background:#43a047}.secs i.warn{background:#fb8c00}.secs i.bad{background:#e53935}
+.secs svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--secondary-text-color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-90deg)}
+.secs>.in{display:none;grid-column:2;grid-row:1/-1;padding:16px}.secs>.in.on{display:block}
+.secs .card{background:none;border:0;border-radius:0;padding:0}
+.secs-foot{border-top:1px solid var(--divider-color);padding:12px 2px 14px;margin-top:8px!important}
+.narrow .secs{display:block;padding:6px;background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px)}
+.narrow .secs-back{display:none}.narrow .secs>button{width:100%;margin:0 0 4px;scroll-margin-top:112px}
+.narrow .secs svg{transform:none}.narrow .secs>button[aria-expanded=true] svg{transform:rotate(180deg)}
+.narrow .secs>button.auto{background:none;border-color:transparent}.narrow .secs>.in.auto{display:none}
+.narrow .secs>.in{background:none;border:0;border-left:3px solid var(--primary-color);border-radius:0;padding:4px 6px 12px 12px;margin:2px 0 10px 6px}
+.narrow .secs-foot{margin:4px 6px 0!important}`;
+
+const node = (tag, props = {}, ...children) => {
+  const made = Object.assign(document.createElement(tag), props);
+  made.append(...children);
+  return made;
+};
+
+// items = [{ id, name, body: [węzły] }], foot = to, co ma być zawsze widoczne pod listą
+export const sections = (items, foot = []) => {
+  const root = node("div", { className: "secs" }), parts = {};
+  let open = "";
+  const shown = () => items.map(({ id }) => id).filter((id) => !parts[id].button.hidden);
+  const narrow = () => !!root.closest(".narrow");
+  const draw = () => {
+    // Na szerokim ekranie zawsze coś widać. „auto” = nikt tego nie wybrał, więc na wąskim zostaje zwinięte
+    const visible = shown(), auto = !visible.includes(open), now = auto ? visible[0] : open;
+    for (const { id } of items) {
+      const { button, body } = parts[id], on = id === now;
+      for (const part of [button, body]) { part.classList.toggle("on", on); part.classList.toggle("auto", on && auto); }
+      button.setAttribute("aria-expanded", String(on && (!auto || !narrow())));
+      button.classList.toggle("first", id === visible[0]);
+      button.style.setProperty("--n", visible.indexOf(id) + 1);
+    }
+    root.style.gridTemplateRows = `repeat(${visible.length + 1},auto) 1fr`;
+    back.style.gridRow = `1/${visible.length + 2}`;
+    bottom.style.setProperty("--n", visible.length + 1);
+  };
+  const show = (id) => {
+    open = narrow() && open === id ? "" : id;
+    draw();
+    // Zwinięta wyżej sekcja przesuwa stronę, więc wybrana nazwa mogła uciec z ekranu
+    if (open && narrow()) requestAnimationFrame(() => parts[id].button.scrollIntoView({ block: "start" }));
+  };
+  const back = node("div", { className: "secs-back" }), bottom = node("div", { className: "secs-foot" }, ...foot);
+  for (const { id, name, body } of items) {
+    const button = node("button", { type: "button" }), dot = node("i"), text = node("small");
+    const label = node("span", {}, name, text), arrow = node("span");
+    arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    button.append(dot, label, arrow.firstChild);
+    button.addEventListener("click", () => show(id));
+    parts[id] = { button, dot, text, body: node("div", { className: "in" }, ...body) };
+  }
+  root.append(back, ...items.flatMap(({ id }) => [parts[id].button, parts[id].body]), bottom);
+  draw();
+  return {
+    root,
+    show,
+    // kind: ok, warn, bad albo pusty, gdy kropka nic by nie mówiła
+    status(id, text, kind = "") {
+      parts[id].text.textContent = text;
+      parts[id].dot.className = kind;
+    },
+    hide(id, hidden) {
+      if (parts[id].button.hidden === hidden) return;
+      parts[id].button.hidden = parts[id].body.hidden = hidden;
+      draw();
+    },
+  };
+};

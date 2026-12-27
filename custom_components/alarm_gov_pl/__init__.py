@@ -60,7 +60,7 @@ TEST_SCHEMA = vol.Schema(
         vol.Optional("obszar"): cv.string,
         vol.Optional("typ", default=TYPE_NEW): vol.In(EVENT_TYPES),
         vol.Optional("poziom", default="P4"): vol.In(LEVELS),
-        vol.Optional("naglowek", default="próba powiadomienia"): vol.All(
+        vol.Optional("naglowek", default="powiadomienie testowe"): vol.All(
             cv.string, vol.Length(max=120)
         ),
     }

@@ -778,7 +778,10 @@ def spoken(
     """
     start, headline = "", str(alert.get("headline") or "").strip()
     if alert.get("test"):
-        start, headline = "Próba. ", headline.removeprefix("TEST: ")
+        # Tytuł z własnej automatyzacji też może zaczynać się od „próba”
+        headline = headline.removeprefix("TEST: ")
+        start = "" if headline.lower().startswith("próba") else "Próba. "
+        headline = headline[:1].upper() + headline[1:]
     elif alert.get("exercise"):
         start = "Ćwiczenie. "
     if alert.get("type") == TYPE_UPDATED:
@@ -828,7 +831,7 @@ def clean_pace(data: Any) -> dict[str, Any]:
     measured = data.get("measured")
     return {
         "speed": number(data.get("speed"), 5, 20, DEFAULT_SPEED),
-        "pause": number(data.get("pause"), 1, 15, 3.0),
+        "pause": number(data.get("pause"), 1, 15, 2.0),
         "mode": data.get("mode") if data.get("mode") in VOICES else "full",
         "own": str(data.get("own") or "")[:500],
         "measured": {

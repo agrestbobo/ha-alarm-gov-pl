@@ -461,7 +461,7 @@ async def test_reading_pace(hass, hass_ws_client, house):
 
     first = await ask()
     assert [row["id"] for row in first["voices"]] == ["mobile_app_telefon", "dom"]
-    assert (first["speed"], first["pause"]) == (10, 3)
+    assert (first["speed"], first["pause"]) == (10, 2)
     changed = await ask(action="set", pause=5)
     assert (changed["speed"], changed["pause"]) == (10, 5)
 

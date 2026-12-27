@@ -133,7 +133,7 @@ class Pace:
             "texts": [
                 {
                     key: row.get(key)
-                    for key in ("identifier", "priority", "headline", "sent")
+                    for key in ("identifier", "priority", "headline", "sent", "area")
                 }
                 for row in self._history().values()
             ],

@@ -484,7 +484,9 @@ class LogicTest(unittest.TestCase):
         drill = {**alert, "exercise": True}
         self.assertEqual(logic.spoken(drill), f"Ćwiczenie. {text}")
         trial = {"headline": "TEST: raz", "test": True, "exercise": True, "area": None}
-        self.assertEqual(logic.spoken(trial), "Próba. raz.")
+        self.assertEqual(logic.spoken(trial), "Próba. Raz.")
+        trial["headline"] = "TEST: próba alarmu"
+        self.assertEqual(logic.spoken(trial), "Próba alarmu.")
 
     def test_chosen_text(self):
         """Krócej albo inaczej tylko na życzenie, a zapowiedź zostaje zawsze."""
@@ -521,7 +523,7 @@ class LogicTest(unittest.TestCase):
         self.assertEqual(list(logic.on_screen(same).values()), ["Kraków", "Zostań."])
 
     def test_pace(self):
-        default = {"speed": 10.0, "pause": 3.0, "measured": {}}
+        default = {"speed": 10.0, "pause": 2.0, "measured": {}}
         default |= {"mode": "full", "own": ""}
         for broken in (None, [], {"speed": "x", "pause": True, "measured": 5}):
             self.assertEqual(logic.clean_pace(broken), default)

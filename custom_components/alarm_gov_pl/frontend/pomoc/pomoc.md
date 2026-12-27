@@ -4,7 +4,7 @@
 
 Bez tego ostrzeżenia widać tylko w tym widoku.
 
-1. W zakładce **Ustawienia** kliknij **+ Dodaj osobę**.
+1. Otwórz **Ustawienia → Telefony** i kliknij **+ Dodaj osobę**.
 2. Wybierz z listy **Ostrzeżenia dla Polski – na telefon**.
 3. Wskaż telefon i obszar („Zmiana ostrzeżenia”), potem zapisz.
 
@@ -12,13 +12,13 @@ Dla każdej osoby zrób osobną automatyzację. Wtedy każdy ma własne poziomy,
 
 ## 2. Wyślij próbę
 
-W zakładce **Ustawienia** kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
+W zakładce **Ustawienia**, pod listą, kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
 
 Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, więc w ustawieniach powiadomienia włącz **Czytaj głośne na głos**. Czytanie działa mimo wyciszenia. Telefon czyta całą treść, domyślnie 3 razy, a „Potwierdzam” przerywa. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
 
 ## 3. Ustaw syrenę w telefonie (Android)
 
-1. W zakładce **Ustawienia** kliknij **Pobierz dźwięk** i przenieś plik do folderu `Notifications`.
+1. W **Ustawienia → Telefony** kliknij **Pobierz dźwięk** i przenieś plik do folderu `Notifications`.
 2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
 3. Aplikacja Home Assistant → **Ustawienia → Aplikacja towarzysząca → Kanały powiadomień → alarm_stream**.
 4. Dotknij **Dźwięk** i wybierz syrenę.
@@ -28,13 +28,13 @@ Na iPhonie P1 przychodzi jako powiadomienie krytyczne, z domyślnym dźwiękiem.
 
 ## 4. Dodaj alarm w domu
 
-Syrena na głośnikach, światła w kolorze ostrzeżenia i plansza na ekranach. Kliknij **+ Dodaj alarm** i wybierz **Ostrzeżenia dla Polski – alarm w domu**. Wystarczy jeden na dom.
+Syrena na głośnikach, światła w kolorze ostrzeżenia i plansza na ekranach. Otwórz **Ustawienia → Dom**, kliknij **+ Dodaj alarm** i wybierz **Ostrzeżenia dla Polski – alarm w domu**. Wystarczy jeden na dom.
 
 Po zapisaniu zrób próbę P1 i **popatrz na żarówki**. Niektóre zgłaszają, że świecą, choć nie świecą.
 
 ## 5. Wybierz, co i jak czytać na głos
 
-W zakładce **Ustawienia** jest karta **Czytanie na głos**, wspólna dla telefonów i głośników.
+Otwórz **Ustawienia → Czytanie na głos**. To jedno ustawienie, wspólne dla telefonów i głośników.
 
 - **Co czytać:** pełna treść słowo w słowo, skrócona, tytuł i obszar albo własna. Własną układasz ze słów i wstawek, np. **{tytuł}**. Pod spodem widać, jak zabrzmi i ile potrwa.
 - **Zmierz tempo:** wybierz, kto czyta, a gdy głos skończy, dotknij **Skończył**. Zrób to dla telefonu i dla głośników. Wspólne tempo wyznacza najwolniejszy.
@@ -44,7 +44,7 @@ Próba jest bez syreny i świateł. W prawdziwym alarmie przed każdym czytaniem
 
 ## 6. Włącz planszę na tablecie
 
-W zakładce **Ustawienia** zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
+W **Ustawienia → Dom** zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
 
 ## 7. Dodaj kartę na dashboard
 
@@ -77,7 +77,7 @@ To uzupełnienie syren, Alertu RCB i aplikacji ALARM.SOIA, a nie ich zamiennik. 
 
 ## Telefon milczy
 
-- W karcie **Powiadomienia** sprawdź, czy przy telefonie jest **włączone**.
+- W **Ustawienia → Telefony** sprawdź, czy przy telefonie jest **włączone**.
 - **Zmień ustawienia** → wybierz telefon → **Dodatkowo** → **Odbieraj próby**. Bez tego próba nie przyjdzie.
 - W telefonie sprawdź, czy aplikacja Home Assistant może wysyłać powiadomienia. Integracja nie wie, że są zablokowane.
 
@@ -87,7 +87,7 @@ Ustaw syrenę i głośność budzika według „Pierwsze kroki”, punkt 3. Spra
 
 ## Czytania nakładają się albo przerwa jest za długa
 
-W zakładce **Ustawienia**, w karcie **Czytanie na głos**, kliknij **Zmierz tempo**. Gdy głos skończy, dotknij **Skończył**. Potem sprawdź wynik przyciskiem **Posłuchaj 2 razy z przerwą**. Tempo i przerwę poprawisz też suwakami.
+W **Ustawienia → Czytanie na głos** kliknij **Zmierz tempo**. Gdy głos skończy, dotknij **Skończył**. Potem sprawdź wynik przyciskiem **Posłuchaj 2 razy z przerwą**. Tempo i przerwę poprawisz też suwakami.
 
 ## Nie widać planszy
 

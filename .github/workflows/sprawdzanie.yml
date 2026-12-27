@@ -31,6 +31,7 @@ jobs:
       - run: node --check custom_components/alarm_gov_pl/frontend/odswiez.js
       - run: node --check custom_components/alarm_gov_pl/frontend/stan.js
       - run: node --check custom_components/alarm_gov_pl/frontend/czytanie.js
+      - run: node --check custom_components/alarm_gov_pl/frontend/sekcje.js
       - run: node tests/test_plansza.js
       - run: node tests/test_pomoc.mjs
       - run: node tests/test_karta.mjs
