@@ -14,7 +14,7 @@
 ## Najciekawsze
 
 - 🗺️ **Mapa Polski**, na której świecą powiaty z ostrzeżeniem.
-- 📱 **P1 dzwoni jak budzik**, aż ktoś kliknie „Potwierdzam”.
+- 📱 **P1 dzwoni jak budzik** i czyta całą treść ostrzeżenia, domyślnie 3 razy. „Potwierdzam” przerywa.
 - 🔊 **Syrena na głośnikach** i światła w kolorze ostrzeżenia.
 - 🖥️ **Plansza na cały ekran**, np. na tablecie w kuchni.
 - 🚗 **W podróży** telefon ostrzega o powiecie, w którym jesteś.
@@ -25,7 +25,7 @@
 
 - **Ostrzeżenia dla Twojej okolicy:** gmina, powiat, województwo lub cały kraj, tyle obszarów, ile chcesz.
 - **Widok „Alerty”** w menu bocznym: mapa kraju, ustawienia, historia z filtrami i [pomoc](#pomoc).
-- **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni jak budzik i powtarza się do potwierdzenia, także na głos.
+- **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni jak budzik i powtarza się domyślnie 3 razy (najwyżej 6), także na głos. „Potwierdzam” przerywa od razu.
 - **Alarm w domu:** syrena i komunikat głosowy na głośnikach, światła w kolorze ostrzeżenia.
 - **Karta na dashboard**, dodawana z listy, bez kodu.
 - **Mapa Polski na całą zakładkę**, z trwającymi ostrzeżeniami i historią z całego kraju.
@@ -208,7 +208,7 @@ Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podo
 
 [![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Ftelefon.yaml)
 
-Wszystko wybierasz z list i suwaków: telefony, obszary, poziomy, głośne poziomy, powtarzanie do potwierdzenia, czytanie na głos i dodatkowe akcje. Dla każdej osoby zrób osobną automatyzację.
+Wszystko wybierasz z list i suwaków: telefony, obszary, poziomy, głośne poziomy, liczbę powtórzeń, czytanie na głos i dodatkowe akcje. Dla każdej osoby zrób osobną automatyzację.
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-telefon.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-telefon.png" width="420" alt="Ustawienia powiadomień na telefon"></a>
 
@@ -409,7 +409,7 @@ Pomysły, decyzje i próby w prawdziwym domu są moje, a kod powstaje we współ
 
 *The pictures above show sample data and the Polish interface: the map, phone alerts, the full-screen board, the household safety check, settings and the MeshCore question. The phone notifications are previews, not real screenshots.*
 
-Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring until acknowledged, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
+Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring and read the warning aloud, three times by default, until acknowledged, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
 
 The ideas, decisions and real-home testing are mine; the code is written together with AI (Claude) and tested automatically on every change. There has been no independent security audit. Ideas and bug reports are welcome in [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
 
