@@ -1,0 +1,120 @@
+"""Strona „Alerty” w prawdziwej przeglądarce, z Home Assistantem na niby. Wymaga playwright."""
+
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import threading
+import unittest
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).parents[1]
+PAGE = """<!doctype html><meta charset="utf-8"><body><script type="module">
+const P = [{ id: "person.a", name: "Ala" }, { id: "person.b", name: "Olek" }];
+const answers = {
+  "blueprint/list": {}, "alarm_gov_pl/colors": {}, "alarm_gov_pl/copies": [], "alarm_gov_pl/areas": [], "alarm_gov_pl/mine": { areas: ["1261"], badge: true, level: "P2", observed: [], phones: {}, people: [], others: [] },
+  "alarm_gov_pl/screens": [{ id: 1, name: "Ala", selected: true, silence: true, admin: true }],
+  "alarm_gov_pl/pace": { mode: "full", own: "", speed: 10, pause: 2, measured: {}, voices: [], texts: [] },
+};
+const connection = {
+  addEventListener() {}, removeEventListener() {},
+  subscribeMessage: async (send, message) => {
+    if (message.type === "alarm_gov_pl/household") send({ safety: { on: false, level: "P1", who: [], remind: 5 }, drill: { on: false, week: 1, day: 5, time: "12:00", owner: "", who: [] }, people: P, everyone: P });
+    return () => {};
+  },
+};
+const hass = {
+  user: { is_admin: true, name: "Ala" }, themes: {}, config: { version: "2026.12.3" }, connection,
+  services: location.search.includes("mesh") ? { meshcore: {} } : {}, devices: { d: { name: "Ostrzeżenia Kraków" } },
+  entities: { "sensor.a": { platform: "alarm_gov_pl", entity_id: "sensor.a", device_id: "d" } },
+  states: { "sensor.a": { state: "0", attributes: { alerts: [], teryt: "1261", history: [], acknowledgements: [] } } },
+  callWS: async ({ type }) => { if (type in answers) return structuredClone(answers[type]); throw new Error(type); },
+};
+// Tak robi Home Assistant: element i dane są, zanim plik strony się wczyta
+const panel = document.createElement("alarm-gov-pl-panel");
+panel.narrow = innerWidth < 870;
+panel.hass = hass;
+document.body.append(panel);
+await import("/custom_components/alarm_gov_pl/frontend/panel.js?v=1.2.3");
+window.ready = true;
+</script>"""
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        if self.path.split("?")[0] != "/":
+            super().do_GET()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(PAGE.encode())
+
+
+class PanelTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(
+            ("127.0.0.1", 0), partial(Handler, directory=ROOT)
+        )
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.play = sync_playwright().start()
+        cls.browser = cls.play.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.play.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def open(self, query="", width=1200):
+        page = self.browser.new_page(viewport={"width": width, "height": 900})
+        page.set_default_timeout(5000)
+        self.addCleanup(page.close)
+        errors = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        self.addCleanup(lambda: self.assertEqual(errors, []))
+        page.goto(f"http://127.0.0.1:{self.server.server_port}/?{query}")
+        page.wait_for_function("window.ready")
+        return page
+
+    def test_page_opens_when_the_file_loads_late(self):
+        page = self.open()
+        page.get_by_role("button", name="Mapa", exact=True).wait_for()
+        page.locator("text=Kraków").first.wait_for()
+
+    def test_page_opens_without_the_settings_file(self):
+        page = self.browser.new_page()
+        self.addCleanup(page.close)
+        page.route("**/sekcje.js*", lambda route: route.abort())
+        page.goto(f"http://127.0.0.1:{self.server.server_port}/")
+        page.get_by_role("button", name="Ustawienia", exact=True).click()
+        page.locator("text=Nie udało się wczytać ustawień").wait_for()
+
+    def test_settings(self):
+        page = self.open("mesh")
+        page.get_by_role("button", name="Ustawienia", exact=True).click()
+        self.assertEqual(page.locator(".secs>button:visible").count(), 6)
+        page.locator(".secs>button", has_text="Integracja").click()
+        page.locator("text=wersja 1.2.3").wait_for()
+        self.assertEqual(page.locator(".secs>.in:visible").count(), 1)
+
+    def test_settings_on_phone(self):
+        page = self.open(width=390)
+        page.get_by_role("button", name="Ustawienia", exact=True).click()
+        page.locator(".secs.tight").wait_for()
+        self.assertEqual(
+            page.locator(".secs>button:visible").count(), 5
+        )  # bez MeshCore
+        self.assertEqual(page.locator(".secs>.in:visible").count(), 0)
+        self.assertEqual(page.locator(".secs>button[aria-expanded=true]").count(), 0)
+        page.locator(".secs>button", has_text="Dom").first.click()
+        self.assertEqual(page.locator(".secs>.in:visible").count(), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

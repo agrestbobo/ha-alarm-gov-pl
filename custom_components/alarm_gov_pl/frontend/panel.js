@@ -167,6 +167,11 @@ class AlarmGovPlPanel extends HTMLElement {
     }
   }
 
+  // Home Assistant tworzy widok, zanim ten plik się wczyta do końca. Dane czekają wtedy obok setterów i bez tego strona byłaby pusta
+  connectedCallback() {
+    for (const key of ["narrow", "hass"]) if (Object.hasOwn(this, key)) { const value = this[key]; delete this[key]; this[key] = value; }
+  }
+
   set narrow(value) {
     this._narrow = value;
     this._root?.classList.toggle("narrow", !!value);

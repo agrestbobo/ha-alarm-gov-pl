@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: pip install pyyaml pillow
+      - run: pip install pyyaml pillow playwright
       - run: python tests/test_logic.py
       - run: python tests/test_source.py
       - run: python tests/test_koniec.py
@@ -37,6 +37,8 @@ jobs:
       - run: node tests/test_karta.mjs
       - run: node tests/test_mapa.mjs
       - run: node tests/test_czas.mjs
+      - run: playwright install --with-deps chromium
+      - run: python tests/test_panel.py
 
   home-assistant:
     runs-on: ubuntu-latest
