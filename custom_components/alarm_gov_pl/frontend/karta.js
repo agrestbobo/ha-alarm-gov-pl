@@ -41,6 +41,14 @@ export function summarize(hass, config) {
   };
 }
 
+// Karta z pamięci przeglądarki bywa na stronie wcześniej niż integracja
+export function waiting(hass, data) {
+  const { components, state } = hass.config || {};
+  const starting = !!state && state !== "RUNNING";
+  if (components && !components.includes("alarm_gov_pl")) return starting ? "start" : "broken";
+  return starting && !data.alerts.length && (data.missing.length > 0 || !data.areas.length) ? "start" : "";
+}
+
 const CSS = `
 ha-card{padding:12px 16px;display:grid;gap:10px;height:100%;box-sizing:border-box;align-content:center;font-size:14px;line-height:1.4}
 ha-card.open{cursor:pointer}ha-card:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
@@ -170,9 +178,12 @@ class AlarmGovPlCard extends HTMLElement {
     } catch (err) { /* zostają domyślne */ }
   }
 
-  _head({ alerts, missing, areas }) {
+  _head({ alerts, missing, areas }, wait) {
     const state = el("span");
-    if (alerts.length) {
+    if (wait) {
+      state.textContent = wait === "broken" ? "Nie działają" : "Uruchamianie";
+      state.style.color = wait === "broken" ? "var(--error-color,#c62828)" : "var(--secondary-text-color)";
+    } else if (alerts.length) {
       const color = this._colors[alerts[0].priority] || this._colors.P1;
       state.className = "badge";
       state.textContent = running(alerts.length);
@@ -186,12 +197,13 @@ class AlarmGovPlCard extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config) return;
-    if (!this._colorsLoaded && !this._colorsAsked) {
+    const data = summarize(this._hass, this._config);
+    const wait = waiting(this._hass, data);
+    if (!wait && !this._colorsLoaded && !this._colorsAsked) {
       this._colorsAsked = true;
       this._loadColors();
     }
-    const data = summarize(this._hass, this._config);
-    const key = `${new Date().toDateString()} ${JSON.stringify(data)}`; // o północy „dziś” znaczy co innego
+    const key = `${wait} ${new Date().toDateString()} ${JSON.stringify(data)}`; // o północy „dziś” znaczy co innego
     if (key === this._key) return;
     this._key = key;
     this._data = data;
@@ -207,7 +219,15 @@ class AlarmGovPlCard extends HTMLElement {
       return row;
     });
     if (data.alerts.length > max) rows.push(el("div", { className: "muted" }, `Kolejnych ostrzeżeń: ${data.alerts.length - max}`));
-    if (!data.areas.length) {
+    if (wait) {
+      const broken = wait === "broken";
+      const text = broken ? "Integracja się nie wczytała. Sprawdź ją w Ustawieniach." : "Trwa uruchamianie Home Assistant";
+      if (header) rows.push(el("div", { className: "muted" }, text));
+      else {
+        rows.push(el("div", { className: "row" }, broken ? icon("mdi:shield-off", "var(--error-color,#c62828)") : icon("mdi:timer-sand", "var(--secondary-text-color)"),
+          el("div", {}, broken && el("div", { className: "title" }, "Ostrzeżenia nie działają"), el("div", { className: "muted" }, text))));
+      }
+    } else if (!data.areas.length) {
       rows.push(el("div", { className: "row" }, icon("mdi:map-marker-question", "var(--secondary-text-color)"), el("div", {}, "Nie ma wybranego obszaru")));
     } else if (header && !data.alerts.length) {
       rows.push(el("div", { className: "muted" }, (data.missing.length ? data.missing : data.areas).join(", ")));
@@ -219,7 +239,7 @@ class AlarmGovPlCard extends HTMLElement {
         el("div", {}, el("div", { className: "title" }, "Brak ostrzeżeń"), el("div", { className: "muted" }, data.areas.join(", ")))));
     }
 
-    if (header) rows.unshift(this._head(data));
+    if (header) rows.unshift(this._head(data, wait));
     const card = el("ha-card", { className: header ? "with-head" : "" }, ...rows);
     if (!noTap && this._hass.panels?.[PANEL]) {
       card.classList.add("open");
@@ -234,7 +254,8 @@ class AlarmGovPlCard extends HTMLElement {
     }
     this.shadowRoot.replaceChildren(el("style", {}, CSS), card);
 
-    const hidden = !!this._config.hide_ok && !this._preview && data.areas.length > 0 && !data.alerts.length && !data.missing.length;
+    const quiet = wait ? wait === "start" : data.areas.length > 0 && !data.alerts.length && !data.missing.length;
+    const hidden = !!this._config.hide_ok && !this._preview && quiet;
     if (hidden !== this.hidden) {
       this.hidden = hidden;
       this.dispatchEvent(new CustomEvent("card-visibility-changed", { detail: { value: !hidden }, bubbles: true, composed: true }));

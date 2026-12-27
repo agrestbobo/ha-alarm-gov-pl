@@ -49,6 +49,7 @@ from .panel import (
 )
 from .radio import async_get_radio
 from .stan import METER
+from .zasob import async_add_resource, async_remove_resource
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
@@ -260,6 +261,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) -
     entry.async_on_unload(async_at_started(hass, coordinator.async_start_events))
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await async_update_panel(hass)
+    await async_add_resource(hass)
     return True
 
 
@@ -272,6 +274,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) 
     """Usuń zapamiętane komunikaty."""
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
     await async_update_panel(hass, removed=entry.entry_id)
+    others = hass.config_entries.async_entries(DOMAIN)
+    if all(other.entry_id == entry.entry_id for other in others):
+        await async_remove_resource(hass)
 
 
 async def _async_reload(hass: HomeAssistant, entry: AlarmGovPlConfigEntry) -> None:

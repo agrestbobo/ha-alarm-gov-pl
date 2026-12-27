@@ -147,6 +147,7 @@ Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsz
 
 **Edytuj dashboard → Dodaj kartę → Ostrzeżenia dla Polski.** Bez kodu, wszystko z list:
 
+- podczas startu pokazuje „Trwa uruchamianie Home Assistant”, a gdy integracja się nie wczyta, mówi o tym wprost (przy dashboardach w plikach YAML dodaj zasób `/alarm_gov_pl_karta/karta.js`, typ `module`),
 - nagłówek „Alerty” z liczbą trwających ostrzeżeń w kolorze najwyższego poziomu (da się wyłączyć),
 - jeden lub kilka obszarów, razem bez powtórzeń,
 - poziomy i liczba ostrzeżeń naraz, opcjonalnie z instrukcją, co robić,

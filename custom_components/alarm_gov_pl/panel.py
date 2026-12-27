@@ -23,6 +23,7 @@ from .obszary import async_get_areas
 from .osoby import async_get_people
 from .source import async_get_source
 from .stan import async_usage
+from .zasob import async_serve_card
 
 _REGISTERED = f"{DOMAIN}_panel"
 COPIES = f"{DOMAIN}_kopie"
@@ -36,6 +37,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     )
     for script in ("plansza", "karta", "mapa", "menu", "odswiez"):
         frontend.add_extra_js_url(hass, f"/{DOMAIN}/{script}.js?v={VERSION}")
+    await async_serve_card(hass)
     websocket_api.async_register_command(hass, _ws_version)
     websocket_api.async_register_command(hass, _ws_usage)
     websocket_api.async_register_command(hass, _ws_details)

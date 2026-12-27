@@ -7,7 +7,7 @@ globalThis.window = {};
 const defined = {};
 globalThis.customElements = { get: (name) => defined[name], define: (name, type) => { defined[name] = type; } };
 const code = readFileSync(new URL("../custom_components/alarm_gov_pl/frontend/karta.js", import.meta.url), "utf8");
-const { readable, running, summarize } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const { readable, running, summarize, waiting } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 
 const alert = (identifier, priority) => ({ identifier, priority, sent: "2026-12-23T18:00:00Z" });
 const hass = { entities: {}, devices: {}, states: {} };
@@ -43,4 +43,12 @@ assert.deepStrictEqual(Object.keys(Card.getStubConfig(hass)).sort(), [...fields]
 assert.strictEqual(window.customCards.length, 1);
 assert.deepStrictEqual([1, 2, 5, 12, 22].map(running), ["1 trwa", "2 trwają", "5 trwa", "12 trwa", "22 trwają"]);
 assert.deepStrictEqual(["#fbc02d", "#e53935"].map(readable), ["#000", "#fff"]);
+// Karta z pamięci przeglądarki: Home Assistant wstaje, integracja jeszcze nie albo wcale
+const at = (state, components, data) => waiting({ config: { state, components } }, data);
+const none = { areas: [], missing: [], alerts: [] }, silent = { areas: ["a"], missing: ["a"], alerts: [] };
+const fine = { areas: ["a"], missing: [], alerts: [] }, alarm = { ...silent, alerts: [{}] };
+assert.deepStrictEqual([at("STARTING", [], none), at("RUNNING", [], none)], ["start", "broken"]);
+assert.deepStrictEqual([none, silent, fine, alarm].map((data) => at("STARTING", ["alarm_gov_pl"], data)), ["start", "start", "", ""]);
+assert.deepStrictEqual([none, silent].map((data) => at("RUNNING", ["alarm_gov_pl"], data)), ["", ""]);
+assert.strictEqual(waiting({}, none), "");
 console.log("OK");
