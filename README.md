@@ -64,6 +64,8 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 6. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „Dodaj telefon”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
 7. Kliknij **Próba P2** i sprawdź, czy telefon się odezwał. [Więcej o powiadomieniach](#powiadomienia-na-telefon)
 
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/dodawanie-obszaru.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/dodawanie-obszaru.png" width="420" alt="Wybór powiatu przy dodawaniu obszaru"></a>
+
 Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wybranego obszaru (przy konfiguracji i pobieraniu historii).
 
 **Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta. Otwarte strony, także na tabletach, odświeżą się same. Gdy ktoś coś pisze albo jest w ustawieniach, zobaczy pasek z przyciskiem „Odśwież”. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
@@ -198,6 +200,8 @@ Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podo
 
 Wszystko wybierasz z list i suwaków: telefony, obszary, poziomy, głośne poziomy, powtarzanie do potwierdzenia, czytanie na głos i dodatkowe akcje. Dla każdej osoby zrób osobną automatyzację.
 
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-telefon.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-telefon.png" width="420" alt="Ustawienia powiadomień na telefon"></a>
+
 Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „Potwierdzono o…” i zapisuje w widoku, kto przeczytał ostrzeżenie. Na Androidzie powiadomienie samo znika o godzinie końca ostrzeżenia. Gdy zmieni się poziom, tytuł to mówi, np. „P2 (było P1)”. Kto dostał ostrzeżenie, dostaje też wiadomość o obniżeniu i odwołaniu, nawet gdy niższego poziomu nie ma wybranego. Możesz też wywołać akcję `alarm_gov_pl.potwierdz` z własnej automatyzacji.
 
 ### Ile razy ma dzwonić
@@ -237,6 +241,8 @@ Syrena na głośnikach, światła i plansza. Wystarczy jedna automatyzacja na do
 Gdy w trakcie alarmu przyjdzie nowe ostrzeżenie, co najmniej tak samo pilne, przejmuje alarm: nowa treść, kolor i plansza, a czas liczy się od początku. Mniej pilne trafia tylko na telefon. Zmiana treści tego samego ostrzeżenia nie przerywa syreny, chyba że wzrósł poziom.
 
 Własny przycisk wyciszający, np. pilot przy łóżku, zrobisz akcją `alarm_gov_pl.potwierdz` bez podawania identyfikatora. Wycisza wtedy wszystkie ostrzeżenia z ostatniej godziny.
+
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-dom.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-dom.png" width="420" alt="Ustawienia alarmu w domu: głośniki i światła"></a>
 
 ### Jakie światła
 
@@ -287,6 +293,8 @@ Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajes
 | Kraków | Rodzina | P1 | od razu |
 
 Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pochodzi z Twojego węzła, a obszarów ze słownika alarm.gov.pl. Obie odświeżają się po otwarciu widoku Alerty.
+
+<a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-meshcore.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-meshcore.png" width="420" alt="Ustawienia kanałów MeshCore"></a>
 
 **Regiony kanałów (nieobowiązkowe).** Jeśli na Twoim kanale używa się regionu, dodaj w schemacie parę kanał i region, na przykład #malopolskie → `pl-ma` i #polska → `pl`. Wiadomość przekazują wtedy tylko przekaźniki, które mają ten region, i nie rozchodzi się po całej sieci. Kanał bez pary nadaje bez regionu. Nazwy na liście pochodzą z ustaleń społeczności MeshCore Polska, inne możesz wpisać ręcznie. Zły region sprawi, że wiadomość może nigdzie nie dotrzeć. Wymaga integracji MeshCore 2.7 lub nowszej.
 
