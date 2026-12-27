@@ -485,7 +485,15 @@ async def test_reading_pace(hass, hass_ws_client, house):
     )
     assert "Nie widzę" in await ask(action="try", voice="mobile_app_iphone")
 
-    await ask(action="set", speed=20)
+    seen = await ask(action="preview", mode="own", own="Hej. {tytuł}, do {do kiedy}")
+    assert seen["preview"] == "Hej. Silny wiatr, do dziś, 23:00"
+    assert seen["mode"] == "full"  # podgląd niczego nie zapisuje
+    await ask(action="set", mode="title")
+    await ask(action="try", voice="dom", times=2)
+    assert spoken[-1].data["message"].endswith("powiat wielicki.")
+    await ask(action="stop")
+    calls["media_player.media_stop"].clear()
+    await ask(action="set", speed=20, mode="full")
     await ask(action="try", voice="dom", times=2)
     assert spoken[-1].data["message"] == text
     assert not sirens(calls)

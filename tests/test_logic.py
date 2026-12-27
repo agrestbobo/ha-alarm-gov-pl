@@ -486,6 +486,30 @@ class LogicTest(unittest.TestCase):
         trial = {"headline": "TEST: raz", "test": True, "exercise": True, "area": None}
         self.assertEqual(logic.spoken(trial), "Próba. raz.")
 
+    def test_chosen_text(self):
+        """Krócej albo inaczej tylko na życzenie, a zapowiedź zostaje zawsze."""
+        alert = {
+            "headline": "Atak",
+            "area": "Kraków {instrukcja}",
+            "instruction": "Idź do schronu. " * 40,
+            "priority": "P1",
+            "type": "updated",
+            "exercise": True,
+        }
+        say = lambda *more: logic.spoken(alert, *more)  # noqa: E731
+        start = "Ćwiczenie. Zmiana ostrzeżenia. "
+        self.assertEqual(say("title"), start + "Atak. Kraków {instrukcja}.")
+        short = say("short")
+        self.assertTrue(short.endswith("Idź do schronu. Dalszy ciąg w widoku Alerty."))
+        self.assertLess(len(short), 420)
+        own = say(
+            "own", "Hej! {poziom} {tytuł}, {obszar}, {do kiedy}. {x}", "dziś, 23:00"
+        )
+        self.assertEqual(
+            own, start + "Hej! P1 Atak, Kraków {instrukcja}, dziś, 23:00. {x}"
+        )
+        self.assertEqual(say("own", "  "), say())
+
     def test_notification_always_fits(self):
         counties = ", ".join(f"powiat łąkowy{i}" for i in range(400))
         alert = {"area": f"cały kraj ({counties})", "instruction": "Żółć. " * 900}
@@ -498,10 +522,15 @@ class LogicTest(unittest.TestCase):
 
     def test_pace(self):
         default = {"speed": 10.0, "pause": 3.0, "measured": {}}
+        default |= {"mode": "full", "own": ""}
         for broken in (None, [], {"speed": "x", "pause": True, "measured": 5}):
             self.assertEqual(logic.clean_pace(broken), default)
-        found = logic.clean_pace({"speed": 99, "pause": 0, "measured": {"a": 13}})
-        self.assertEqual(found, {"speed": 20.0, "pause": 1.0, "measured": {"a": 13.0}})
+        found = logic.clean_pace(
+            {"speed": 99, "pause": 0, "measured": {"a": 13}, "mode": "x"}
+        )
+        self.assertEqual(
+            found, default | {"speed": 20.0, "pause": 1.0, "measured": {"a": 13.0}}
+        )
         # Liczy się najwolniejszy głos i zapas
         self.assertEqual(logic.slowest({"a": 13, "b": 16}), 11.0)
         self.assertEqual(logic.slowest({"a": 4}), 5.0)

@@ -55,7 +55,6 @@ from .logic import (
     on_screen,
     rank,
     replaced_at,
-    spoken,
     still_active,
     what_changed,
 )
@@ -344,7 +343,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "test": test,
         }
         self.latest = data
-        voice = spoken(data)
+        voice = self.pace.voice(data)
         colors = event_colors(event.priority, self.colors.colors)
         payload = {
             **data,

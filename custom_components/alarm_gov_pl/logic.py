@@ -759,11 +759,22 @@ def whole_sentences(text: str, limit: int) -> str:
     return (found[1] if found else part.rsplit(" ", 1)[0] + "…") + MORE
 
 
-def spoken(alert: dict[str, Any]) -> str:
+VOICES = ("full", "short", "title", "own")
+_FIELDS = re.compile(r"\{(poziom|tytu[łl]|obszar|instrukcja|do kiedy)\}")
+
+
+def _sentences(*parts: Any) -> str:
+    texts = [text for part in parts if (text := str(part or "").strip())]
+    return " ".join(text if text[-1] in ".!?:…" else f"{text}." for text in texts)
+
+
+def spoken(
+    alert: dict[str, Any], mode: str = "full", own: str = "", until: str = ""
+) -> str:
     """Co czytać na głos, jednakowo na telefonie i na głośnikach.
 
-    Tytuł, obszar i instrukcja są słowo w słowo od nadawcy. Od nas jest tylko
-    zapowiedź na początku.
+    Domyślnie tytuł, obszar i instrukcja słowo w słowo od nadawcy. Krócej albo inaczej
+    tylko wtedy, gdy użytkownik sam tak wybrał. Zapowiedź na początku jest zawsze.
     """
     start, headline = "", str(alert.get("headline") or "").strip()
     if alert.get("test"):
@@ -772,9 +783,24 @@ def spoken(alert: dict[str, Any]) -> str:
         start = "Ćwiczenie. "
     if alert.get("type") == TYPE_UPDATED:
         start += "Zmiana ostrzeżenia. "
-    parts = [headline, alert.get("area"), alert.get("instruction")]
-    parts = [text for part in parts if (text := str(part or "").strip())]
-    body = " ".join(text if text[-1] in ".!?:" else f"{text}." for text in parts)
+    area, instruction = alert.get("area"), str(alert.get("instruction") or "")
+    body = ""
+    if mode == "title":
+        body = _sentences(headline, area)
+    elif mode == "short":
+        body = _sentences(headline, area, whole_sentences(instruction, 330))
+    elif mode == "own":
+        values = {
+            "poziom": alert.get("priority"),
+            "obszar": area,
+            "instrukcja": instruction,
+            "do kiedy": until,
+        }
+        body = _FIELDS.sub(
+            lambda found: str(values.get(found[1], headline) or "").strip(), own
+        ).strip()
+    # Pusty własny tekst nie może uciszyć alarmu
+    body = body or _sentences(headline, area, instruction)
     return whole_sentences(start + body, 3000)
 
 
@@ -803,6 +829,8 @@ def clean_pace(data: Any) -> dict[str, Any]:
     return {
         "speed": number(data.get("speed"), 5, 20, DEFAULT_SPEED),
         "pause": number(data.get("pause"), 1, 15, 3.0),
+        "mode": data.get("mode") if data.get("mode") in VOICES else "full",
+        "own": str(data.get("own") or "")[:500],
         "measured": {
             str(key): number(value, 4, 40, DEFAULT_SPEED)
             for key, value in (measured if isinstance(measured, dict) else {}).items()

@@ -10,13 +10,13 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.storage import Store
-from homeassistant.util import slugify
+from homeassistant.util import dt as dt_util, slugify
 
 from .api import AlarmGovPlError
 from .board import home_alarms
 from .const import DOMAIN, EVENT_ALERT
 from .czytanie import async_get_reading
-from .logic import clean_pace, reading_seconds, slowest, spoken
+from .logic import VOICES, clean_pace, reading_seconds, slowest, spoken
 from .source import async_get_source
 
 _DATA = f"{DOMAIN}_tempo"
@@ -24,6 +24,7 @@ _SPEAKERS = "dom"
 _SAMPLE = "przyklad"
 _START = "Próba. Nie ma zagrożenia. "
 _EXAMPLE = {
+    "priority": "P2",
     "headline": "Silny wiatr",
     "area": "Kraków, powiat krakowski, powiat wielicki",
     "instruction": (
@@ -57,6 +58,7 @@ class Pace:
         self._hass = hass
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.tempo")
         self.settings = clean_pace({})
+        self._alerts: dict[str, dict[str, Any]] = {}
         self._trial: tuple[str, asyncio.Task[None]] | None = None
 
     async def async_load(self) -> None:
@@ -72,6 +74,18 @@ class Pace:
     def seconds(self, text: str) -> float:
         """Ile potrwa czytanie tego tekstu."""
         return reading_seconds(text, self.settings["speed"])
+
+    def voice(self, alert: dict[str, Any], chosen: dict[str, Any] | None = None) -> str:
+        """Co czytać, według wyboru w karcie."""
+        chosen = chosen or self.settings
+        end = dt_util.parse_datetime(str(alert.get("expires") or ""))
+        until = ""
+        if end:
+            end, today = dt_util.as_local(end), dt_util.now().date()
+            days = {0: "dziś", 1: "jutro"}
+            day = days.get((end.date() - today).days, f"{end:%d.%m}")
+            until = f"{day}, {end:%H:%M}"
+        return spoken(alert, chosen["mode"], chosen["own"], until)
 
     def _home(self) -> tuple[list[str], str]:
         component = self._hass.data.get("automation")
@@ -125,9 +139,12 @@ class Pace:
             ],
         }
 
-    async def _text(self, identifier: str) -> str:
+    async def _alert(self, identifier: str) -> dict[str, Any]:
         if identifier == _SAMPLE:
-            return _START + spoken(_EXAMPLE)
+            end = dt_util.now().replace(hour=23, minute=0)
+            return {**_EXAMPLE, "expires": end.isoformat()}
+        if identifier in self._alerts:
+            return self._alerts[identifier]
         if identifier not in self._history():
             raise ValueError("Nie ma już tego ostrzeżenia na liście")
         full = await async_get_source(self._hass).details(identifier)
@@ -135,8 +152,18 @@ class Pace:
             "headline": full.get("headline") or full.get("event"),
             "area": full.get("areaDesc"),
             "instruction": full.get("instruction"),
+            "priority": full.get("priority"),
+            "expires": full.get("expiresAt"),
         }
-        return _START + spoken(alert)
+        self._alerts[identifier] = alert
+        return alert
+
+    async def async_preview(
+        self, identifier: str, change: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Jak zabrzmi wybór, także jeszcze niezapisany."""
+        text = self.voice(await self._alert(identifier), clean_pace(change))
+        return {"preview": text, "preview_seconds": self.seconds(text)}
 
     async def async_try(
         self, voice: str, identifier: str, times: int
@@ -150,7 +177,9 @@ class Pace:
         ):
             raise ValueError("Trwa ostrzeżenie. Najpierw je potwierdź")
         await self.async_stop()
-        text = await self._text(identifier)
+        alert = await self._alert(identifier)
+        # Do pomiaru zawsze pełna treść, bo z krótkiej wynik byłby niedokładny
+        text = _START + (spoken(alert) if times == 1 else self.voice(alert))
         # Pierwsze czytanie od razu, żeby błąd był widoczny w karcie
         await self._speak(voice, text)
         wait = self.seconds(text) + self.settings["pause"]
@@ -228,10 +257,12 @@ def async_setup_pace(hass: HomeAssistant) -> None:
     {
         vol.Required("type"): f"{DOMAIN}/pace",
         vol.Optional("action", default="show"): vol.In(
-            ("show", "set", "try", "stop", "measure")
+            ("show", "set", "try", "stop", "measure", "preview")
         ),
         vol.Optional("speed"): vol.Coerce(float),
         vol.Optional("pause"): vol.Coerce(float),
+        vol.Optional("mode"): vol.In(VOICES),
+        vol.Optional("own"): vol.All(str, vol.Length(max=500)),
         vol.Optional("voice", default=""): str,
         vol.Optional("identifier", default=_SAMPLE): vol.All(str, vol.Length(max=120)),
         vol.Optional("times", default=1): vol.All(int, vol.Range(min=1, max=2)),
@@ -251,7 +282,11 @@ async def _ws_pace(
     pace, more = await async_get_pace(hass), {}
     try:
         if msg["action"] == "set":
-            await pace.async_set({k: msg[k] for k in ("speed", "pause") if k in msg})
+            keys = ("speed", "pause", "mode", "own")
+            await pace.async_set({key: msg[key] for key in keys if key in msg})
+        elif msg["action"] == "preview":
+            change = {key: msg[key] for key in ("mode", "own") if key in msg}
+            more = await pace.async_preview(msg["identifier"], change)
         elif msg["action"] == "try":
             more = await pace.async_try(msg["voice"], msg["identifier"], msg["times"])
         elif msg["action"] == "stop":

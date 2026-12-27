@@ -77,7 +77,7 @@ Ustaw syrenę i głośność budzika według „Pierwsze kroki”, punkt 3. Spra
 
 ## Czytania nakładają się albo przerwa jest za długa
 
-W zakładce **Ustawienia**, w karcie **Czas czytania na głos**, kliknij **Zmierz tempo**. Gdy głos skończy, dotknij **Skończył**. Potem sprawdź wynik przyciskiem **Posłuchaj 2 razy z przerwą**.
+W zakładce **Ustawienia**, w karcie **Czytanie na głos**, kliknij **Zmierz tempo**. Gdy głos skończy, dotknij **Skończył**. Potem sprawdź wynik przyciskiem **Posłuchaj 2 razy z przerwą**.
 
 ## Nie widać planszy
 

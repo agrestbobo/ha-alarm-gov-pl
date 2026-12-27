@@ -218,13 +218,15 @@ Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „P
 
 W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–5 razy, domyślnie 2, czyli razem trzy razy). Bez czytania na głos o przerwie decyduje **Powtarzaj co** (10–120 s).
 
-Z czytaniem jest tak samo na telefonie i na głośnikach: 12 sekund sygnału, cała treść (tytuł, obszar, instrukcja) słowo w słowo od nadawcy, krótka przerwa i od nowa. Od nas jest tylko „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia” na początku. Długi komunikat, ok. 600 znaków, trwa blisko minutę.
+Z czytaniem jest tak samo na telefonie i na głośnikach: 12 sekund sygnału, cała treść (tytuł, obszar, instrukcja) słowo w słowo od nadawcy, krótka przerwa i od nowa. Możesz wybrać krótszą albo własną. Od nas jest tylko „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia” na początku. Długi komunikat, ok. 600 znaków, trwa blisko minutę.
 
 Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
 
-### Czas czytania na głos
+### Czytanie na głos
 
-Każdy głos czyta trochę szybciej lub wolniej. W **Alerty → Ustawienia → Czas czytania na głos** kliknij **Zmierz tempo**, a gdy głos skończy, **Skończył**. Integracja sama ustawi tempo z zapasem. Jest jedno dla telefonów i głośników, liczy się najwolniejszy. Suwakami poprawisz tempo i przerwę, a **Posłuchaj 2 razy z przerwą** pokaże, czy powtórki się nie nakładają. Próba jest bez syreny i świateł, a prawdziwe ostrzeżenie ją przerywa.
+W **Alerty → Ustawienia → Czytanie na głos** wybierasz jedno dla telefonów i głośników, co mają czytać: pełną treść słowo w słowo (domyślnie), skróconą, tylko tytuł i obszar albo własny tekst, np. „Uwaga domownicy! {tytuł}. {obszar}.”. Wstawki: `{poziom}`, `{tytuł}`, `{obszar}`, `{instrukcja}`, `{do kiedy}`. Pod wyborem widać podgląd i czas. „Próba”, „Ćwiczenie” i „Zmiana ostrzeżenia” są zawsze na początku, a na ekranie zawsze jest pełna treść.
+
+Każdy głos czyta trochę szybciej lub wolniej. Tam też kliknij **Zmierz tempo**, a gdy głos skończy, **Skończył**. Integracja sama ustawi tempo z zapasem. Jest jedno dla telefonów i głośników, liczy się najwolniejszy. Suwakami poprawisz tempo i przerwę, a **Posłuchaj 2 razy z przerwą** pokaże, czy powtórki się nie nakładają. Próba jest bez syreny i świateł, a prawdziwe ostrzeżenie ją przerywa.
 
 ### Syrena przy P1
 

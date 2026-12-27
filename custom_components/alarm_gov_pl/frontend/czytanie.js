@@ -1,4 +1,4 @@
-// Karta „Czas czytania na głos”: jedno tempo i przerwa dla telefonów i głośników.
+// Karta „Czytanie na głos”: jedno tempo i przerwa dla telefonów i głośników.
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) if (key === "style" || key.startsWith("aria-") || key === "role") node.setAttribute(key, value); else node[key] = value;
@@ -9,11 +9,12 @@ const MUTED = "color:var(--secondary-text-color);font-size:14px", BTNS = "displa
 const number = (value) => value.toLocaleString("pl", { maximumFractionDigits: 1 });
 export const lasted = (sec) => (sec < 60 ? `${Math.round(sec)} s` : `${Math.floor(Math.round(sec) / 60)} min ${Math.round(sec) % 60} s`);
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
-const LONG = 620; // tyle znaków miał razem najdłuższy komunikat P1 z grudnia 2026
+const MODES = [["full", "Pełna treść, słowo w słowo"], ["short", "Skrócona, do ok. 300 znaków instrukcji"], ["title", "Tytuł i obszar"], ["own", "Własna treść"]];
+const FIELDS = ["{poziom}", "{tytuł}", "{obszar}", "{instrukcja}", "{do kiedy}"];
 
 export const card = ({ call, toast }) => {
   const root = el("section", { className: "card" });
-  let state = null, voice = "", text = "przyklad", trial = null, result = "";
+  let state = null, voice = "", text = "przyklad", trial = null, result = "", asked = 0;
 
   const send = async (data) => {
     try { state = { ...state, ...await call(data) }; return true; } catch (err) { toast(err.message || "Nie udało się"); return false; }
@@ -28,11 +29,36 @@ export const card = ({ call, toast }) => {
     return el("div", { style: "margin-top:12px" }, el("div", { style: "display:flex;justify-content:space-between;gap:12px" }, el("span", {}, name), value), input,
       ends && el("div", { style: `display:flex;justify-content:space-between;${MUTED}` }, el("span", {}, "wolniej"), el("span", {}, "szybciej")));
   };
-  const whole = () => lasted(12 + LONG / state.speed + 1 + state.pause);
+  const whole = () => (state.preview ? lasted(12 + state.preview.length / state.speed + 1 + state.pause) : "…");
+  const shown = el("div", { style: "white-space:pre-line;max-height:200px;overflow:auto;padding:10px 12px;border-radius:8px;background:var(--secondary-background-color)" });
+  // Podgląd liczy serwer, dokładnie tak jak przy prawdziwym ostrzeżeniu
+  const preview = async () => {
+    const mine = ++asked;
+    try {
+      const { preview: found } = await call({ action: "preview", identifier: text, mode: state.mode, own: state.own });
+      if (mine !== asked) return;
+      state.preview = found;
+      shown.textContent = found;
+    } catch (err) { if (mine === asked) shown.textContent = `Nie udało się wczytać podglądu: ${err.message}`; }
+    total.textContent = whole();
+  };
+  const save = async (change, redraw = true) => { Object.assign(state, change); if (await send({ action: "set", ...change })) toast("Zapisane"); if (redraw) draw(); preview(); };
+  const own = () => {
+    const field = el("textarea", { value: state.own, rows: 3, maxLength: 500, placeholder: "Uwaga domownicy! {tytuł}. {obszar}. Zejdźcie do piwnicy.", "aria-label": "Własna treść", style: "width:100%;box-sizing:border-box;font:inherit;color:inherit;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:10px 12px" });
+    let wait;
+    field.oninput = () => { state.own = field.value; clearTimeout(wait); wait = setTimeout(preview, 500); };
+    field.onchange = () => { clearTimeout(wait); save({ own: field.value }, false); };
+    const chips = FIELDS.map((name) => el("button", { className: "b", type: "button", style: "min-height:40px;padding:6px 12px", onmousedown: (ev) => ev.preventDefault(), onclick: () => {
+      field.setRangeText(name, field.selectionStart, field.selectionEnd, "end");
+      field.focus();
+      save({ own: field.value }, false);
+    } }, name));
+    return el("div", { style: "display:grid;gap:8px;margin-top:12px" }, field, el("div", { style: BTNS }, ...chips), el("div", { style: MUTED }, "Dotknij, żeby wstawić. Puste pole = pełna treść."));
+  };
   let total = el("b");
 
   const pick = (name, value, options, change) => {
-    const select = el("select", { style: "width:100%;min-height:44px", disabled: !!trial }, ...options.map(([id, label]) => el("option", { value: id, selected: id === value }, label)));
+    const select = el("select", { style: "width:100%;min-height:44px", disabled: !!trial, "aria-label": name }, ...options.map(([id, label]) => el("option", { value: id, selected: id === value }, label)));
     select.onchange = () => change(select.value);
     return el("label", { style: "display:grid;gap:4px;margin-top:12px" }, el("span", { style: MUTED }, name), select);
   };
@@ -70,20 +96,24 @@ export const card = ({ call, toast }) => {
     if (text !== "przyklad" && !state.texts.some((row) => row.identifier === text)) text = "przyklad";
     total = el("b", {}, whole());
     const texts = [...state.texts.map((row) => [row.identifier, `${row.priority} ${new Date(row.sent).toLocaleString("pl", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} ${row.headline}`]), ["przyklad", "Tekst przykładowy"]];
-    root.replaceChildren(el("h2", {}, "Czas czytania na głos"),
-      el("div", { style: MUTED }, "Każdy głos czyta trochę szybciej lub wolniej. Zmierz swój, a powtórki nie będą się nakładać. Tempo jest jedno dla telefonów i głośników, liczy się najwolniejszy."),
+    root.replaceChildren(...[el("h2", {}, "Czytanie na głos"),
+      el("div", { style: MUTED }, "Jedno ustawienie dla telefonów i głośników. Każdy głos czyta trochę szybciej lub wolniej, więc zmierz swój, a powtórki nie będą się nakładać. Liczy się najwolniejszy."),
+      pick("Co czytać", state.mode, MODES, (mode) => save({ mode })),
+      state.mode === "own" && own(),
+      pick("Na przykładzie", text, texts, (value) => { text = value; preview(); }),
+      el("div", { style: `${MUTED};margin:12px 0 4px` }, "Tak zabrzmi:"), shown,
+      el("div", { style: `${MUTED};margin-top:4px` }, "Na początku zawsze jest „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia”, jeśli tak jest. Na ekranie zawsze widać pełną treść."),
       slider("Tempo czytania", "speed", 5, 20, 0.5, (value) => `${number(value)} znaków na sekundę`, true),
       slider("Przerwa po czytaniu", "pause", 1, 15, 1, (value) => `${number(value)} s`),
-      el("div", { style: "display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--divider-color)" }, el("span", { style: MUTED }, "Długi alarm P1, sygnał i cała treść"), total),
+      el("div", { style: "display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--divider-color)" }, el("span", { style: MUTED }, "Jeden raz: sygnał, treść i przerwa"), total),
       measured && el("div", { style: `${MUTED};margin-top:4px` }, `Zmierzone, znaków na sekundę: ${measured}`),
       ...(state.voices.length ? [
         pick("Kto czyta", voice, state.voices.map(({ id, name }) => [id, name]), (value) => { voice = value; }),
-        pick("Co czyta", text, texts, (value) => { text = value; }),
-        el("div", { style: `${MUTED};margin:8px 0 12px` }, "Bez syreny i świateł. Zaczyna się od słów „Próba. Nie ma zagrożenia.” Telefon czyta z głośnością multimediów, głośniki z obecną."),
+        el("div", { style: `${MUTED};margin:8px 0 12px` }, "Bez syreny i świateł. Zaczyna się od słów „Próba. Nie ma zagrożenia.” Pomiar czyta zawsze pełną treść. Telefon czyta z głośnością multimediów, głośniki z obecną."),
         ...(trial ? running() : [el("div", { style: BTNS }, el("button", { className: "b", type: "button", style: TALL, onclick: () => start(1) }, "Zmierz tempo"), el("button", { className: "b", type: "button", style: TALL, onclick: () => start(2) }, "Posłuchaj 2 razy z przerwą"))]),
         result && el("div", { role: "status", style: "margin-top:12px" }, result),
-      ] : [el("p", { style: MUTED }, "Nie widzę telefonu z Androidem ani głośników z czytaniem w alarmie w domu.")]));
+      ] : [el("p", { style: MUTED }, "Nie widzę telefonu z Androidem ani głośników z czytaniem w alarmie w domu.")])].filter(Boolean));
   };
-  call({}).then((found) => { state = found; draw(); }, (err) => root.replaceChildren(el("h2", {}, "Czas czytania na głos"), el("p", { style: MUTED }, `Nie udało się wczytać: ${err.message}`)));
+  call({}).then((found) => { state = found; draw(); preview(); }, (err) => root.replaceChildren(el("h2", {}, "Czytanie na głos"), el("p", { style: MUTED }, `Nie udało się wczytać: ${err.message}`)));
   return root;
 };
