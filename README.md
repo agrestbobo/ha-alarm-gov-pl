@@ -130,7 +130,7 @@ Po lewej jest lista, po prawej wybrana sekcja, a na telefonie sekcja rozwija si�
 - **Telefony:** automatyzacje z gotowego schematu, z przełącznikiem przy każdej (wyłączenie pyta o potwierdzenie), dźwięk syreny do pobrania i ostatnie potwierdzenia.
 - **Dom:** alarm w domu (wyłączony w trakcie dokończy się normalnie), konta z [planszą](#plansza-na-ekranach) i **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
 - **Czytanie na głos:** [co czytać, tempo i przerwa](#czytanie-na-głos), wspólne dla telefonów i głośników.
-- **MeshCore:** [ostrzeżenia na kanały radiowe](#meshcore). Widać ją tylko z integracją MeshCore.
+- **MeshCore:** [ostrzeżenia na kanały radiowe](#kanały-meshcore). Widać ją tylko z integracją MeshCore.
 - **Domownicy:** [„Jestem bezpieczny” i próba raz w miesiącu](#domownicy).
 - **Integracja:** obszary i opcje, kolory poziomów (wspólne dla widoku, powiadomień i świateł, światła mogą mieć własne), kopia ustawień (przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Domowników”, dwie ostatnie przywrócisz przyciskiem) i stan integracji z przyciskiem **Kopiuj** do zgłoszeń, bez nazw i położeń.
 
