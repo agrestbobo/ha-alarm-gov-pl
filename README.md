@@ -34,7 +34,7 @@
 - **Próby:** każdy element sprawdzisz bez czekania na prawdziwy alarm.
 - **Własne automatyzacje:** rolety, radio, komunikator, sieć LoRa i co tylko wymyślisz.
 
-Nic poza integracją nie jest potrzebne: żadnych kart, dodatków, konta ani klucza. Wszystko ustawiasz z list i suwaków.
+Nic poza integracją nie jest potrzebne: żadnych kart ani dodatków. Do alarm.gov.pl nie potrzeba konta ani klucza. Konto GitHub jest potrzebne tylko do instalacji, dopóki integracji nie ma w katalogu. Wszystko ustawiasz z list i suwaków.
 
 ### Poziomy
 
@@ -56,13 +56,23 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 
 ## Instalacja
 
-1. **Ustawienia → Marketplace → ⋮ → Własne repozytoria**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`, typ: integracja.
-2. Zainstaluj i uruchom ponownie Home Assistanta.
-3. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski**.
-4. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo. Duże miasto to osobny powiat, więc jeśli chcesz też ostrzeżenia z okolicy, dodaj oba, np. Poznań i powiat poznański. Ostrzeżenie dla obu przyjdzie raz.
-5. Zgódź się na dodanie widoku „Alerty” do menu bocznego.
-6. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „Dodaj telefon”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
-7. Kliknij **Próba P2** i sprawdź, czy telefon się odezwał. [Więcej o powiadomieniach](#powiadomienia-na-telefon)
+### Pobranie: Home Assistant 2026.11 lub nowszy
+
+1. **Ustawienia → Marketplace → Dodaj z linku**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl` i zatwierdź. Za pierwszym razem Home Assistant poprosi o połączenie z darmowym kontem GitHub: pokaże kod, który wpisujesz na stronie GitHuba. Hasła do GitHuba nie podajesz w Home Assistancie.
+2. Zainstaluj. Jeśli Home Assistant poprosi o ponowne uruchomienie, zrób to.
+
+### Pobranie: starszy Home Assistant (od 2025.8), przez HACS
+
+1. **HACS → ⋮ → Niestandardowe repozytoria** (Custom repositories), wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`, typ: integracja.
+2. Pobierz i uruchom ponownie Home Assistanta.
+
+### Pierwsze ustawienia
+
+1. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski**.
+2. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo. Duże miasto to osobny powiat, więc jeśli chcesz też ostrzeżenia z okolicy, dodaj oba, np. Poznań i powiat poznański. Ostrzeżenie dla obu przyjdzie raz.
+3. Zgódź się na dodanie widoku „Alerty” do menu bocznego.
+4. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „Dodaj telefon”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
+5. Kliknij **Próba P2** i sprawdź, czy telefon się odezwał. [Więcej o powiadomieniach](#powiadomienia-na-telefon)
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/dodawanie-obszaru.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/dodawanie-obszaru.png" width="420" alt="Wybór powiatu przy dodawaniu obszaru"></a>
 
