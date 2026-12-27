@@ -460,11 +460,56 @@ class LogicTest(unittest.TestCase):
         more = " Dalszy ciąg w widoku Alerty."
         self.assertEqual(logic.whole_sentences(" Idź. ", 9), "Idź.")
         text = "Idź do schronu, np. do piwnicy. Zostań w niej."
-        self.assertEqual(
-            logic.whole_sentences(text, 40), "Idź do schronu, np. do piwnicy." + more
+        whole = "Idź do schronu, np. do piwnicy." + more
+        self.assertEqual(logic.whole_sentences(text, 41), whole)
+        short = "Idź do schronu, np. do…" + more
+        self.assertEqual(logic.whole_sentences(text, 27), short)
+
+    def test_read_word_for_word(self):
+        """Treść jest od nadawcy, od nas tylko zapowiedź na początku."""
+        alert = {
+            "headline": "Zagrożenie atakiem z powietrza",
+            "area": "lubelskie (powiat zamojski, powiat Zamość)",
+            "instruction": "Jesteś w budynku:\n• Idź do schronu. ",
+            "type": "new",
+        }
+        text = (
+            "Zagrożenie atakiem z powietrza. lubelskie (powiat zamojski, powiat Zamość). "
+            "Jesteś w budynku:\n• Idź do schronu."
         )
-        self.assertEqual(
-            logic.whole_sentences(text, 24), "Idź do schronu, np. do…" + more
+        self.assertEqual(logic.spoken(alert), text)
+        self.assertEqual(logic.reading_seconds("a" * 100), 11)
+        changed = {**alert, "type": "updated"}
+        self.assertEqual(logic.spoken(changed), f"Zmiana ostrzeżenia. {text}")
+        drill = {**alert, "exercise": True}
+        self.assertEqual(logic.spoken(drill), f"Ćwiczenie. {text}")
+        trial = {"headline": "TEST: raz", "test": True, "exercise": True, "area": None}
+        self.assertEqual(logic.spoken(trial), "Próba. raz.")
+
+    def test_notification_always_fits(self):
+        counties = ", ".join(f"powiat łąkowy{i}" for i in range(400))
+        alert = {"area": f"cały kraj ({counties})", "instruction": "Żółć. " * 900}
+        found = logic.on_screen(alert)
+        self.assertLess(sum(len(text.encode()) for text in found.values()), 2850)
+        self.assertTrue(found["screen_area"].endswith("lista w widoku Alerty"))
+        self.assertLess(len(logic.spoken({**alert, "headline": "x"}).encode()), 3050)
+        same = {"area": "Kraków", "instruction": "Zostań."}
+        self.assertEqual(list(logic.on_screen(same).values()), ["Kraków", "Zostań."])
+
+    def test_official_short_text_on_radio(self):
+        """Integracja nadaje krótki tekst urzędowy, a w nim tytuł jest inny."""
+        title, area = "Zagrożenie atakiem z powietrza", "lubelskie (powiat zamojski)"
+        end = "Zagrozenie z powietrza. Natychmiast schron sie w budynku."
+        ours = f"lubelskie (5 powiatow). {end}"
+        same = lambda text, short=ours: logic.same_warning(text, title, area, [short])  # noqa: E731
+        self.assertTrue(same(f"🔴P1 {ours} alarm.gov.pl"))
+        self.assertFalse(same(f"🔴P1 podkarpackie (8 powiatow). {end}"))
+        self.assertFalse(same(f"✅ODWOLANIE: {ours}"))
+        wait = f"Uwaga! {end} Czekaj na odwolanie alarmu."
+        self.assertFalse(same(f"🔴P1 pow. debicki: {wait}", wait))
+        heard = f"🔴P1 pow. zamojski: {wait}"
+        self.assertTrue(
+            logic.same_warning(heard, "Zagrożenie z powietrza — powiat zamojski", area)
         )
 
     def test_old_entries_are_forgotten(self):

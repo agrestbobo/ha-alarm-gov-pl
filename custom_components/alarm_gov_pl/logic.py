@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 import re
@@ -339,16 +340,23 @@ def _apart(ours: set[str], theirs: set[str]) -> bool:
     )
 
 
-def same_warning(message: Any, headline: Any, area: Any = "") -> bool:
+def same_warning(
+    message: Any, headline: Any, area: Any = "", shorts: Iterable[Any] = ()
+) -> bool:
     """Czy wiadomość z radia mówi o tym samym ostrzeżeniu, a nie o odwołaniu.
 
     Początek tytułu bywa taki sam w całej Polsce, więc liczy się też miejsce.
+    Integracja nadaje krótki tekst urzędowy (shorts), a w nim tytuł jest inny.
     """
     # Po myślniku w tytule jest już miejsce, porównywane niżej
     title = str(headline or "").split(" — ")[0]
     start = plain(title).removeprefix("test: ")[:18].strip()
-    text = plain(message)
-    if len(start) <= 5 or start not in text or "odwol" in text:
+    text = re.sub(r"czekaj na [^.]*odwola[^.]*", "", plain(message))
+    # Bez miejsca krótki tekst jest taki sam dla całej Polski, więc nic nie mówi
+    official = any(
+        any(places(short)) and plain(short)[:60] in plain(message) for short in shorts
+    )
+    if "odwol" in text or not (official or (len(start) > 5 and start in text)):
         return False
     if not _WARNING.search(text):
         return False
@@ -735,15 +743,58 @@ def clean_drill(old: dict[str, Any], change: dict[str, Any]) -> dict[str, Any]:
     return new
 
 
+MORE = " Dalszy ciąg w widoku Alerty."
+
+
 def whole_sentences(text: str, limit: int) -> str:
-    """Skróć długi tekst na końcu zdania, nigdy w środku słowa. Tak samo skracają schematy."""
+    """Treść słowo w słowo. Skraca ją tylko limit wielkości powiadomienia, na końcu zdania.
+
+    Limit jest w bajtach, bo tak liczy telefon, a polska litera zajmuje dwa.
+    """
     text = text.strip()
-    if len(text) <= limit:
+    if len(text.encode()) <= limit:
         return text
-    part = text[:limit]
+    part = text.encode()[:limit].decode(errors="ignore")
     found = re.match(r"(?s)(.*(?<! np)(?<! tj)(?<! ul)(?<!m\.in)[.!?])\s", part)
-    short = found[1] if found else part.rsplit(" ", 1)[0] + "…"
-    return f"{short} Dalszy ciąg w widoku Alerty."
+    return (found[1] if found else part.rsplit(" ", 1)[0] + "…") + MORE
+
+
+def spoken(alert: dict[str, Any]) -> str:
+    """Co czytać na głos, jednakowo na telefonie i na głośnikach.
+
+    Tytuł, obszar i instrukcja są słowo w słowo od nadawcy. Od nas jest tylko
+    zapowiedź na początku.
+    """
+    start, headline = "", str(alert.get("headline") or "").strip()
+    if alert.get("test"):
+        start, headline = "Próba. ", headline.removeprefix("TEST: ")
+    elif alert.get("exercise"):
+        start = "Ćwiczenie. "
+    if alert.get("type") == TYPE_UPDATED:
+        start += "Zmiana ostrzeżenia. "
+    parts = [headline, alert.get("area"), alert.get("instruction")]
+    parts = [text for part in parts if (text := str(part or "").strip())]
+    body = " ".join(text if text[-1] in ".!?:" else f"{text}." for text in parts)
+    return whole_sentences(start + body, 3000)
+
+
+def reading_seconds(text: str) -> float:
+    """Ile potrwa czytanie, z zapasem na wolniejszy głos."""
+    return round(len(text) / 10 + 1, 1)
+
+
+def on_screen(alert: dict[str, Any]) -> dict[str, str]:
+    """Obszar i instrukcja na ekran. Android nie przyjmie powiadomienia ponad 4 KB."""
+    area = str(alert.get("area") or "")
+    if len(area.encode()) > 1200:
+        part = area.encode()[:1200].decode(errors="ignore").rsplit(", ", 1)[0]
+        area = f"{part} i inne, cała lista w widoku Alerty"
+    return {
+        "screen_area": area,
+        "screen_instruction": whole_sentences(
+            str(alert.get("instruction") or ""), 1500
+        ),
+    }
 
 
 def drill_day(year: int, month: int, week: int, day: int) -> date:

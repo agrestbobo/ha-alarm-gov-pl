@@ -85,7 +85,10 @@ async def house(hass, tmp_path, request):
     text = (ROOT / "blueprints/automation/alarm_gov_pl/dom.yaml").read_text("utf-8")
     more = getattr(request, "param", {})
     if more:  # z głosem: wszystko kilka razy szybciej, żeby nie czekać
-        for old, new in (("(12 if", "(2 if"), ("26 if", "5 if"), ("/ 12 +", "/ 60 +")):
+        for old, new in (
+            ("{{ 12 if plik", "{{ 2 if plik"),
+            ("przerwa: 3", "przerwa: 1"),
+        ):
             assert old in text
             text = text.replace(old, new)
     (target / "dom.yaml").write_text(text, "utf-8")
@@ -391,25 +394,48 @@ async def test_drill_finds_missing_devices(hass, house):
     assert sorted(household._devices()) == ["Głośnik w salonie", "light.blat"]
 
 
-@pytest.mark.parametrize("house", [{"glos": ["tts.mowa"], "czas": 10}], indirect=True)
-async def test_first_reading_is_whole(hass, house):
-    """Pierwszy raz cała instrukcja i żadna syrena jej nie przerywa, potem w skrócie."""
+@pytest.mark.parametrize(
+    "house", [{"glos": ["tts.mowa"], "powtorzenia": 1}], indirect=True
+)
+async def test_reading_in_turn(hass, house):
+    """Sygnał, cała treść, przerwa i od nowa. Tak samo pilne czeka na swoją kolej."""
     report, calls = house
     spoken = async_mock_service(hass, "tts", "speak")
-    text = "Jesteś w budynku:\n• Idź do schronu. " + "Zostań tam. " * 40
-    await report(warning("a", instruction=text))
-    await asyncio.sleep(2)
-    assert (sirens(calls), len(spoken)) == (1, 1)
-    whole = text.strip().replace("• ", "")
-    assert spoken[0].data["message"] == f"Uwaga! Ostrzeżenie a. Poznań. {whole}"
-    await asyncio.sleep(7.5)  # skończył się ustawiony czas, a czytanie jeszcze trwa
-    assert running(hass)
-    assert (sirens(calls), len(spoken)) == (1, 1)
-    # Nowe ostrzeżenie zaczyna od syreny i swojej całej treści
-    await report(warning("b", instruction="Zejdź do piwnicy."))
-    await asyncio.sleep(2)
-    assert (sirens(calls), len(spoken)) == (2, 2)
-    assert spoken[1].data["message"].endswith("Zejdź do piwnicy.")
-    await asyncio.sleep(6)
-    assert spoken[2].data["message"] == "Uwaga! Ostrzeżenie b. Poznań."
+
+    def said():
+        return [call.data["message"] for call in spoken]
+
+    first = warning("a", instruction="Idź do schronu.")
+    second = warning("b", instruction="Zejdź do piwnicy.")
+    text = "Ostrzeżenie {}. Poznań. {}"
+    one = text.format("a", "Idź do schronu.")
+    two = text.format("b", "Zejdź do piwnicy.")
+    await report(first)
+    assert (sirens(calls), said()) == (1, [])
+    await report(first, second)
+    assert (sirens(calls), said()) == (1, [one])
+    # Jeden raz trwa 2 + ok. 5 + 1 sekund
+    await asyncio.sleep(8.5)
+    assert (sirens(calls), said()) == (2, [one, two])
+    await asyncio.sleep(8)
+    assert said() == [one, two, two]
+    await asyncio.sleep(7)
+    assert not running(hass)
+    assert len(spoken) == 3
+
+
+@pytest.mark.parametrize("house", [{"glos": ["tts.mowa"]}], indirect=True)
+async def test_change_is_read_from_the_start(hass, house):
+    report, calls = house
+    spoken = async_mock_service(hass, "tts", "speak")
+    await report(warning("a", instruction="Idź."))
+    await asyncio.sleep(1.5)
+    await report(
+        warning("b", instruction="Wróć.", msgType="Update", references="x,a,y")
+    )
+    assert sirens(calls) == 2
+    await asyncio.sleep(1.5)
+    last = "Zmiana ostrzeżenia. Ostrzeżenie b. Poznań. Wróć."
+    assert spoken[-1].data["message"] == last
     await ack(hass, "b")
+    assert not running(hass)

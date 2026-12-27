@@ -51,8 +51,11 @@ from .logic import (
     history_status,
     is_exercise,
     merge_history,
+    on_screen,
     rank,
+    reading_seconds,
     replaced_at,
+    spoken,
     still_active,
     what_changed,
 )
@@ -334,10 +337,14 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "test": test,
         }
         self.latest = data
+        voice = spoken(data)
         colors = event_colors(event.priority, self.colors.colors)
         payload = {
             **data,
             **colors,
+            **on_screen(data),
+            "voice": voice,
+            "voice_seconds": reading_seconds(voice),
             "teryt": area_codes(full),
             "entry_id": entry_id,
             "image": self.boards.async_image_url(full["identifier"]),

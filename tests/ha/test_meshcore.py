@@ -9,12 +9,14 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_mock_service,
 )
+import yaml
 
 # Wczytane przed startem, inaczej Home Assistant weźmie pusty pakiet z biblioteki testowej
 import custom_components.alarm_gov_pl  # noqa: F401
 from kolejka import register_queue
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 
 ROOT = Path(__file__).parents[2]
@@ -121,12 +123,8 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     first = await report(
         type="new", priority="P1", identifier="A-00000001", headline=title
     )
-    assert first[1] == (
-        "🔴P1 ALARM: Silny wiatr nad miastem. Krakow."
-        " Zrodlo alarm.gov.pl, sprawdz oficjalnie"
-    )
+    assert first[1] == ("🔴P1 Silny wiatr nad miastem. Krakow. alarm.gov.pl")
     assert list(first) == [1]
-    assert first[1].startswith("🔴P1 ALARM: Silny wiatr")
     # Udajemy, że ktoś kliknął „Wyślij” także na kanale publicznym
     entries = hass.states.get(memory).state
     assert entries.startswith("00000001x:1:")
@@ -144,9 +142,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     )
     # Drugi kanał idzie 8 sekund po pierwszym
     assert list(lower) == [1]
-    assert lower[1] == (
-        "🟠ZMIANA P2 (bylo P1): Silny wiatr nad miastem. Krakow. Zrodlo alarm.gov.pl"
-    )
+    assert lower[1] == ("🟠P2 Silny wiatr nad miastem. Krakow. alarm.gov.pl")
     before = len(radio)
     await asyncio.sleep(8)
     assert [call.data["channel_idx"] for call in radio[before:]] == [2]
@@ -162,7 +158,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         original_headline="Silny wiatr nad miastem",
         previous_identifiers=["A-00000001", "B-00000002", "C-00000003"],
     )
-    assert end[1].startswith("✅ODWOLANO P3: Silny wiatr")
+    assert end[1].startswith("✅ODWOLANIE: Silny wiatr")
     await asyncio.sleep(8)
     assert radio[-1].data["channel_idx"] == 2
     assert hass.states.get(memory).state == "odw::1"
@@ -177,7 +173,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         original_headline="Silny wiatr nad miastem",
         still_priority="P1",
     )
-    assert end[1].startswith("🔴NADAL TRWA P1. Odwolano wczesniejsze: Silny wiatr")
+    assert end[1].startswith("🔴NADAL TRWA P1. ODWOLANIE: Silny wiatr")
     assert len(end[1].encode()) <= 130
     # Dwa ostrzeżenia w tej samej chwili nadają po kolei, z przerwą dla przekaźników
     await asyncio.sleep(9)
@@ -195,3 +191,62 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     await hass.services.async_call(
         "automation", "turn_off", {"entity_id": "all"}, blocking=True
     )
+
+
+class Loose(yaml.SafeLoader):
+    """Rozumie znacznik !input."""
+
+
+Loose.add_constructor("!input", lambda _loader, node: str(node.value))
+
+
+async def test_official_short_text(hass):
+    """W eter idzie krótki tekst urzędowy słowo w słowo, razem najwyżej 130 bajtów."""
+    source = ROOT / "blueprints/automation/alarm_gov_pl/meshcore.yaml"
+    steps = yaml.load(source.read_text("utf-8"), Loader=Loose)["actions"]
+    text = next(
+        s["variables"]["tekst"] for s in steps if "tekst" in s.get("variables", {})
+    )
+    end = "Zagrozenie z powietrza. Natychmiast schron sie w budynku, z dala od okien."
+    base = {
+        "type": "new",
+        "priority": "P1",
+        "headline": "Zagrożenie atakiem z powietrza",
+        "area": "lubelskie (powiat zamojski, powiat Zamość)",
+        "short_message": f"lubelskie (5 powiatow). {end}",
+        "voivodeships": ["lubelskie"],
+        "voivodeship_codes": ["06"],
+        "scope": "wojewodztwo",
+        "expires": "2099-12-28T02:42:00+00:00",
+    }
+
+    def render(**more):
+        alert = base | more
+        values = {
+            "alert": alert,
+            "odwolanie": alert["type"] == "cancelled",
+            "pasuje": [],
+        }
+        found = Template(text, hass).async_render(values)
+        assert len(found.encode()) <= 130
+        return found
+
+    assert render() == f"🔴P1 lubelskie (5 powiatow). {end} alarm.gov.pl"
+    cancel = f"ODWOLANIE: lubelskie (5 powiatow). {end}"
+    over = {"type": "cancelled", "original_headline": "Zagrożenie atakiem z powietrza"}
+    assert render(**over, short_message=cancel) == f"✅{cancel} alarm.gov.pl"
+    still = render(**over, short_message=cancel, still_priority="P1")
+    assert still == f"🔴NADAL TRWA P1. {cancel}"
+    # Tekst bez miejsca: obszar na początku, inaczej nie wiadomo, kogo dotyczy
+    county = {"area": "powiat dębicki", "voivodeships": ["podkarpackie"]}
+    wait = f"Uwaga! {end} Czekaj na odwolanie alarmu."
+    assert render(**county, short_message=wait) == f"🔴P1 pow. debicki: {wait}"
+    # Bez krótkiego tekstu, jak przy P3
+    fire = {"priority": "P3", "headline": "Pożar składowiska", **county}
+    found = render(**fire, short_message="")
+    assert found.startswith("🟡P3 Pozar skladowiska. pow. debicki. alarm.gov.pl, do ")
+    empty = {**over, "original_headline": "Pożar składowiska", **county}
+    found = render(**empty, short_message="ODWOLANIE komunikatu.")
+    assert found == "✅ODWOLANIE: Pozar skladowiska. pow. debicki. alarm.gov.pl"
+    long = render(short_message="", headline="Bardzo długi tytuł " * 9)
+    assert long.endswith("..")

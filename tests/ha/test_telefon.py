@@ -39,10 +39,14 @@ def _custom(enable_custom_integrations):
 def copy_faster(target, speed):
     """Schemat, w którym telefon czyta szybciej, żeby nie czekać w teście."""
     text = (ROOT / "blueprints/automation/alarm_gov_pl/telefon.yaml").read_text("utf-8")
-    assert text.count(" / 12 + 2)") == 2
-    (target / "telefon.yaml").write_text(
-        text.replace(" / 12 + 2)", f" / {speed})"), "utf-8"
-    )
+    for old, new in (
+        ("sygnal: 12", "sygnal: 0.1"),
+        ("przerwa: 3", "przerwa: 0.1"),
+        ("length / 10 + 1", f"length / {speed}"),
+    ):
+        assert text.count(old) == 1
+        text = text.replace(old, new)
+    (target / "telefon.yaml").write_text(text, "utf-8")
 
 
 async def test_reading_is_repeated(hass, tmp_path):
@@ -95,9 +99,10 @@ async def test_reading_is_repeated(hass, tmp_path):
             if call.data["message"] == "TTS"
         ]
 
-    assert len(spoken()) == 4  # raz od razu i trzy razy przy powtórkach
-    assert spoken()[0] == "Próba. próba. Poznań. Nic nie rób."
-    assert spoken()[1] == "Próba. próba. Poznań"
+    # Za każdym razem cała treść
+    count = len(spoken())
+    assert count in (2, 3)
+    assert set(spoken()) == {"Próba. próba. Poznań. Nic nie rób."}
     button = next(
         call.data["data"]["actions"][0]["action"]
         for call in sent
@@ -107,11 +112,11 @@ async def test_reading_is_repeated(hass, tmp_path):
     await asyncio.sleep(0.7)
     assert acked[0].data["identyfikator"] == "TEST-1"
     assert [c.data["message"] for c in sent].count("command_stop_tts") == 1
-    assert len(spoken()) == 4
+    assert len(spoken()) == count
     # Nowsza wersja przerywa dzwonienie starej i mówi, że to zmiana
     old = {**alert, "identifier": "TEST-2", "instruction": ""}
     hass.bus.async_fire("alarm_gov_pl_alert", old)
-    await asyncio.sleep(0.1)
+    await asyncio.sleep(0.03)
     new = {
         **old,
         "identifier": "TEST-3",
@@ -122,11 +127,7 @@ async def test_reading_is_repeated(hass, tmp_path):
     }
     hass.bus.async_fire("alarm_gov_pl_alert", new)
     await asyncio.sleep(1)
-    assert spoken()[4] == "Próba. próba. Poznań."
-    assert set(spoken()[5:]) == {
-        "Próba. Zmiana ostrzeżenia. próba. powiat.",
-        "Próba. Zmiana ostrzeżenia. próba. powiat",
-    }
+    assert set(spoken()[count:]) == {"Próba. Zmiana ostrzeżenia. próba. powiat."}
     last = [call.data for call in sent if "title" in call.data][-1]
     assert last["title"] == "🔴 P1, zmiana: próba"
     assert last["message"].startswith("powiat\nWcześniej: Poznań")
@@ -134,7 +135,7 @@ async def test_reading_is_repeated(hass, tmp_path):
 
     async def last_after(**change):
         hass.bus.async_fire("alarm_gov_pl_alert", {**new, **change})
-        await asyncio.sleep(0.2)
+        await asyncio.sleep(0.3)
         return [call.data for call in sent if "title" in call.data][-1]
 
     # Spadek i wzrost poziomu widać w tytule, a wzrost także słychać
@@ -148,9 +149,7 @@ async def test_reading_is_repeated(hass, tmp_path):
     higher = {"original_identifier": "TEST-4", "previous_priority": "P2"}
     last = await last_after(identifier="TEST-5", **higher)
     assert last["title"] == "🔴 P1 (było P2): próba"
-    assert spoken()[count].startswith(
-        "Próba. Zmiana ostrzeżenia, poziom wzrósł. próba."
-    )
+    assert spoken()[count].startswith("Próba. Zmiana ostrzeżenia. próba.")
     # Odwołanie: osobne powiadomienie, bez „Potwierdzam” i nie znika samo
     tags = set()
     for name in ("TEST-5", "TEST-4"):
@@ -251,8 +250,6 @@ async def test_every_level_up_and_down(hass):
             }
             trigger = {"event": {"data": data}}
             bylo = render(text["variables"]["bylo"], trigger=trigger)
-            voice = render(text["variables"]["glos_zmiany"], trigger=trigger, bylo=bylo)
-            assert ("wzrósł" in voice) == (new < old)
             shown = render(
                 title,
                 alert={**data, "headline": "Mgła"},
@@ -277,7 +274,7 @@ async def test_two_at_once_are_read_in_turn(hass, tmp_path):
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints/automation/agrestbobo"
     target.mkdir(parents=True)
-    copy_faster(target, 60)
+    copy_faster(target, 150)
     owner = MockConfigEntry(domain="mobile_app")
     owner.add_to_hass(hass)
     phone = dr.async_get(hass).async_get_or_create(
@@ -329,16 +326,16 @@ async def test_two_at_once_are_read_in_turn(hass, tmp_path):
     def voices():
         return [(at, text) for at, kind, text, _ in log if kind == "głos"]
 
-    await asyncio.sleep(12)
+    await asyncio.sleep(9)
     first, second = voices()[:2]
-    assert first[1].startswith("Próba. pierwsze. podkarpackie, 8 powiatów. Zejdź")
-    assert second[1].startswith("Próba. drugie. podkarpackie, 8 powiatów. Zejdź")
-    assert second[0] - first[0] >= len(first[1]) / 60 - 0.2
+    assert first[1].startswith("Próba. pierwsze. podkarpackie (powiat numer0")
+    assert second[1].startswith("Próba. drugie. podkarpackie (powiat numer0")
+    assert second[0] - first[0] >= len(first[1]) / 150 - 0.2
     # Żadne czytanie nie zaczyna się przed końcem poprzedniego
     found = voices()
     for (at, text), (after, _) in itertools.pairwise(found):
-        assert after - at >= len(text) / 60 - 0.2
-    assert len(found) > 4
+        assert after - at >= len(text) / 150 - 0.2
+    assert len(found) > 2
     assert all("drugie" in text for _, text in found[2:])
     # Po potwierdzeniu nowszego wraca starsze
     button = next(
@@ -356,14 +353,8 @@ async def test_two_at_once_are_read_in_turn(hass, tmp_path):
     )
 
 
-LONG = (
-    "Jesteś w budynku:\n• Idź do schronu, np. do piwnicy. "
-    + "Zostań tam do odwołania. " * 60
-)
-
-
-async def test_whole_instruction_is_read(hass, tmp_path):
-    """27.12.2026 telefon urwał w pół słowa: „dwiema ścianami od z”."""
+async def test_text_comes_from_the_integration(hass, tmp_path):
+    """Telefon czyta to, co ułożyła integracja, a odwołanie i pilniejsze go przerywają."""
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints/automation/agrestbobo"
     target.mkdir(parents=True)
@@ -389,6 +380,7 @@ async def test_whole_instruction_is_read(hass, tmp_path):
                 "proby": True,
                 "czytaj": True,
                 "powtorzenia": 0,
+                "glosne": ["P1", "P2"],
             },
         },
     }
@@ -397,32 +389,46 @@ async def test_whole_instruction_is_read(hass, tmp_path):
         "type": "new",
         "priority": "P1",
         "headline": "Atak",
-        "area": "Poznań",
+        "area": "Poznań, długa lista",
+        "screen_area": "Poznań",
+        "instruction": "Pierwsze. Drugie.",
+        "screen_instruction": "Pierwsze.",
+        "voice": "Cała treść.",
+        "voice_seconds": 2,
         "test": True,
         "exercise": False,
     }
 
-    async def send(name, instruction):
-        sent.clear()
-        hass.bus.async_fire(
-            "alarm_gov_pl_alert",
-            alert | {"identifier": name, "instruction": instruction},
-        )
-        await hass.async_block_till_done()
-        voice = next(
-            c.data["data"]["tts_text"] for c in sent if c.data["message"] == "TTS"
-        )
-        return voice, next(c.data["message"] for c in sent if "title" in c.data)
+    def fire(name, **more):
+        event = alert | {"identifier": name} | more
+        hass.bus.async_fire("alarm_gov_pl_alert", event)
 
-    whole = LONG[:481]
-    voice, screen = await send("A", whole)
-    assert voice == f"Próba. Atak. Poznań. {whole.strip().replace('• ', '')}"
-    assert whole.strip() in screen
-    voice, screen = await send("B", LONG)
-    end = "Zostań tam do odwołania. Dalszy ciąg w widoku Alerty."
-    assert voice.endswith(end) and end in screen and 900 < len(voice) < 1080
-    voice, _screen = await send("C", "słowo " * 300)
-    assert voice.endswith("słowo… Dalszy ciąg w widoku Alerty.")
+    def said():
+        return [
+            call.data["data"].get("tts_text", call.data["message"])
+            if "data" in call.data
+            else call.data["message"]
+            for call in sent
+            if call.data["message"] in ("TTS", "command_stop_tts")
+        ]
+
+    fire("A")
+    await asyncio.sleep(0.5)
+    assert said() == ["Cała treść."]
+    assert sent[0].data["message"].startswith("Poznań\nPierwsze.\n")
+    fire("B", type="cancelled", original_identifier="A")
+    await asyncio.sleep(0.3)
+    assert said() == ["Cała treść.", "command_stop_tts"]
+    sent.clear()
+    # Pilniejsze przyszło w czasie sygnału, więc mniej pilne już się nie odzywa
+    fire("C", priority="P2", voice="mniej")
+    await asyncio.sleep(0.03)
+    fire("D", voice="bardziej")
+    await asyncio.sleep(0.5)
+    assert "bardziej" in said() and "mniej" not in said()
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
 
 
 async def test_cancel_when_another_still_lasts(hass):

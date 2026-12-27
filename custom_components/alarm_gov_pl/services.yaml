@@ -97,6 +97,12 @@ stan_alarmu:
       default: false
       selector:
         boolean:
+    kolejka:
+      selector:
+        select:
+          options:
+            - czekaj
+            - dalej
 kolejka_czytania:
   fields:
     telefon:
@@ -114,6 +120,7 @@ kolejka_czytania:
           options:
             - poczatek
             - powtorka
+            - czytanie
             - koniec
     poziom:
       selector:
@@ -122,7 +129,7 @@ kolejka_czytania:
       selector:
         number:
           min: 0
-          max: 180
+          max: 400
     zastepuje:
       selector:
         text:

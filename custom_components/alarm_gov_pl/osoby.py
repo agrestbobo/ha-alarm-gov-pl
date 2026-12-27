@@ -423,7 +423,7 @@ class People:
         headline = alert.get("headline") or alert.get("event") or "ostrzeżenie"
         lines = [
             f"Tu, gdzie jesteś: {place}",
-            whole_sentences(alert.get("instruction") or "", 1000),
+            whole_sentences(alert.get("instruction") or "", 2500),
             f"Obowiązuje do {until}" if until else "Obowiązuje do odwołania",
         ]
         change = ""

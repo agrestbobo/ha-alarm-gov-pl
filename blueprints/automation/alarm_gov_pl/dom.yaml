@@ -16,7 +16,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 10
+    Wersja schematu: 11
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -42,7 +42,7 @@ blueprint:
           options: [P1, P2, P3, P4]
     czas:
       name: Najdłużej przez
-      description: Pierwsze czytanie treści zawsze dobiega końca, nawet gdy trwa dłużej.
+      description: Tylko bez czytania na głos. Z czytaniem alarm kończy się po ostatnim powtórzeniu.
       default: 120
       selector:
         number:
@@ -50,6 +50,19 @@ blueprint:
           max: 600
           step: 10
           unit_of_measurement: s
+          mode: slider
+    powtorzenia:
+      name: Powtórz najwyżej
+      description: >-
+        Z czytaniem na głos: sygnał i cała treść od nowa, dopóki ktoś nie potwierdzi
+        albo ostrzeżenie nie zostanie odwołane. 0 = tylko raz, 2 = razem trzy razy.
+      default: 2
+      selector:
+        number:
+          min: 0
+          max: 5
+          step: 1
+          unit_of_measurement: razy
           mode: slider
     dzwiek:
       name: Głośniki
@@ -88,13 +101,13 @@ blueprint:
                   value: brak
         wlasne:
           name: Własny dźwięk
-          description: Adres pliku, np. /local/moja_syrena.mp3. Zastępuje wybór powyżej.
+          description: Adres pliku, np. /local/moja_syrena.mp3. Zastępuje wybór powyżej. Najwyżej 12 sekund, potem zaczyna się czytanie.
           default: ""
           selector:
             text:
         glos:
           name: Czytaj treść głosem
-          description: Wybierz silnik mowy. Puste pole = bez czytania.
+          description: Wybierz silnik mowy. Czyta całą treść słowo w słowo. Puste pole = bez czytania.
           default: []
           selector:
             entity:
@@ -293,6 +306,8 @@ variables:
   obszary: !input obszary
   poziomy: !input poziomy
   czas: !input czas
+  powtorzenia: !input powtorzenia
+  przerwa: 3
   glosniki: !input glosniki
   glosnosc: !input glosnosc
   nagranie: !input nagranie
@@ -341,16 +356,12 @@ actions:
       # Głośność i to, co grało. Radio wróci samo, Spotify trzeba wznowić ręcznie.
       poprzednie: >-
         {% set ns = namespace(l=[]) %}{% for g in glosniki %}{% set u = state_attr(g, 'media_content_id') | string %}{% set ns.l = ns.l + [{'e': g, 'v': state_attr(g, 'volume_level') | float(-1), 'u': u if is_state(g, 'playing') and u.startswith('http') else '', 't': state_attr(g, 'media_content_type') or 'music'}] %}{% endfor %}{{ ns.l }}
-      krotko: &krotko "{{ 'To jest próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise }}{{ ('Zmiana ostrzeżenia, poziom wzrósł. ' if (alert.get('previous_priority') or '') > alert.priority else 'Zmiana ostrzeżenia. ') if alert.type == 'updated' else '' if alert.test or alert.exercise else 'Uwaga! ' }}{{ alert.headline | replace('TEST: ', '') }}. {{ alert.area ~ '.' if alert.area and alert.area | length < 80 else '' }}"
-      # Za pierwszym razem cała instrukcja, potem w skrócie. Bardzo długa kończy się na pełnym zdaniu
-      instrukcja: &instrukcja >-
-        {% set cala = (alert.instruction or '') | trim %}{% set czesc = cala[:1000] %}{% set zdania = czesc | regex_replace('(?s)^(.*(?<! np)(?<! tj)(?<! ul)(?<!m\\.in)[.!?])\\s.*$', '\\1') %}
-        {{ cala if cala | length <= 1000 else (zdania if zdania != czesc else czesc.rsplit(' ', 1)[0] ~ '…') ~ ' Dalszy ciąg w widoku Alerty.' }}
-      tekst: &tekst "{{ krotko }} {{ instrukcja | string | replace('• ', '') }}"
-      # Co ile sekund zaczyna się nagranie; z czytaniem robimy miejsce na głos
-      cykl: &cykl "{{ [26 if plik else 14, (12 if plik else 0) + krotko | length / 12 + 2] | max | round(0, 'ceil') if glos else 14 }}"
-      # Pierwszy raz trwa tyle, ile czytanie (ok. 12 znaków na sekundę), żeby syrena go nie przerwała
-      pierwszy: &pierwszy "{{ [cykl, (12 if plik else 0) + tekst | length / 12 + 3] | max | round(0, 'ceil') if glos and glosniki else cykl }}"
+      # Treść słowo w słowo i czas czytania liczy integracja, te same dla telefonu i głośników
+      tekst: &tekst "{{ alert.voice | default(('Próba. ' if alert.test else 'Ćwiczenie. ' if alert.exercise else '') ~ ('Zmiana ostrzeżenia. ' if alert.type == 'updated' else '') ~ alert.headline ~ '. ' ~ alert.area ~ '. ' ~ (alert.instruction or ''), true) }}"
+      # Jednakowo na telefonie i w domu: sygnał, cała treść, przerwa i od nowa
+      czyta: "{{ glosniki | count > 0 and glos | count > 0 }}"
+      sygnal: "{{ 12 if plik else 0 }}"
+      cykl: &cykl "{{ sygnal + (alert.voice_seconds | default(tekst | string | length / 10 + 1, true)) + przerwa if czyta else 14 }}"
       # Przebieg: skąd liczymy czas, co się właśnie dzieje i kiedy zgłoszono to ostrzeżenie
       # Zgaszona żarówka nie mówi, jaki ma kolor, a zapali się potem w ostatnim, czyli czerwonym
       zgaszone: "{{ expand(swiatla) | selectattr('state', 'eq', 'off') | map(attribute='entity_id') | list if po_alarmie == 'przywroc' else [] }}"
@@ -392,17 +403,14 @@ actions:
   - repeat:
       while:
         - condition: template
-          value_template: "{{ stan != 'koniec' and (repeat.index - 1 - poczatek) * tempo < ([czas, pierwszy] | max if glos and glosniki else czas) }}"
+          value_template: "{{ stan != 'koniec' and (repeat.index - 1 - poczatek) * tempo < (cykl * (powtorzenia | int + 1) + tempo if czyta else czas) }}"
       sequence:
         # Czy to ostrzeżenie nadal obowiązuje i czy nie przyszło ważniejsze
         - action: alarm_gov_pl.stan_alarmu
-          data:
-            identyfikator: "{{ alert.identifier }}"
-            od: "{{ od }}"
-            obszary: "{{ obszary }}"
-            poziomy: "{{ poziomy }}"
-            proby: "{{ proby }}"
-            cwiczenia: "{{ cwiczenia }}"
+          # Z czytaniem tak samo pilne czeka, aż to wybrzmi raz w całości. Starsza integracja nie zna kolejki
+          data: >-
+            {% set d = {'identyfikator': alert.identifier, 'od': od, 'obszary': obszary, 'poziomy': poziomy, 'proby': proby, 'cwiczenia': cwiczenia} %}
+            {{ dict(d, kolejka='czekaj' if (repeat.index - 1 - poczatek) * tempo < cykl else 'dalej') if czyta and alert.voice is defined else d }}
           response_variable: teraz
         - variables:
             stan: "{{ teraz.stan }}"
@@ -412,20 +420,13 @@ actions:
           then:
             - variables:
                 alert: "{{ teraz.alert }}"
-                poczatek: "{{ repeat.index - 1 if stan == 'przejecie' else poczatek }}"
-                od: "{{ teraz.alert.reported_at }}"
+                # Z czytaniem zmiana też zaczyna od sygnału, żeby nową treść było słychać w całości
+                poczatek: "{{ repeat.index - 1 if stan == 'przejecie' or czyta else poczatek }}"
+                od: "{{ od if stan == 'zmiana' and czyta else teraz.alert.reported_at }}"
             - variables:
                 kolor: *kolor
-                krotko: *krotko
-                instrukcja: *instrukcja
                 tekst: *tekst
-            - if:
-                - condition: template
-                  value_template: "{{ stan == 'przejecie' }}"
-              then:
-                - variables:
-                    cykl: *cykl
-                    pierwszy: *pierwszy
+                cykl: *cykl
             - if:
                 - condition: template
                   value_template: "{{ plansza }}"
@@ -436,10 +437,11 @@ actions:
                     identyfikator: "{{ alert.identifier }}"
                     minuty: "{{ plansza_czas }}"
         - condition: template
-          value_template: "{{ stan != 'koniec' }}"
+          # Po ostatnim powtórzeniu mogło jeszcze czekać inne, dlatego sprawdzamy to dopiero tutaj
+          value_template: "{{ stan != 'koniec' and (not czyta or (repeat.index - 1 - poczatek) * tempo < cykl * (powtorzenia | int + 1)) }}"
         - variables:
             sekunda: "{{ (repeat.index - 1 - poczatek) * tempo }}"
-            chwila: "{{ sekunda if sekunda < pierwszy else (sekunda - pierwszy) % cykl }}"
+            chwila: "{{ sekunda % cykl }}"
             swieci: "{{ (repeat.index - poczatek) % 2 == 1 }}"
             nowy_kolor: "{{ repeat.first or stan in ['przejecie', 'zmiana'] }}"
         - if:
@@ -478,7 +480,7 @@ actions:
                     media_content_type: music
         - if:
             - condition: template
-              value_template: "{{ glosniki | count > 0 and glos | count > 0 and 0 <= chwila - (12 if plik else 0) < tempo }}"
+              value_template: "{{ czyta and 0 <= chwila - sygnal < tempo }}"
           then:
             - action: tts.speak
               continue_on_error: true
@@ -486,7 +488,7 @@ actions:
                 entity_id: "{{ glos[0] }}"
               data:
                 media_player_entity_id: "{{ glosniki }}"
-                message: "{{ tekst if sekunda < pierwszy else krotko }}"
+                message: "{{ tekst }}"
         # Zapal zgaszone żarówki ich własnym światłem i zapamiętaj je. Syrena już gra
         - if:
             - condition: template

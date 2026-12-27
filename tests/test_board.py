@@ -131,6 +131,21 @@ class BoardTest(unittest.TestCase):
         remember("e", "P1", 30, expires="2020-01-01T00:00:00+00:00")
         self.assertEqual(ask("d", 13), ("trwa", None))
 
+    def test_reading_in_turn(self):
+        """Głośniki czytają tak samo pilne po kolei, jak telefon."""
+        for at, (name, level) in enumerate((("a", "P2"), ("b", "P2"), ("c", "P2"))):
+            self.boards.async_remember(alert(name, level) | {"reported_at": at})
+        ask = lambda name, since, queue, acked=(): (  # noqa: E731
+            lambda found: (found[0], found[1].get("identifier"))
+        )(self.boards.async_next(name, since, lambda _: True, set(acked), queue))
+        self.assertEqual(ask("a", 0, ""), ("przejecie", "c"))
+        self.assertEqual(ask("a", 0, "czekaj"), ("trwa", None))
+        self.assertEqual(ask("a", 0, "dalej"), ("przejecie", "b"))
+        self.assertEqual(ask("b", 1, "dalej"), ("przejecie", "c"))
+        self.assertEqual(ask("a", 0, "czekaj", ["a"]), ("przejecie", "b"))
+        self.boards.async_remember(alert("d", "P1") | {"reported_at": 9})
+        self.assertEqual(ask("a", 0, "czekaj"), ("przejecie", "d"))
+
     def test_update_and_cancel(self):
         self.boards.async_remember(alert("a"))
         self.boards.async_show("a", 60)

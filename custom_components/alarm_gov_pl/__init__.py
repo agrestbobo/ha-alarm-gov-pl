@@ -87,10 +87,10 @@ READING_SCHEMA = vol.Schema(
     {
         vol.Required("telefon"): cv.string,
         vol.Required("identyfikator"): cv.string,
-        vol.Required("krok"): vol.In(("poczatek", "powtorka", "koniec")),
+        vol.Required("krok"): vol.In(("poczatek", "powtorka", "czytanie", "koniec")),
         vol.Optional("poziom", default="P1"): cv.string,
         vol.Optional("sekundy", default=0): vol.All(
-            vol.Coerce(float), vol.Range(min=0, max=180)
+            vol.Coerce(float), vol.Range(min=0, max=400)
         ),
         vol.Optional("zastepuje", default=""): vol.Any(None, cv.string),
     }
@@ -111,6 +111,7 @@ ALARM_SCHEMA = vol.Schema(
         vol.Required("poziomy"): vol.All(cv.ensure_list, [vol.In(LEVELS)]),
         vol.Optional("proby", default=False): cv.boolean,
         vol.Optional("cwiczenia", default=False): cv.boolean,
+        vol.Optional("kolejka", default=""): vol.In(("", "czekaj", "dalej")),
     }
 )
 
@@ -190,6 +191,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             call.data["od"],
             wanted,
             {item["identifier"] for item in acks.items},
+            call.data["kolejka"],
         )
         return {"stan": state, "alert": alert}
 
@@ -227,6 +229,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             )
         if data["krok"] == "powtorka":
             return reading.again(phone, identifier, data["sekundy"])
+        if data["krok"] == "czytanie":
+            return reading.mine(phone, identifier)
         return reading.stop(phone, identifier)
 
     hass.services.async_register(

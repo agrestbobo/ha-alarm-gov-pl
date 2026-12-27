@@ -139,11 +139,15 @@ class Boards:
         since: float,
         wanted: Callable[[dict[str, Any]], bool],
         acked: set[str],
+        queue: str = "",
     ) -> tuple[str, dict[str, Any]]:
         """Co ma zrobić trwający alarm w domu.
 
         trwa, koniec, zmiana (nowa treść tego samego ostrzeżenia, syrena bez przerwy)
         albo przejecie (nowe, co najmniej tak samo pilne: alarm zaczyna się od początku).
+
+        queue, gdy głośniki czytają treść, tak jak kolejka na telefonie: „czekaj” = trwa
+        pierwsze czytanie, więc przerwie je tylko pilniejsze, „dalej” = kolej na następne.
         """
         current = self.async_get(identifier)
         # Bez obecnego (odwołane) każde nowe jest wystarczająco pilne
@@ -163,10 +167,13 @@ class Boards:
             and wanted(alert)
             and rank(alert["priority"]) <= level
         ]
+        if queue == "czekaj" and current and identifier not in acked:
+            other = [alert for alert in other if rank(alert["priority"]) < level]
         if other:
-            # Przy równych najnowsze, tak jak na planszy
+            # Przy równych najnowsze, tak jak na planszy, a w kolejce po kolei
             return "przejecie", min(
-                reversed(other), key=lambda alert: rank(alert["priority"])
+                other if queue else reversed(other),
+                key=lambda alert: rank(alert["priority"]),
             )
         if identifier in acked:
             return "koniec", {}
@@ -190,6 +197,15 @@ class Boards:
             for item in found
             if item.get("headline") == headline
         )
+
+    @callback
+    def async_shorts(self, headline: str) -> list[str]:
+        """Krótkie teksty urzędowe ostrzeżeń o tym tytule."""
+        return [
+            item["short_message"]
+            for _, item in self._recent.values()
+            if item.get("headline") == headline and item.get("short_message")
+        ]
 
     @callback
     def async_show(self, identifier: str, seconds: int) -> None:

@@ -108,7 +108,9 @@ class RadioTest(unittest.TestCase):
             sender_name="Ala",
         )
         for area, expected in (("woj. lubelskie", "Ala"), ("woj. podlaskie", "")):
-            boards = types.SimpleNamespace(async_area=lambda _, area=area: area)
+            boards = types.SimpleNamespace(
+                async_area=lambda _, area=area: area, async_shorts=lambda _: []
+            )
             hass.data["alarm_gov_pl_plansza"] = boards
             self.assertEqual(listener.async_find(title, ["#polska"])["kto"], expected)
 

@@ -204,6 +204,10 @@
         "cwiczenia": {
           "name": "Exercises",
           "description": "Whether exercises count."
+        },
+        "kolejka": {
+          "name": "Queue",
+          "description": "czekaj: the first reading is on, only a more urgent warning interrupts it. dalej: the next one may start."
         }
       }
     },
@@ -221,7 +225,7 @@
         },
         "krok": {
           "name": "Step",
-          "description": "poczatek (start), powtorka (repeat) or koniec (end)."
+          "description": "poczatek (start), powtorka (repeat), czytanie (is it still my turn) or koniec (end)."
         },
         "poziom": {
           "name": "Level",
@@ -229,7 +233,7 @@
         },
         "sekundy": {
           "name": "Seconds",
-          "description": "How long the reading takes."
+          "description": "How long the signal, the reading and the pause take."
         },
         "zastepuje": {
           "name": "Replaces",

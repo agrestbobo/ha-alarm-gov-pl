@@ -12,7 +12,7 @@ from .logic import rank
 
 _DATA = f"{DOMAIN}_czytanie"
 # Tyle bez znaku życia i dzwonienie uznajemy za przerwane, np. wyłączoną automatyzacją
-_FORGET = 300
+_FORGET = 600
 
 
 class Reading:
@@ -66,18 +66,33 @@ class Reading:
 
     @callback
     def again(self, phone: str, identifier: str, seconds: float) -> dict[str, Any]:
-        """Powtórka. Dzwoni tylko najpilniejsze, przy równych najnowsze."""
+        """Powtórka. Dzwoni tylko najpilniejsze, przy równych najnowsze.
+
+        koniec = ktoś w tej chwili potwierdził albo odwołano, więc nie powtarzaj.
+        """
         now, line = self._clock(), self._line(phone)
         if identifier in line:
             line[identifier][2] = now
         first = min(line, key=lambda key: line[key][:2], default=identifier)
         # Ułamek sekundy zapasu, bo automatyzacja budzi się co do chwili
         ready = self._until(phone) <= now + 0.5
-        mine = first == identifier and ready
+        mine = first == identifier and ready and identifier in line
         if mine:
-            level = int(line[identifier][0]) if identifier in line else 1
+            level = int(line[identifier][0])
             self._slots[phone] = [(now, now + seconds, identifier, level)]
-        return {"czekaj": 0, "przerwij": False, "czytaj": mine}
+        over = identifier not in line
+        found = {"czekaj": 0, "przerwij": False, "czytaj": mine and not over}
+        return {**found, "koniec": over}
+
+    @callback
+    def mine(self, phone: str, identifier: str) -> dict[str, Any]:
+        """Czy po sygnale nadal jest kolej na to ostrzeżenie. Pilniejsze mogło je przerwać."""
+        voice = self._voice(phone)
+        return {
+            "czekaj": 0,
+            "przerwij": False,
+            "czytaj": voice is None or voice[2] == identifier,
+        }
 
     @callback
     def stop(self, phone: str, identifier: str) -> dict[str, Any]:

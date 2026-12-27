@@ -19,7 +19,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 9
+    Wersja schematu: 10
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -323,29 +323,30 @@ actions:
         {# RCB dopisuje powiaty także do tytułu, a miejsce podajemy osobno #}
         {% set czesci = tytul.split(' — ') %}
         {% set tytul = czesci[0] | trim if czesci | length == 2 and czesci[1].split(',')[0] | trim in alert.area | string else tytul %}
-        {% set wiecej = asc(alert.short_message or alert.description or '') %}
-        {% set opis = asc(tytul) if tytul | length >= 12 or odwolanie else wiecej if wiecej | lower | regex_search('^' ~ asc(tytul) | lower) else asc(tytul ~ '. ' ~ wiecej) %}
-        {# Kropkę dodajemy sami, więc ta z komunikatu dałaby dwie #}
-        {% set opis = opis | regex_replace('[. ]+$', '') %}
         {% set ile = alert.area | string | regex_findall(',') | count + 1 %}
         {% set obszar = alert.area | string | regex_replace('\s*\(.*$', '') ~ ' (' ~ ile ~ ' pow.)' if '(' in alert.area | string and ile > 3 else alert.area %}
         {% set w = alert.voivodeship_codes | default([], true) %}
         {% set moj = pasuje[0][0][:2] if pasuje else '' %}
         {% set gdzie = 'cala Polska' if alert.scope == 'kraj' else 'woj. ' ~ asc(alert.voivodeships[w.index(moj)] if moj in w else alert.voivodeships[0]) ~ ' i inne' if w | count > 1 else asc(obszar) | replace('powiat ', 'pow. ') %}
+        {# Krótki tekst urzędowy słowo w słowo. Gdy go nie ma, urzędowy tytuł i obszar #}
+        {% set krotki = asc(alert.short_message or '') %}
+        {% set pusty = krotki | lower | regex_replace('[^a-z]', '') in ['', 'odwolaniekomunikatu'] %}
+        {% set wlasny = ('ODWOLANIE: ' if odwolanie and 'odwolanie' not in asc(tytul) | lower else '') ~ (asc(tytul) | regex_replace('[. ]+$', '')) ~ '. ' ~ gdzie ~ '.' %}
+        {# Bez miejsca nie wiadomo, kogo dotyczy, więc wtedy obszar idzie na początku #}
+        {% set miejsca = (alert.voivodeships | default([], true) | map('lower') | list) + ['pow.', 'powiat', 'cala polska'] %}
+        {% set zna = namespace(n=false) %}{% for m in miejsca if asc(m) in krotki | lower %}{% set zna.n = true %}{% endfor %}
+        {% set tresc = wlasny if pusty else krotki if zna.n else gdzie ~ ': ' ~ krotki %}
+        {% set start = ('NADAL TRWA ' ~ alert.still_priority ~ '. ' if alert.get('still_priority') else '') if odwolanie else alert.priority ~ ' ' %}
+        {% set start = start ~ ('CWICZENIE. ' if alert.exercise and not alert.test and 'cwiczenie' not in tresc | lower else '') %}
         {% set e = as_datetime(alert.expires or '', none) %}
-        {% if odwolanie %}
-        {% set start = 'NADAL TRWA ' ~ alert.still_priority ~ '. Odwolano wczesniejsze: ' if alert.get('still_priority') else 'ODWOLANO ' ~ alert.priority ~ ': ' %}{% set koniec = '. ' ~ now().strftime('%H:%M') ~ '. Zrodlo alarm.gov.pl' %}
-        {% else %}
-        {% set start = ('ZMIANA ' if alert.type == 'updated' else '') ~ alert.priority ~ (' ALARM' if alert.priority == 'P1' else '') ~ (' (bylo ' ~ alert.previous_priority ~ ')' if alert.type == 'updated' and alert.get('previous_priority') else '') ~ ': ' %}
-        {% set koniec = ('. Do ' ~ as_local(e).strftime('%H:%M' if as_local(e).date() == now().date() else '%d.%m %H:%M') if e else '') ~ '. Zrodlo alarm.gov.pl' ~ ('' if alert.type == 'updated' and alert.get('previous_priority') else ', sprawdz oficjalnie') %}
-        {% endif %}
-        {# 130 bajtów razem z ikoną (4); najpierw skracamy obszar, najwyżej do 25 znaków, potem opis #}
-        {% set wolne = 124 - start | length - koniec | length %}
-        {% set na_opis = [wolne - [gdzie | length, 25] | min, 10] | max %}
-        {% set opis = opis if opis | length <= na_opis else opis[:na_opis - 2] | trim ~ '..' %}
-        {% set na_gdzie = wolne - opis | length %}
-        {% set gdzie = gdzie if gdzie | length <= na_gdzie else gdzie[:[na_gdzie - 2, 0] | max] | trim ~ '..' %}
-        {{ ('✅' if odwolanie and not alert.get('still_priority') else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.still_priority if odwolanie else alert.priority, '🔵')) ~ start ~ opis ~ '. ' ~ gdzie ~ koniec }}
+        {% set zrodlo = ' alarm.gov.pl' %}
+        {% set koniec = ', do ' ~ as_local(e).strftime('%H:%M' if as_local(e).date() == now().date() else '%d.%m %H:%M') if e and not odwolanie else '' %}
+        {# 130 bajtów razem z ikoną (4). Źródło i godzina tylko, gdy się zmieszczą #}
+        {% set calosc = start ~ tresc %}
+        {% set calosc = calosc if calosc | length <= 126 else calosc[:124].rsplit(' ', 1)[0] | regex_replace('[.,: ]+$', '') ~ '..' %}
+        {% set calosc = calosc ~ zrodlo if calosc | length + zrodlo | length <= 126 else calosc %}
+        {% set calosc = calosc ~ koniec if zrodlo in calosc and calosc | length + koniec | length <= 126 else calosc %}
+        {{ ('✅' if odwolanie and not alert.get('still_priority') else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡'}.get(alert.still_priority if odwolanie else alert.priority, '🔵')) ~ calosc }}
       dopisek: "{{ 'PRÓBA, nic nie zostanie nadane.' if alert.test else '' }}"
   - variables:
       # Kanał dostał wyższy poziom albo po zmianie już by ostrzeżenia nie dostał. O tym mówimy bez pytania

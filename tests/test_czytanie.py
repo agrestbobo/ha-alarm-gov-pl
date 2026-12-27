@@ -41,6 +41,23 @@ class ReadingTest(unittest.TestCase):
         self.line.stop("ala", "b")
         self.assertTrue(self.again("a"))
 
+    def test_turn_is_checked_after_the_signal(self):
+        """Pilniejsze przyszło w czasie sygnału, więc mniej pilne już się nie odzywa."""
+        mine = lambda name: self.line.mine("ala", name)["czytaj"]  # noqa: E731
+        self.start("a", "P2")
+        self.assertTrue(mine("a"))
+        self.now += 5
+        self.start("b", "P1")
+        self.assertEqual((mine("a"), mine("b")), (False, True))
+
+    def test_confirmed_is_not_repeated(self):
+        self.start("a")
+        self.now += 40
+        self.assertFalse(self.line.again("ala", "a", 10)["koniec"])
+        self.line.stop("ala", "a")
+        found = self.line.again("ala", "a", 10)
+        self.assertEqual((found["czytaj"], found["koniec"]), (False, True))
+
     def test_more_urgent_interrupts(self):
         self.start("a", "P2")
         self.now += 5
@@ -76,7 +93,7 @@ class ReadingTest(unittest.TestCase):
         """Wyłączona automatyzacja nie może uciszyć pozostałych na zawsze."""
         self.start("a")
         self.start("b")
-        for _ in range(8):
+        for _ in range(12):
             self.now += 60
             found = self.again("a")
         self.assertTrue(found)

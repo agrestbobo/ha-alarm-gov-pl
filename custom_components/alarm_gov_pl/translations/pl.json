@@ -204,6 +204,10 @@
         "cwiczenia": {
           "name": "Ćwiczenia",
           "description": "Czy liczą się ćwiczenia."
+        },
+        "kolejka": {
+          "name": "Kolejka",
+          "description": "czekaj: trwa pierwsze czytanie, przerwie je tylko pilniejsze. dalej: kolej na następne."
         }
       }
     },
@@ -221,7 +225,7 @@
         },
         "krok": {
           "name": "Krok",
-          "description": "poczatek, powtorka albo koniec."
+          "description": "poczatek, powtorka, czytanie (czy to nadal moja kolej) albo koniec."
         },
         "poziom": {
           "name": "Poziom",
@@ -229,7 +233,7 @@
         },
         "sekundy": {
           "name": "Sekundy",
-          "description": "Ile potrwa czytanie."
+          "description": "Ile potrwa sygnał, czytanie i przerwa."
         },
         "zastepuje": {
           "name": "Zastępuje",
