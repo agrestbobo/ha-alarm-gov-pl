@@ -127,6 +127,17 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     )
     assert list(first) == [1]
     assert first[1].startswith("🔴P1 ALARM: Silny wiatr")
+    entries = hass.states.get(memory).state
+    # Kropka na końcu komunikatu nie daje dwóch przed obszarem
+    dotted = await report(
+        type="new",
+        priority="P1",
+        identifier="B-00000002",
+        headline="Mgła",
+        short_message="Mgła. Zwolnij.",
+    )
+    assert "Mgla. Zwolnij. Krakow." in dotted[1]
+    hass.states.async_set(memory, entries)
     # Udajemy, że ktoś kliknął „Wyślij” także na kanale publicznym
     entries = hass.states.get(memory).state
     assert entries.startswith("00000001x:1:")

@@ -19,7 +19,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 8
+    Wersja schematu: 9
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -325,6 +325,8 @@ actions:
         {% set tytul = czesci[0] | trim if czesci | length == 2 and czesci[1].split(',')[0] | trim in alert.area | string else tytul %}
         {% set wiecej = asc(alert.short_message or alert.description or '') %}
         {% set opis = asc(tytul) if tytul | length >= 12 or odwolanie else wiecej if wiecej | lower | regex_search('^' ~ asc(tytul) | lower) else asc(tytul ~ '. ' ~ wiecej) %}
+        {# Kropkę dodajemy sami, więc ta z komunikatu dałaby dwie #}
+        {% set opis = opis | regex_replace('[. ]+$', '') %}
         {% set ile = alert.area | string | regex_findall(',') | count + 1 %}
         {% set obszar = alert.area | string | regex_replace('\s*\(.*$', '') ~ ' (' ~ ile ~ ' pow.)' if '(' in alert.area | string and ile > 3 else alert.area %}
         {% set w = alert.voivodeship_codes | default([], true) %}
