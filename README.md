@@ -30,7 +30,7 @@
 - **Karta na dashboard**, dodawana z listy, bez kodu.
 - **Mapa Polski na całą zakładkę**, z trwającymi ostrzeżeniami i historią z całego kraju.
 - **Plansza na cały ekran** na tablecie, komputerze lub telewizorze z otwartym Home Assistantem oraz na ekranach Google Cast.
-- **Odwołania:** gdy zagrożenie minie, alarm milknie i dostajesz informację. Jeśli na tym terenie trwa inne pilne ostrzeżenie, mówi o tym już tytuł.
+- **Odwołania:** gdy ostrzeżenie zostanie odwołane, alarm milknie i dostajesz informację. Ostrzeżenie, które kończy się o podanej godzinie, znika bez powiadomienia. Jeśli na tym terenie trwa inne pilne ostrzeżenie, mówi o tym już tytuł.
 - **Próby:** każdy element sprawdzisz bez czekania na prawdziwy alarm.
 - **Własne automatyzacje:** rolety, radio, komunikator, sieć LoRa i co tylko wymyślisz.
 
