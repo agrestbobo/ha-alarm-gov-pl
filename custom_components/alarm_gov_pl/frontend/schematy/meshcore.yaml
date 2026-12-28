@@ -19,7 +19,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 10
+    Wersja schematu: 11
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -537,7 +537,7 @@ actions:
         # Wiadomość na naszym kanale: czy to to samo ostrzeżenie?
         - if:
             - condition: template
-              value_template: "{{ decyzja == '' and not ktos and not wait.trigger.event.data.get('outgoing', false) and wait.trigger.event.data.get('channel') in kanaly }}"
+              value_template: "{{ wait.trigger is not none and wait.trigger.platform == 'event' and decyzja == '' and not ktos and not wait.trigger.event.data.get('outgoing', false) and wait.trigger.event.data.get('channel') in kanaly }}"
           then:
             - action: alarm_gov_pl.sprawdz_meshcore
               continue_on_error: true
