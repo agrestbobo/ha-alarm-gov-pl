@@ -15,7 +15,7 @@ export const SECTIONS_CSS = `
 .secs>button svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--secondary-text-color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-90deg)}
 .secs>.in{display:none;grid-column:2;grid-row:1/-1;padding:16px}.secs>.in.on{display:block}
 .secs .card{background:none;border:0;border-radius:0;padding:0}
-.secs>.in>.card+.card{border-top:1px solid var(--divider-color);padding-top:16px;margin-top:16px}
+.secs>.in>.card+.card{margin-top:12px}.secs .in>.card:not(:only-child){border:1px solid var(--divider-color);border-radius:12px;padding:14px}.secs .in>.card.do{background:var(--secondary-background-color)}
 .secs-foot{border-top:1px solid var(--divider-color);padding:12px 2px 14px;margin-top:8px!important}
 .secs.tight{display:block;padding:6px;background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px)}
 .secs.tight>.secs-back{display:none}.secs.tight>button{width:100%;margin:0 0 4px;scroll-margin-top:var(--secs-top,12px)}
