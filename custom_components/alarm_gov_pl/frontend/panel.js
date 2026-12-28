@@ -834,6 +834,7 @@ class AlarmGovPlPanel extends HTMLElement {
       this._help = null;
     } else {
       this._helpButton.disabled = true;
+      const from = Object.keys(this._tabs).find((key) => !this._tabs[key].hidden);
       try {
         const { buildHelp, HELP_CSS } = await import(new URL(`pomoc.js${new URL(BASE).search}`, BASE).href);
         const areas = {};
@@ -847,6 +848,8 @@ class AlarmGovPlPanel extends HTMLElement {
         }
         this._help = await buildHelp({
           el, hass: this._hass, base: BASE, go: (path) => this._go(path), version: new URL(BASE).searchParams.get("v"),
+          open: { Historia: "history", Ustawienia: "settings" }[from] || "map", // dział tej zakładki, z której ktoś przyszedł
+          tab: (id) => this._show({ map: "Mapa", history: "Historia", settings: "Ustawienia" }[id]),
           // Najpierw najmniejsze obszary. Cały kraj na końcu, bo rzadko o niego chodzi
           areas: Object.values(areas).sort((a, b) => areaSize(a.teryt) - areaSize(b.teryt) || a.name.localeCompare(b.name, "pl")),
         });

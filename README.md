@@ -176,12 +176,13 @@ W **Ustawienia → Domownicy**, tylko dla administratora. Po instalacji obie fun
 
 ### Pomoc
 
-Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsze pasuje do zainstalowanej wersji. W środku:
+Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsze pasuje do zainstalowanej wersji. Otwiera się na dziale zakładki, w której jesteś, i ma wyszukiwarkę.
 
-- **Pierwsze kroki:** telefon, próba, syrena, alarm w domu i plansza, krok po kroku.
-- **Co oznaczają poziomy:** P1–P4 i skąd są dane.
-- **Przykłady automatyzacji** (tylko dla administratora): wybierasz obszar z listy całego kraju z wyszukiwaniem, a kod od razu ma **właściwe encje**. Jeśli tego obszaru jeszcze nie obserwujesz, pomoc podpowie, żeby go dodać. Pod nim widać, co jeszcze zamienić na swoje, np. rolety. Potem **Kopiuj** i wklejasz w edytorze automatyzacji. Te same przykłady są w [docs/automatyzacje.md](docs/automatyzacje.md).
-- **Coś nie działa?** Telefon milczy, nie ma planszy, żarówka gaśnie, głośnik nie gra, alarm nie milknie.
+- **Każdy przycisk i ustawienie** z zakładek Mapa, Historia i Ustawienia: co robi, kto zobaczy skutek i jak to cofnąć.
+- **O integracji, Pierwsze kroki, Co oznaczają poziomy, Karty na dashboard, Coś nie działa?**
+- **Przykłady automatyzacji** (tylko dla administratora): wybierasz obszar z listy całego kraju z wyszukiwaniem, a kod od razu ma **właściwe encje**. Pod nim widać, co jeszcze zamienić na swoje, np. rolety. Potem **Kopiuj** i wklejasz w edytorze automatyzacji. Te same przykłady są w [docs/automatyzacje.md](docs/automatyzacje.md).
+
+Zwykłe konto nie widzi opisów rzeczy, do których nie ma dostępu.
 
 ### Karta na dashboard
 

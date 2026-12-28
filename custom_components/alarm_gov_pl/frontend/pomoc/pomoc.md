@@ -1,4 +1,42 @@
-# Pierwsze kroki
+# O integracji {#about}
+> co to jest, instalacja, aktualizacja
+
+Ostrzeżenia z alarm.gov.pl w Home Assistancie: na telefonie, głośnikach, światłach, ekranach i mapie.
+
+**To projekt prywatny i nieoficjalny.** Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Powstaje we współpracy z AI.
+
+[Co nowego](https://github.com/agrestbobo/ha-alarm-gov-pl/releases) · [GitHub](https://github.com/agrestbobo/ha-alarm-gov-pl) · [Zgłoś błąd](https://github.com/agrestbobo/ha-alarm-gov-pl/issues)
+
+## Instalacja na innym Home Assistancie {admin}
+
+1. **Ustawienia → Marketplace → Dodaj z linku**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl` i zainstaluj. W Home Assistancie starszym niż 2026.11 zrób to w HACS, w niestandardowych repozytoriach.
+2. Uruchom ponownie Home Assistanta.
+3. **Ustawienia → Urządzenia oraz usługi → Dodaj integrację → Ostrzeżenia dla Polski** i wybierz obszar.
+4. Dalej prowadzą „Pierwsze kroki”.
+
+Najstarszy obsługiwany Home Assistant to 2025.8. Jeśli oba domy wysyłają na ten sam telefon, to samo ostrzeżenie przyjdzie dwa razy.
+
+## Aktualizacja {admin}
+
+Zainstaluj nową wersję i uruchom ponownie Home Assistanta. Ustawienia zostają, a przed każdą nową wersją powstaje ich kopia. Otwarte strony odświeżą się same.
+
+Gdy w Ustawieniach pojawi się „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Wybrane przez Ciebie ustawienia zostaną. Przepadną tylko zmiany, które ktoś wpisał ręcznie w plik schematu.
+
+## Dodanie kolejnego obszaru {admin}
+
+**Ustawienia → Integracja → Otwórz**, a tam dodaj następny wpis. Duże miasto to osobny powiat, więc razem z Poznaniem warto dodać też powiat poznański. Ostrzeżenie dla obu przyjdzie raz.
+
+## Kto co widzi
+
+- **Administrator** widzi wszystko, także zakładkę Ustawienia.
+- **Zwykłe konto** widzi Mapę i Historię oraz ustawia swoją „Moją okolicę i podróże”.
+
+## Co łączy się z internetem
+
+Tylko alarm.gov.pl, raz na minutę. Serwer dostaje kod wybranego obszaru. Położenie telefonu zostaje w Home Assistancie.
+
+# Pierwsze kroki {#start} {admin}
+> telefon, próba, syrena, dom, tablet
 
 ## 1. Dodaj telefon
 
@@ -44,7 +82,7 @@ Próba jest bez syreny i świateł. W prawdziwym alarmie przed każdym czytaniem
 
 ## 6. Włącz planszę na tablecie
 
-W **Ustawienia → Dom** zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
+W [Ustawienia → Dom](#settings) zaznacz konto, na które zalogowany jest tablet. Potem kliknij **Pokaż próbną planszę**. Nie uruchamia syreny.
 
 ## 7. Dodaj kartę na dashboard
 
@@ -54,7 +92,8 @@ Chcesz widzieć, co się dzieje w całym kraju? Karta **Ostrzeżenia dla Polski 
 
 Nazwę obszaru, np. na „Dom”, zmienisz w **Ustawienia → Urządzenia i usługi → Ostrzeżenia dla Polski** → urządzenie → ołówek.
 
-# Co oznaczają poziomy
+# Co oznaczają poziomy {#levels}
+> P1–P4, obszary, skąd są dane
 
 ## P1, P2, P3 i P4
 
@@ -88,7 +127,295 @@ Z publicznego serwisu alarm.gov.pl. Integracja sprawdza go raz na minutę, więc
 
 To uzupełnienie syren, Alertu RCB i aplikacji ALARM.SOIA, a nie ich zamiennik. Działa tylko, gdy działa internet, prąd, Home Assistant i serwer.
 
-# Coś nie działa?
+# Mapa {#map}
+> pasek, okolica, mapa, „Jestem bezpieczny”
+
+## Pasek na górze
+
+Mówi, czy coś obowiązuje w Twojej okolicy. „Brak aktualnych danych” nie znaczy, że jest spokojnie: nie wiadomo.
+
+## Wycisz alarm
+
+Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony ucisza tylko te, które mają to włączone w swoich ustawieniach. Ostrzeżenie dalej widać na liście.
+
+:: Kto może: konta wybrane przez administratora
+:: Kto zobaczy: wszyscy, w „Ostatnich potwierdzeniach”
+:: Cofnięcie: nie da się, ale nowe ostrzeżenie zadzwoni normalnie
+
+## Inne obszary
+
+Rozwija ostrzeżenia z obszarów, które dodano, ale nie należą do Twojej okolicy.
+
+## Moja okolica i podróże
+
+Przycisk pod paskiem. Każde konto ustawia swoje.
+
+### Moja okolica
+
+Które obszary są Twoje. Zależy od nich pasek nad mapą, liczba w menu i poranne podsumowanie. Zwykłych powiadomień na telefon to nie zmienia.
+
+:: Kto zobaczy: tylko Ty
+
+### Liczba przy nazwie „Alerty” w menu
+
+Pokazuje, ile ostrzeżeń trwa w Twojej okolicy, w kolorze najwyższego. „Licz poziomy” wybiera, które się liczą.
+
+:: Kto zobaczy: tylko Ty
+
+### Ostrzeżenia tam, gdzie jesteś
+
+Poza Twoją okolicą telefon dostaje ostrzeżenia dla powiatu, w którym akurat jesteś. **Czekaj w nowym powiecie** chroni przed powiadomieniami z każdego mijanego. P1 przychodzi zawsze od razu. **Powiadom też** wysyła je również wybranym domownikom.
+
+Aplikacja na telefonie musi udostępniać lokalizację.
+
+### Poranne podsumowanie
+
+Jedno ciche powiadomienie o tym, co obowiązuje w Twojej okolicy. Gdy nic nie obowiązuje, nie przychodzi, chyba że włączysz **Wysyłaj także, gdy nic nie obowiązuje**.
+
+### Wyślij próbę
+
+Wysyła przykładowe powiadomienie na wybrany telefon, od razu.
+
+:: Kto zobaczy: tylko ten telefon
+
+## Na mapie
+
+### Dotknięcie województwa i „Pokaż cały kraj”
+
+Przybliża województwo i zostawia na listach tylko jego ostrzeżenia. „Pokaż cały kraj” wraca.
+
+### Trwa teraz i okres
+
+Przełącza mapę między tym, co obowiązuje, a wszystkim z ostatniego dnia, tygodnia lub miesiąca.
+
+### Przyciski P1, P2, P3, P4
+
+Włączają i wyłączają poziomy na mapie i listach. Powiadomień to nie zmienia.
+
+### Dotknięcie ostrzeżenia i „Pokaż na mapie”
+
+Rozwija pełną treść i obrysowuje obszar na mapie.
+
+### Kolory
+
+Pełny kolor to powiat z ostrzeżeniem, a półprzezroczysty to jego województwo. Ćwiczenia nie barwią mapy.
+
+## Pytanie „Czy wszyscy są bezpieczni?”
+
+### Jestem bezpieczny i Jest bezpieczny
+
+Zapisuje odpowiedź. „Jest bezpieczny” widzi ten, kto może odpowiedzieć także za kogoś innego.
+
+:: Kto zobaczy: wszyscy, którzy biorą udział
+:: Cofnięcie: nie da się
+
+### Zakończ pytanie {admin}
+
+Zamyka pytanie u wszystkich, nawet gdy ktoś nie odpowiedział. Ostrzeżenie trwa dalej.
+
+# Historia {#history}
+> filtry i pełna treść
+
+## Filtry
+
+Poziom, „Mój obszar”, zagrożenie, stan i okres. Wybór zostaje na tym urządzeniu.
+
+## Szukaj
+
+Szuka w tytułach i treści, np. „powódź”.
+
+## Wyczyść filtry
+
+Przywraca pełną listę. Niczego nie kasuje.
+
+## Dotknięcie wpisu
+
+Pokazuje pełną treść, czas obowiązywania i nadawcę. Bardzo starą treść serwer mógł już usunąć.
+
+## Pokaż więcej
+
+Dokłada następną porcję starszych wpisów.
+
+## Jak daleko sięga
+
+Domyślnie 30 dni i 50 wpisów na obszar. Administrator zmieni to w opcjach obszaru.
+
+# Powiadomienie i plansza {#notice}
+> co robią przyciski podczas alarmu
+
+## Potwierdzam na telefonie
+
+Przerywa dzwonienie i czytanie na tym telefonie i ucisza alarm w domu. Pozostałe telefony dzwonią dalej, bo każda osoba potwierdza sama. W widoku zapisze się, kto i kiedy potwierdził.
+
+:: Kto zobaczy: wszyscy, w „Ostatnich potwierdzeniach”
+
+## Potwierdzam na planszy
+
+Zamyka planszę na wszystkich ekranach i ucisza alarm w domu, tak samo jak „Wycisz alarm”.
+
+## Ukryj tylko tutaj
+
+Zamyka planszę na tym jednym ekranie. Alarm i pozostałe ekrany działają dalej.
+
+## Nie potwierdzam. Co się stanie?
+
+Telefon zadzwoni ustawioną liczbę razy, domyślnie 3, i przestanie. Powiadomienie zostaje do końca ostrzeżenia.
+
+# Ustawienia {#settings} {admin}
+> telefony, dom, czytanie, domownicy
+
+## Próba P1 i Próba P2
+
+Pod listą po lewej. Wysyłają próbne ostrzeżenie do wszystkich telefonów i alarmów w domu, które mają włączone próby.
+
+**P1 włącza prawdziwe dzwonienie, a w domu syrenę i światła.** Najpierw pyta o zgodę. Uprzedź domowników.
+
+:: Kto zobaczy: wszyscy z włączonymi próbami. Na radio próby nie idą
+:: Cofnięcie: „Wycisz alarm” na Mapie
+
+## Telefony
+
+### Dodaj osobę
+
+Otwiera wybór schematu. Wybierz „Ostrzeżenia dla Polski – na telefon”, wskaż telefon, obszary i poziomy, zapisz. Jedna automatyzacja na osobę.
+
+### Przełącznik przy osobie
+
+Wyłącza powiadomienia tej osoby. **Nie przyjdzie wtedy nawet P1**, dlatego pyta o potwierdzenie.
+
+:: Cofnięcie: włącz ten sam przełącznik
+
+### Zmień ustawienia
+
+Otwiera automatyzację: poziomy, głośność, liczba powtórzeń, czytanie na głos i to, czy telefon odbiera próby.
+
+### Pobierz dźwięk i Instrukcja
+
+Plik syreny na telefon z Androidem. Jak go ustawić, opisują „Pierwsze kroki”, punkt 3. „Instrukcja” otwiera ten sam opis na GitHubie.
+
+### Ostatnie potwierdzenia
+
+Kto i kiedy kliknął „Potwierdzam” albo „Wycisz alarm”, także przy próbach.
+
+### Dodaj telefon, Mam własną automatyzację
+
+Pojawiają się, gdy nikt nie dostaje powiadomień. „Mam własną automatyzację” tylko chowa przypomnienie w tej przeglądarce.
+
+### Włącz i To celowe
+
+Pojawiają się, gdy jakaś automatyzacja jest wyłączona. „Włącz” włącza wszystkie wymienione, a „To celowe” przestaje o nich przypominać w tej przeglądarce.
+
+## Dom
+
+### Dodaj alarm
+
+Syrena na głośnikach, światła, czytanie i plansza. Wystarczy jeden na dom.
+
+### Plansza na ekranach
+
+Zaznaczone konto dostanie podczas alarmu planszę na cały ekran, wszędzie, gdzie jest zalogowane. Tablet na ścianie powinien mieć własne konto.
+
+### Pokaż próbną planszę
+
+Pokazuje ją na minutę na ekranach zaznaczonych kont. Bez syreny i świateł.
+
+### Kto może wyciszyć alarm
+
+Odznaczone konto nie ma przycisku „Wycisz alarm”, np. konto dziecka. „Potwierdzam” w telefonie działa dalej. To ukrycie przycisku, a nie zabezpieczenie.
+
+## Czytanie na głos
+
+### Co czytać
+
+Pełna treść, skrócona, tytuł i obszar albo własna. Dotyczy naraz telefonów i głośników. Na ekranie zawsze jest pełna treść.
+
+### Zmierz tempo i Skończył
+
+Wybierz, kto czyta, i kliknij „Zmierz tempo”. Gdy głos skończy, od razu dotknij „Skończył”. Z tego integracja wie, po ilu sekundach zacząć powtórkę. Liczy się najwolniejszy głos.
+
+:: Kto usłyszy: wybrany telefon lub głośnik, bez syreny
+
+### Posłuchaj 2 razy z przerwą i Przerwij
+
+Czyta dwa razy, żeby sprawdzić, czy powtórki się nie nakładają. „Przerwij” zatrzymuje.
+
+### Tempo czytania i Przerwa po czytaniu
+
+Ręczna poprawka. Większe tempo oznacza, że powtórka zacznie się wcześniej.
+
+## MeshCore
+
+### Dodaj kanały
+
+Wysyła ostrzeżenia przez radio na wybrane kanały. Na publiczne zawsze po pytaniu na telefonie, na prywatne może od razu. Widać to tylko z integracją MeshCore.
+
+Na jednym kanale publicznym powinna nadawać jedna osoba. Najpierw zapytaj na nim, czy ktoś już tego nie robi.
+
+:: Kto zobaczy: wszyscy na kanale
+:: Cofnięcie: nadanej wiadomości nie da się odwołać
+
+## Domownicy
+
+### „Jestem bezpieczny”
+
+Gdy ostrzeżenie dotyczy domu, każdy wybrany dostaje pytanie, a reszta widzi, kto odpowiedział. Wybierasz poziom, osoby i po ilu minutach przypomnieć. **Wyślij próbę** wysyła takie samo pytanie z dopiskiem TEST do wszystkich wybranych.
+
+### Które osoby pokazywać
+
+Odznaczona osoba znika z list i nic z tych funkcji nie dostaje. Jej ustawienia zostają. Zwykłych powiadomień z części Telefony to nie zmienia.
+
+### Próba raz w miesiącu
+
+W wybrany dzień jedna osoba dostaje pytanie, czy zacząć. Po zgodzie próba idzie na wybrane telefony, a po 30 minutach przychodzi wynik. Sprawdza też, czy głośniki i światła są dostępne, ale ich nie włącza.
+
+**Zrób próbę teraz** robi to samo od razu.
+
+## Integracja
+
+### Obszary i opcje: Otwórz
+
+Przenosi do wpisów integracji. Pod kołem zębatym obszaru są: poziomy, rodzaje zagrożeń, ćwiczenia, długość historii, jak często sprawdzać i po ilu minutach uznać brak danych.
+
+### Kolory poziomów i Przywróć domyślne
+
+Zmieniają kolory w tym widoku, na kartach, w powiadomieniach i na światłach. „Przywróć domyślne” cofa wszystkie cztery.
+
+:: Kto zobaczy: wszyscy
+
+### Kopia ustawień: Przywróć
+
+Wraca do ustawień sprzed aktualizacji. Obecne stają się kopią, więc można do nich wrócić. Automatyzacji telefonów i domu to nie zmienia.
+
+### Stan integracji i Kopiuj
+
+Kiedy ostatnio odpowiedział serwer, ile prób się nie udało i ile zajmuje integracja. „Kopiuj” przygotuje dane do zgłoszenia, bez nazw i położeń.
+
+# Karty na dashboard {#cards}
+> dwie karty i ich opcje
+
+**Edytuj dashboard → Dodaj kartę** i wpisz „Ostrzeżenia”.
+
+## Ostrzeżenia dla Polski
+
+Lista obowiązujących ostrzeżeń dla wybranych obszarów.
+
+- **Najwięcej ostrzeżeń naraz:** o pozostałych karta napisze, ile ich jest.
+- **Pokaż instrukcję, co robić:** dokłada zalecenia nadawcy.
+- **Ukryj, gdy nie ma ostrzeżeń:** przy braku danych karta i tak się pokaże.
+- **Nie otwieraj widoku Alerty po dotknięciu:** na tablet na ścianie.
+
+## Ostrzeżenia dla Polski – mapa
+
+Ta sama mapa co w tym widoku. Najlepiej na osobnej zakładce typu **Panel (jedna karta)**. Cały kraj zobaczysz po dodaniu w integracji obszaru „cała Polska”.
+
+**Pokazuj przycisk „Wycisz alarm”** dotyczy tylko alarmu w domu i kont, które mogą go wyciszyć.
+
+## Zmiana nazwy obszaru
+
+Np. na „Dom”: **Ustawienia → Urządzenia oraz usługi → Ostrzeżenia dla Polski** → urządzenie → ołówek.
+
+# Coś nie działa? {#trouble}
+> najczęstsze kłopoty
 
 ## Telefon milczy
 
@@ -136,6 +463,6 @@ Nie wiadomo, czy jest zagrożenie. Sprawdź internet i alarm.gov.pl. Integracja 
 
 Miasta na prawach powiatu, np. Kraków czy Gdynia, są na początku listy powiatów. Pozostałe znajdziesz jako gminy, po wybraniu powiatu.
 
-## Zgłoś błąd
+## Jak zgłosić błąd
 
-Napisz w [Issues na GitHubie](https://github.com/agrestbobo/ha-alarm-gov-pl/issues), co się stało i jaką masz wersję Home Assistanta. Nie wklejaj haseł ani tokenów.
+Napisz w [Issues na GitHubie](https://github.com/agrestbobo/ha-alarm-gov-pl/issues), co się stało i jaką masz wersję Home Assistanta. Administrator może dołączyć dane z **Ustawienia → Integracja → Kopiuj**, są bez nazw i położeń. Nie wklejaj haseł ani tokenów.
