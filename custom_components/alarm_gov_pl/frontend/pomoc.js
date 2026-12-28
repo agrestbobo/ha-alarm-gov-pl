@@ -7,7 +7,6 @@ const SUFFIXES = {
 };
 
 export const HELP_CSS = `
-.help-button{margin-left:auto}
 .man .copy{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px}
 .man label{display:grid;gap:4px;font-size:14px;margin-bottom:12px;max-width:360px}`;
 

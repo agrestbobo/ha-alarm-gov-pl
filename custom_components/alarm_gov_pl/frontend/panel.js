@@ -66,7 +66,6 @@ nav button[aria-selected=true]{opacity:1;border-bottom-color:currentColor}
 .narrow header h1{flex:1}.narrow nav{order:9;flex:0 0 100%}.narrow nav button{flex:1;padding:0 4px}
 .menu{display:none;align-items:center;justify-content:center;background:none;border:0;color:inherit;padding:8px;min-width:44px;min-height:44px;cursor:pointer}.menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .narrow .menu{display:flex}
-.help-button{font:inherit;font-size:14px;color:inherit;background:none;border:1px solid currentColor;border-radius:16px;padding:6px 14px;cursor:pointer}
 [hidden]{display:none!important}
 main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .narrow main{padding:8px;gap:8px}
@@ -863,7 +862,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._main.hidden = !!this._help;
     this._nav.hidden = !!this._help;
     this._title.textContent = this._help ? "Pomoc" : "Alerty";
-    this._helpButton.textContent = this._help ? "← Alerty" : "? Pomoc";
+    this._helpButton.textContent = this._help ? `← ${Object.keys(this._tabs).find((key) => !this._tabs[key].hidden) || "Alerty"}` : "? Pomoc";
     this.scrollIntoView();
   }
 

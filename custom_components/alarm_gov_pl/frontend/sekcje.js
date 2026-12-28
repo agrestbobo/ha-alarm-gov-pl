@@ -1,6 +1,7 @@
-// Zakładka „Ustawienia”: lista po lewej, wybrana sekcja po prawej. Na wąskim ekranie rozwija się pod nazwą.
+// Lista po lewej, wybrana sekcja po prawej, oraz wygląd przycisku Pomocy. Na wąskim ekranie rozwija się pod nazwą.
 // Ten sam plik jest w integracjach „Ostrzeżenia dla Polski”, „Mesh Radio Chat + Bot” i „Strażnik sieci dla UniFi”.
 export const SECTIONS_CSS = `
+.help-button{flex:none;margin-left:auto;min-height:36px;font:inherit;font-size:14px;color:inherit;background:none;border:1px solid currentColor;border-radius:18px;padding:6px 14px;cursor:pointer}
 .secs{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:4px 0;align-items:start}
 .secs-back,.secs>.in{background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px)}
 .secs-back{grid-column:1;align-self:stretch;margin:0 16px 0 0}
