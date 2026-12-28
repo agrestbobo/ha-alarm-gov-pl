@@ -14,7 +14,7 @@
 ## Najciekawsze
 
 - 🗺️ **Mapa Polski**, na której świecą powiaty z ostrzeżeniem.
-- 📱 **P1 dzwoni jak budzik** i czyta całą treść ostrzeżenia, domyślnie 3 razy. „Potwierdzam” przerywa.
+- 📱 **P1 dzwoni jak budzik**, domyślnie 3 razy. Włącz czytanie na głos, a usłyszysz też całą treść, nawet na wyciszonym telefonie z Androidem. „Potwierdzam” przerywa.
 - 🔊 **Syrena na głośnikach** i światła w kolorze ostrzeżenia.
 - 🖥️ **Plansza na cały ekran**, np. na tablecie w kuchni.
 - 🚗 **W podróży** telefon ostrzega o powiecie, w którym jesteś.
@@ -25,7 +25,7 @@
 
 - **Ostrzeżenia dla Twojej okolicy:** gmina, powiat, województwo lub cały kraj, tyle obszarów, ile chcesz.
 - **Widok „Alerty”** w menu bocznym: mapa kraju, ustawienia, historia z filtrami i [pomoc](#pomoc).
-- **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni jak budzik i powtarza się domyślnie 3 razy (najwyżej 6), także na głos. „Potwierdzam” przerywa od razu.
+- **Powiadomienia na telefon**, osobne dla każdej osoby. Alarm P1 dzwoni jak budzik i powtarza się domyślnie 3 razy (najwyżej 6). Na Androidzie może też czytać treść na głos. „Potwierdzam” przerywa od razu.
 - **Alarm w domu:** syrena i komunikat głosowy na głośnikach, światła w kolorze ostrzeżenia.
 - **Karta na dashboard**, dodawana z listy, bez kodu.
 - **Mapa Polski na całą zakładkę**, z trwającymi ostrzeżeniami i historią z całego kraju.
@@ -237,7 +237,7 @@ Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „P
 
 W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–5 razy, domyślnie 2, czyli razem trzy razy). Bez czytania na głos o przerwie decyduje **Powtarzaj co** (10–120 s).
 
-Z czytaniem jest tak samo na telefonie i na głośnikach: 12 sekund sygnału, cała treść (tytuł, obszar, instrukcja) słowo w słowo od nadawcy, krótka przerwa i od nowa. Możesz wybrać krótszą albo własną. Od nas jest tylko „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia” na początku. Długi komunikat, ok. 600 znaków, trwa blisko minutę.
+Czytanie włączasz sam: w telefonie (Android) opcją **Czytaj głośne na głos**, a w alarmie w domu, wybierając głos. Potem jest tak samo na telefonie i na głośnikach: 12 sekund sygnału, cała treść (tytuł, obszar, instrukcja) słowo w słowo od nadawcy, krótka przerwa i od nowa. Możesz wybrać krótszą albo własną. Od nas jest tylko „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia” na początku. Długi komunikat, ok. 600 znaków, trwa blisko minutę.
 
 Kilka ostrzeżeń naraz telefon czyta po kolei, a potem powtarza najpilniejsze, przy równych najnowsze. Dzwonienie kończy się po kliknięciu „Potwierdzam”, po odwołaniu alertu albo po ostatnim powtórzeniu.
 
@@ -257,7 +257,7 @@ Każdy głos czyta trochę szybciej lub wolniej. Tam też kliknij **Zmierz tempo
 4. Dotknij **Dźwięk** i wybierz syrenę.
 5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu, i wyślij próbę jeszcze raz.
 
-**Wyciszony Samsung** może nie zadzwonić, bo blokuje dźwięk powiadomień nawet na kanale alarmowym. Czytanie na głos działa wtedy nadal, więc włącz **Czytaj głośne na głos**. 
+**Wyciszony telefon.** P1 powinien zadzwonić mimo wyciszenia. Samsung może wtedy nie zadzwonić, bo blokuje dźwięk powiadomień nawet na kanale alarmowym. Czytanie na głos działa wtedy nadal, więc włącz **Czytaj głośne na głos** i zrób próbę z wyciszonym telefonem.
 
 Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, one również dostaną ten dźwięk. Nazwy w menu mogą się trochę różnić między wersjami.
 
@@ -427,7 +427,7 @@ Pomysły, decyzje i próby w prawdziwym domu są moje, a kod powstaje we współ
 
 *The pictures above show sample data and the Polish interface: the map, phone alerts, the full-screen board, the household safety check, settings and the MeshCore question. The phone notifications are previews, not real screenshots.*
 
-Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring and read the warning aloud, three times by default, until acknowledged, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
+Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring three times by default, until acknowledged, and can read the warning aloud on Android, even on a silenced phone, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
 
 The ideas, decisions and real-home testing are mine; the code is written together with AI (Claude) and tested automatically on every change. There has been no independent security audit. Ideas and bug reports are welcome in [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
 
