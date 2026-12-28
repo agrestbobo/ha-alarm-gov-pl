@@ -146,8 +146,8 @@ Po lewej jest lista, po prawej wybrana sekcja, a na telefonie sekcja rozwija si�
 - **Dom:** alarm w domu (wyłączony w trakcie dokończy się normalnie), konta z [planszą](#plansza-na-ekranach) i **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
 - **Czytanie na głos:** [co czytać, tempo i przerwa](#czytanie-na-głos), wspólne dla telefonów i głośników.
 - **MeshCore:** [ostrzeżenia na kanały radiowe](#kanały-meshcore). Widać ją tylko z integracją MeshCore.
-- **Domownicy:** [„Jestem bezpieczny” i próba raz w miesiącu](#domownicy).
-- **Integracja:** obszary i opcje, kolory poziomów (wspólne dla widoku, powiadomień i świateł, światła mogą mieć własne), kopia ustawień (przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Domowników”, dwie ostatnie przywrócisz przyciskiem) i stan integracji z przyciskiem **Kopiuj** do zgłoszeń, bez nazw i położeń.
+- **Czy jesteś bezpieczny?:** [pytanie do domowników i próba raz w miesiącu](#czy-jesteś-bezpieczny).
+- **Integracja:** obszary i opcje, kolory poziomów (wspólne dla widoku, powiadomień i świateł, światła mogą mieć własne), kopia ustawień (przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Czy jesteś bezpieczny?”, dwie ostatnie przywrócisz przyciskiem) i stan integracji z przyciskiem **Kopiuj** do zgłoszeń, bez nazw i położeń.
 
 Pod listą są zawsze **Próba P1** i **Próba P2**.
 
@@ -164,11 +164,11 @@ Przycisk pod paskiem na Mapie. Każde konto ustawia swoje, administrator także 
 
 Dwie ostatnie funkcje działają dla osób z Home Assistanta (Ustawienia → Osoby) z przypisanym telefonem (przy kilku telefonach wybierasz właściwy), a ostrzeżenia w podróży wymagają udostępniania lokalizacji w aplikacji. Powiat integracja ustala sama, z granic zapisanych w paczce, więc położenie nie opuszcza Home Assistanta.
 
-### Domownicy
+### Czy jesteś bezpieczny?
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/bezpieczni.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/bezpieczni.png" width="600" alt="Czy wszyscy są bezpieczni: kto już odpowiedział"></a>
 
-W **Ustawienia → Domownicy**, tylko dla administratora. Po instalacji obie funkcje są wyłączone.
+W **Ustawienia → Czy jesteś bezpieczny?**, tylko dla administratora. Po instalacji obie funkcje są wyłączone.
 
 - **„Jestem bezpieczny”:** gdy ostrzeżenie dotyczy domu (powiatu z położenia ustawionego w Home Assistancie), każda wybrana osoba dostaje pytanie z przyciskiem, a reszta widzi, kto już odpowiedział. Osoba z włączonymi ostrzeżeniami w podróży dostaje je też, gdy ostrzeżenie dotyczy miejsca, w którym jest. Działa od P1 albo od P2. Kto nie odpowie, dostaje jedno przypomnienie, na start po 5 minutach. Odpowiedzieć można też w widoku Alerty. Gdy odpowiedzą wszyscy, okienko znika po 5 minutach, a gdy kogoś brakuje, zostaje najwyżej 12 godzin albo do odwołania. Zmienione ostrzeżenie nie pyta od nowa, chyba że wzrośnie jego poziom. Próba działa tak samo, ma tylko w tytule „TEST”. Pytanie przychodzi tylko o obszarach, które obserwujesz.
 - **Które osoby pokazywać:** osoby, których tu nie potrzebujesz (np. konto tabletu albo kopie z drugiego Home Assistanta), znikają z list i nic z tych funkcji nie dostają. Ich ustawienia zostają.

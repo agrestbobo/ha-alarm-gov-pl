@@ -280,13 +280,13 @@ class AlarmGovPlPanel extends HTMLElement {
         { id: "meshcore", name: "MeshCore", body: [
           group("MeshCore", "Ostrzeżenia na kanały radiowe. Na publiczne po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
             ...list("meshcore", "+ Dodaj kanały"))] },
-        { id: "domownicy", name: "Domownicy", body: [this._safety, this._drill, this._persons] },
+        { id: "domownicy", name: "Czy jesteś bezpieczny?", body: [this._safety, this._drill, this._persons] },
         { id: "integracja", name: "Integracja", body: [
           part("Obszary i opcje", "Które powiaty i województwa obserwować, jak często sprawdzać, ćwiczenia i historia.",
             wide("Otwórz", () => this._go("/config/integrations/integration/alarm_gov_pl"))),
           part("Kolory poziomów", "Dla tego widoku, karty na dashboardzie i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne.",
             this._colors, wide("Przywróć domyślne", () => this._saveColors({}))),
-          part("Kopia ustawień", "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Domowników”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia.",
+          part("Kopia ustawień", "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Czy jesteś bezpieczny?”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia.",
             this._copies),
           el("div", { className: "group" }, this._usage = el("div")),
           el("div", { className: "group muted" },

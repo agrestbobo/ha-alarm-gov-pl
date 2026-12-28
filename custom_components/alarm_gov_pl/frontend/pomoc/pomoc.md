@@ -262,7 +262,7 @@ Zamyka planszę na tym jednym ekranie. Alarm i pozostałe ekrany działają dale
 Telefon zadzwoni ustawioną liczbę razy, domyślnie 3, i przestanie. Powiadomienie zostaje do końca ostrzeżenia.
 
 # Ustawienia {#settings} {admin}
-> telefony, dom, czytanie, domownicy
+> telefony, dom, czytanie, bezpieczeństwo
 
 ## Próba P1 i Próba P2
 
@@ -354,7 +354,7 @@ Na jednym kanale publicznym powinna nadawać jedna osoba. Najpierw zapytaj na ni
 :: Kto zobaczy: wszyscy na kanale
 :: Cofnięcie: nadanej wiadomości nie da się odwołać
 
-## Domownicy
+## Czy jesteś bezpieczny?
 
 ### „Jestem bezpieczny”
 

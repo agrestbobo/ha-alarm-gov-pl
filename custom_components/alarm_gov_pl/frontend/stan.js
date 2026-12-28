@@ -1,5 +1,5 @@
-// Karta „Stan integracji” dla administratora. Dane liczą się dopiero po rozwinięciu.
-// Ten sam plik jest w integracjach „Ostrzeżenia dla Polski” i „Mesh Radio Chat + Bot”.
+// Karta „Stan integracji” dla administratora. Dane liczą się dopiero, gdy karta jest na ekranie.
+// Ten sam plik jest w integracjach „Ostrzeżenia dla Polski”, „Mesh Radio Chat + Bot” i „Strażnik sieci dla UniFi”.
 export const TEXTS = {
   title: ["Stan integracji", "Integration status"], help: ["Ile miejsca i pracy zajmuje. Dla ciekawych i do zgłoszeń na GitHubie.", "How much space and work it takes. For the curious and for GitHub reports."],
   version: ["Wersja", "Version"], files: ["Pliki integracji", "Integration files"], data: ["Zapisane dane", "Saved data"], work: ["Praca procesora", "Processor work"], boot: ["Uruchamianie", "Start"],
@@ -36,7 +36,7 @@ export const common = (state, pl) => {
 };
 
 // load = pobierz stan, extra = własne wiersze integracji: [nazwa, wartość]
-export const card = ({ load, extra, pl, ha, open = false, onopen = () => {} }) => {
+export const card = ({ load, extra, pl, ha }) => {
   const word = say(pl);
   const el = (tag, props = {}, ...children) => {
     const node = document.createElement(tag);
@@ -45,7 +45,7 @@ export const card = ({ load, extra, pl, ha, open = false, onopen = () => {} }) =
     return node;
   };
   const muted = "color:var(--secondary-text-color);font-size:14px";
-  const body = el("div", { style: "display:grid;gap:12px;margin-top:12px" });
+  const body = el("div", { style: "display:grid;gap:12px;margin-top:12px;min-height:1px" });
   const fill = async () => {
     body.replaceChildren(el("div", { style: muted }, word("loading")));
     let rows;
@@ -69,9 +69,8 @@ export const card = ({ load, extra, pl, ha, open = false, onopen = () => {} }) =
     const again = el("button", { className: "b", type: "button", style: "min-height:44px;padding:8px 18px", onclick: fill }, word("again"));
     body.replaceChildren(list, el("div", { style: "display:flex;flex-wrap:wrap;gap:8px" }, copy, again), el("div", { style: muted }, word("copyHelp")));
   };
-  const node = el("details", { open }, el("summary", { style: "display:block;cursor:pointer;list-style:none" }, el("div", { style: "display:flex;justify-content:space-between;gap:12px;font-size:16px;font-weight:500" }, el("span", {}, word("title")), el("span", { className: "fold" }, "▾")),
-    el("div", { style: `${muted};margin-top:4px` }, word("help"))), body);
-  node.addEventListener("toggle", () => { onopen(node.open); if (node.open && !body.childNodes.length) fill(); });
-  if (open) fill();
-  return el("section", { className: "card" }, node);
+  // Ukryty dział nie jest na ekranie, więc niczego nie liczy, dopóki ktoś go nie otworzy
+  const watch = new IntersectionObserver((seen) => { if (seen.some((item) => item.isIntersecting)) { watch.disconnect(); fill(); } });
+  watch.observe(body);
+  return el("section", { className: "card" }, el("h2", { style: "margin:0;font-size:16px;font-weight:500" }, word("title")), el("div", { style: `${muted};margin-top:4px` }, word("help")), body);
 };
