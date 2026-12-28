@@ -254,6 +254,24 @@ class LogicTest(unittest.TestCase):
         }
         self.assertEqual(run([update, first])[0], ["new", "updated"])
 
+    def test_area_includes(self):
+        """Tabela „Co obejmuje wybrany obszar” z README i Pomocy."""
+        got = {
+            area: [
+                code
+                for code in ("PL", "30", "3023", "3023042", "3023052", "3064")
+                if logic.covers(ALARM | {"geocodes": [{"value": code}]}, area)
+            ]
+            for area in ("3023042", "3023", "30", "PL")
+        }
+        self.assertEqual(got["3023042"], ["PL", "30", "3023", "3023042"])
+        self.assertEqual(got["3023"], ["PL", "30", "3023", "3023042", "3023052"])
+        self.assertEqual(len(got["30"]), 6)
+        self.assertEqual(len(got["PL"]), 6)
+        self.assertIn("powiatu, województwa", logic.includes("3023042"))
+        self.assertIn("gmin, województwa", logic.includes("3023"))
+        self.assertIsNone(logic.includes("PL"))
+
     def test_odd_alert_does_not_stop_others(self):
         odd = ALARM | {"geocodes": ["3064", None, 14], "eventCode": ["X"], "sentAt": 5}
         clean = logic.clean_alert(odd)

@@ -408,6 +408,16 @@ def covers(alert: dict[str, Any], teryt: str) -> bool:
     )
 
 
+def includes(teryt: str) -> str | None:
+    """Co jeszcze obejmuje obszar. Nazwa mówi tylko o ostatnim wyborze."""
+    more = {
+        2: "powiatów, gmin i całej Polski",
+        4: "gmin, województwa i całej Polski",
+        7: "powiatu, województwa i całej Polski",
+    }.get(len(teryt))
+    return f"Także ostrzeżenia dla {more}" if more and teryt != "PL" else None
+
+
 def coverage(codes: list[str]) -> dict[str, Any]:
     """Zasięg ostrzeżenia, żeby łatwo rozdzielać je na kanały i odbiorców.
 

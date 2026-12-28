@@ -69,7 +69,7 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 ### Pierwsze ustawienia
 
 1. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski**.
-2. Wybierz województwo, powiat i ewentualnie gminę. Kolejny obszar dodajesz tak samo. Duże miasto to osobny powiat, więc jeśli chcesz też ostrzeżenia z okolicy, dodaj oba, np. Poznań i powiat poznański. Ostrzeżenie dla obu przyjdzie raz.
+2. Wybierz województwo, powiat i ewentualnie gminę ([co obejmuje wybrany obszar](#co-obejmuje-wybrany-obszar)). Kolejny obszar dodajesz tak samo. Duże miasto to osobny powiat, więc jeśli chcesz też ostrzeżenia z okolicy, dodaj oba, np. Poznań i powiat poznański. Ostrzeżenie dla obu przyjdzie raz.
 3. Zgódź się na dodanie widoku „Alerty” do menu bocznego.
 4. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „Dodaj telefon”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
 5. Kliknij **Próba P2** i sprawdź, czy telefon się odezwał. [Więcej o powiadomieniach](#powiadomienia-na-telefon)
@@ -79,6 +79,21 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wybranego obszaru (przy konfiguracji i pobieraniu historii).
 
 **Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta. Otwarte strony, także na tabletach, odświeżą się same. Gdy ktoś coś pisze albo jest w ustawieniach, zobaczy pasek z przyciskiem „Odśwież”. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
+
+### Co obejmuje wybrany obszar
+
+Województwo, powiat i gmina to kolejne kroki jednego wyboru. Powstaje jeden obszar, nazwany tak jak ostatni wybór.
+
+| Wybierasz | Dostajesz ostrzeżenia dla |
+| --- | --- |
+| gminy | tej gminy, jej powiatu, województwa i całej Polski |
+| powiatu | powiatu i wszystkich jego gmin, województwa i całej Polski |
+| województwa | województwa, wszystkich jego powiatów i gmin oraz całej Polski |
+| całej Polski | wszystkie ostrzeżenia w kraju |
+
+Przy samej gminie nie zobaczysz ostrzeżeń wydanych tylko dla sąsiedniej gminy. Jeśli nie masz powodu zawężać, wybierz powiat.
+
+Masz Home Assistanta w dwóch miejscach? Jeśli oba wysyłają na ten sam telefon, to samo ostrzeżenie przyjdzie dwa razy. Włącz telefon tylko w jednym.
 
 ## Encje
 

@@ -17,7 +17,7 @@
       },
       "gmina": {
         "title": "Gmina",
-        "description": "Zostaw cały powiat, jeśli nie chcesz zawężać. Ostrzeżenia dla powiatu, województwa i kraju przyjdą w obu przypadkach.",
+        "description": "Najlepiej zostaw cały powiat. Przy samej gminie dostaniesz ostrzeżenia dla niej, powiatu, województwa i całej Polski, ale nie te wydane tylko dla sąsiedniej gminy.",
         "data": {
           "gmina": "Gmina"
         }

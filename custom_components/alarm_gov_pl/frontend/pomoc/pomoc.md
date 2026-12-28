@@ -67,6 +67,21 @@ Nazwę obszaru, np. na „Dom”, zmienisz w **Ustawienia → Urządzenia i usł
 
 Poziomy zmienisz osobno dla każdego telefonu i dla domu.
 
+## Co obejmuje wybrany obszar
+
+Województwo, powiat i gmina to kolejne kroki jednego wyboru. Powstaje jeden obszar, nazwany tak jak ostatni wybór.
+
+| Wybierasz | Dostajesz ostrzeżenia dla |
+| --- | --- |
+| gminy | tej gminy, jej powiatu, województwa i całej Polski |
+| powiatu | powiatu i wszystkich jego gmin, województwa i całej Polski |
+| województwa | województwa, wszystkich jego powiatów i gmin oraz całej Polski |
+| całej Polski | wszystkie ostrzeżenia w kraju |
+
+Przy samej gminie nie zobaczysz ostrzeżeń wydanych tylko dla sąsiedniej gminy. Jeśli nie masz powodu zawężać, wybierz powiat.
+
+Masz Home Assistanta w dwóch miejscach? Jeśli oba wysyłają na ten sam telefon, to samo ostrzeżenie przyjdzie dwa razy. Włącz telefon tylko w jednym.
+
 ## Skąd są dane i jak szybko przychodzą
 
 Z publicznego serwisu alarm.gov.pl. Integracja sprawdza go raz na minutę, więc powiadomienie przychodzi zwykle do około minuty po publikacji.

@@ -5,8 +5,9 @@ from __future__ import annotations
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_AREA, DOMAIN, PORTAL_URL
+from .const import CONF_AREA, CONF_TERYT, DOMAIN, PORTAL_URL
 from .coordinator import AlarmGovPlCoordinator
+from .logic import includes
 
 
 class AlarmGovPlEntity(CoordinatorEntity[AlarmGovPlCoordinator]):
@@ -25,6 +26,7 @@ class AlarmGovPlEntity(CoordinatorEntity[AlarmGovPlCoordinator]):
             identifiers={(DOMAIN, entry.entry_id)},
             name=f"Ostrzeżenia {entry.data[CONF_AREA]}",
             manufacturer="Dane z alarm.gov.pl",
+            model=includes(entry.data[CONF_TERYT]),
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=PORTAL_URL,
         )

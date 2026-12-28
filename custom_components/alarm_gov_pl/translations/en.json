@@ -17,7 +17,7 @@
       },
       "gmina": {
         "title": "Commune",
-        "description": "Keep the whole county unless you want to narrow it down. Warnings for the county, voivodeship and country are included either way.",
+        "description": "Keeping the whole county is best. With a single commune you get warnings for it, its county, the voivodeship and the whole country, but not those issued only for a neighbouring commune.",
         "data": {
           "gmina": "Commune"
         }
