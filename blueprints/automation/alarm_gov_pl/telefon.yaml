@@ -116,7 +116,7 @@ blueprint:
           description: >-
             Po 12 sekundach dzwonienia telefon czyta całą treść słowo w słowo, z głośnością budzika,
             tak samo przy każdej powtórce. Działa też na wyciszonym Samsungu, który sam nie dzwoni.
-          default: false
+          default: true
           selector:
             boolean:
     dodatkowe:

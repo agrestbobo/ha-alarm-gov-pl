@@ -52,7 +52,7 @@ Dla każdej osoby zrób osobną automatyzację. Wtedy każdy ma własne poziomy,
 
 W zakładce **Ustawienia**, pod listą, kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
 
-Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, więc w ustawieniach powiadomienia włącz **Czytaj głośne na głos**. Czytanie działa mimo wyciszenia. Telefon czyta całą treść, domyślnie 3 razy, a „Potwierdzam” przerywa. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
+Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, ale na Androidzie czytanie działa mimo wyciszenia. Dlatego **Czytaj głośne na głos** w ustawieniach powiadomienia jest od razu włączone. Telefon czyta całą treść, domyślnie 3 razy, a „Potwierdzam” przerywa. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
 
 ## 3. Ustaw syrenę w telefonie (Android)
 
@@ -327,7 +327,7 @@ Odznaczone konto nie ma przycisku „Wycisz alarm”, np. konto dziecka. „Potw
 
 ### Co czytać
 
-Pełna treść, skrócona, tytuł i obszar albo własna. Dotyczy naraz telefonów i głośników. Na ekranie zawsze jest pełna treść.
+Pełna treść, skrócona, tytuł i obszar albo własna. Dotyczy naraz telefonów i głośników. W telefonie z Androidem czytanie jest od razu włączone, wyłączysz je w ustawieniach powiadomienia. Na głośnikach działa po wybraniu głosu w „Alarm w domu”. Na ekranie zawsze jest pełna treść.
 
 ### Zmierz tempo i Skończył
 
