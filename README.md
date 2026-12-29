@@ -2,6 +2,8 @@
 
 **Ostrzeżenia z [alarm.gov.pl](https://alarm.gov.pl) w Home Assistancie: na telefonie, głośnikach, światłach i mapie z dokładnością do powiatu.** Dla wybranej gminy, powiatu, województwa albo całego kraju.
 
+Strona autora z opisami i zrzutami: [sq3i.pl/projekty](https://sq3i.pl/projekty/).
+
 > **To projekt prywatny, niezwiązany z MSWiA, RCB ani PSP.**
 > Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Działa tylko, gdy działa internet, prąd, Home Assistant i serwer alarm.gov.pl. Nie opieraj na niej bezpieczeństwa swojego ani innych.
 
@@ -34,7 +36,7 @@
 - **Próby:** każdy element sprawdzisz bez czekania na prawdziwy alarm.
 - **Własne automatyzacje:** rolety, radio, komunikator, sieć LoRa i co tylko wymyślisz.
 
-Nic poza integracją nie jest potrzebne: żadnych kart ani dodatków. Do alarm.gov.pl nie potrzeba konta ani klucza. Konto GitHub jest potrzebne tylko do instalacji, dopóki integracji nie ma w katalogu. Wszystko ustawiasz z list i suwaków.
+Nic poza integracją nie jest potrzebne: żadnych kart ani dodatków. Do alarm.gov.pl nie potrzeba konta ani klucza. Wszystko ustawiasz z list i suwaków.
 
 ### Poziomy
 
@@ -58,13 +60,15 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 
 ### Pobranie: Home Assistant 2026.11 lub nowszy
 
-1. **Ustawienia → Marketplace**, wyszukaj „Ostrzeżenia dla Polski”. Jeśli integracji nie ma jeszcze na liście, wybierz **Dodaj z linku**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl` i zatwierdź. Za pierwszym razem Home Assistant poprosi o połączenie z darmowym kontem GitHub: pokaże kod, który wpisujesz na stronie GitHuba. Hasła do GitHuba nie podajesz w Home Assistancie.
-2. Zainstaluj. Jeśli Home Assistant poprosi o ponowne uruchomienie, zrób to.
+1. **Ustawienia → Marketplace**, wyszukaj „Ostrzeżenia dla Polski” i zainstaluj. Konto GitHub nie jest potrzebne.
+2. Jeśli Home Assistant poprosi o ponowne uruchomienie, zrób to.
+
+Integracja jest w katalogu od 29 grudnia 2026. Jeśli jeszcze jej nie widzisz, wybierz **Dodaj z linku** i wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`. Tylko wtedy Home Assistant poprosi o połączenie z darmowym kontem GitHub: pokaże kod, który wpisujesz na stronie GitHuba. Hasła do GitHuba nie podajesz w Home Assistancie.
 
 ### Pobranie: starszy Home Assistant (od 2025.8), przez HACS
 
-1. W **HACS** wyszukaj „Ostrzeżenia dla Polski”. Jeśli integracji nie ma jeszcze na liście, wybierz **⋮ → Niestandardowe repozytoria** (Custom repositories), wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`, typ: integracja.
-2. Pobierz i uruchom ponownie Home Assistanta.
+1. W **HACS** wyszukaj „Ostrzeżenia dla Polski” i pobierz. Jeśli jeszcze jej nie ma, wybierz **⋮ → Niestandardowe repozytoria** (Custom repositories), wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`, typ: integracja.
+2. Uruchom ponownie Home Assistanta.
 
 ### Pierwsze ustawienia
 
