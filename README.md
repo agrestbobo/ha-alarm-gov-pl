@@ -265,7 +265,9 @@ Każdy głos czyta trochę szybciej lub wolniej. Tam też kliknij **Zmierz tempo
 
 Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, one również dostaną ten dźwięk. Nazwy w menu mogą się trochę różnić między wersjami.
 
-**iPhone.** P1 przychodzi jako powiadomienie krytyczne, z domyślnym dźwiękiem. Przy pierwszym telefon zapyta o zgodę.
+**iPhone.** Najpierw włącz **alerty krytyczne** dla aplikacji Home Assistant. Zwykle są w ustawieniach telefonu: **Powiadomienia → Home Assistant**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. Potem wyślij próbę P1 z wyciszonym telefonem.
+
+P1 dzwoni wtedy mimo wyciszenia, krótkim dźwiękiem powiadomienia. iPhone nie czyta ostrzeżeń na głos. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, a zwykłe dotknięcie otwiera Home Assistanta.
 
 ## Alarm w domu
 
@@ -412,7 +414,7 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 ## Czego jeszcze nie sprawdzono
 
 - nadania prawdziwego ostrzeżenia na MeshCore (sprawdzone na udawanych),
-- iPhone’a,
+- iPhone’a przy prawdziwym P1 (próbę P1 sprawdził jeden użytkownik, dzwoni mimo wyciszenia),
 - pytania „Jestem bezpieczny” przy prawdziwym alarmie,
 - ostrzeżeń w podróży na prawdziwym wyjeździe (sprawdzone na udawanych),
 - planszy na różnych modelach ekranów Google Cast.
