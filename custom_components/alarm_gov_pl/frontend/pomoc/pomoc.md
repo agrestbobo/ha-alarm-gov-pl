@@ -64,7 +64,7 @@ Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też
 4. Dotknij **Dźwięk** i wybierz syrenę.
 5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu.
 
-Na iPhonie P1 przychodzi jako powiadomienie krytyczne, z domyślnym dźwiękiem.
+Na **iPhonie** najpierw włącz **alerty krytyczne** dla aplikacji Home Assistant, zwykle w ustawieniach telefonu: **Powiadomienia → Home Assistant**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. P1 dzwoni krótkim dźwiękiem, bez czytania na głos. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia.
 
 ## 4. Dodaj alarm w domu
 
