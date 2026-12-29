@@ -1,11 +1,9 @@
-// Po aktualizacji integracji odśwież stronę, bo inaczej działa dalej na starym kodzie.
+// Po aktualizacji integracji otwarta strona działa dalej na starym kodzie. Pokaż pasek z przyciskiem „Odśwież”.
+// Strona nigdy nie odświeża się sama: ten skrypt działa też na dashboardach, które nie mają z nami nic wspólnego.
 // Ten sam plik jest w integracjach „Ostrzeżenia dla Polski” i „Mesh Radio Chat + Bot”.
 (() => {
   const address = new URL(import.meta.url), mine = address.searchParams.get("v");
-  const domain = /alarm_gov_pl|mesh_radio_chat/.exec(address.pathname)?.[0], KEY = `${domain}-odswiezone`;
-  // Tu nikt nie ma niezapisanych zmian. Gdzie indziej (ustawienia, dodatki) tylko pytamy
-  const CALM = ["lovelace", "home", "light", "security", "climate", "maintenance", "map", "energy", "history", "logbook"];
-  const VIEWS = ["alarm-gov-pl", "mesh-radio-chat"];
+  const domain = /alarm_gov_pl|mesh_radio_chat/.exec(address.pathname)?.[0];
   let turn = 0;
 
   const home = () => document.querySelector("home-assistant");
@@ -15,20 +13,6 @@
     location.reload();
   };
   window.swiezaStrona ||= refresh;
-
-  const writing = () => {
-    let node = document.activeElement;
-    while (node?.shadowRoot?.activeElement) node = node.shadowRoot.activeElement;
-    if (!node) return false;
-    return node.tagName === "IFRAME" || node.isContentEditable || (/^(INPUT|TEXTAREA)$/.test(node.tagName) && !!node.value);
-  };
-  const busy = () => {
-    const name = location.pathname.split("/")[1], panel = home()?.hass?.panels?.[name];
-    return !!window.alarmGovPlTrwa || writing() || !!(history.state?.dialog && history.state.open)
-      || new URLSearchParams(location.search).has("edit")
-      || [...(window.meshRadioChat?.drafts?.values() || [])].some((text) => text.trim())
-      || !(name === "" || VIEWS.includes(name) || CALM.includes(panel?.component_name));
-  };
 
   const banner = () => {
     if (document.getElementById("nowa-wersja")) return;
@@ -42,23 +26,6 @@
     document.body.append(box);
   };
 
-  // Najwyżej jedno samoczynne odświeżenie na wersję, żeby strona się nie zapętliła
-  const first = (version) => {
-    try {
-      if (sessionStorage.getItem(KEY) === version) return false;
-      sessionStorage.setItem(KEY, version);
-      return sessionStorage.getItem(KEY) === version;
-    } catch (err) { return false; }
-  };
-  const tried = (version) => { try { return sessionStorage.getItem(KEY) === version; } catch (err) { return true; } };
-
-  const met = (version, now) => {
-    if (now !== turn) return;
-    if (!tried(version) && !busy()) { if (first(version)) { refresh(); return; } }
-    banner();
-    if (!tried(version)) setTimeout(() => met(version, now), 5000);
-  };
-
   // Integracje wstają później niż połączenie, a niepełna strona byłaby bez części kart
   const check = async (conn, now, left = 100) => {
     if (now !== turn) return;
@@ -66,7 +33,7 @@
       const { state } = await conn.sendMessagePromise({ type: "get_config" });
       if (state === "RUNNING") {
         const { version } = await conn.sendMessagePromise({ type: `${domain}/version` });
-        if (version !== mine) met(version, now);
+        if (version !== mine && now === turn) banner();
         return;
       }
     } catch (err) { /* jeszcze nie działa */ }

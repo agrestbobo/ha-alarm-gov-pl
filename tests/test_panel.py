@@ -36,7 +36,7 @@ panel.narrow = innerWidth < 870;
 panel.hass = hass;
 document.body.append(panel);
 await import("/custom_components/alarm_gov_pl/frontend/panel.js?v=1.2.3");
-window.ready = true;
+window.ready = true; window.answers = answers; window.panel = panel;
 </script>"""
 
 
@@ -102,6 +102,48 @@ class PanelTest(unittest.TestCase):
         page.locator(".secs>button", has_text="Integracja").click()
         page.locator("text=wersja 1.2.3").wait_for()
         self.assertEqual(page.locator(".secs>.in:visible").count(), 1)
+
+    def test_changed_lists_ask_first(self):
+        """Nowe kanały: schemat zapisuje się dopiero po zgodzie, a odmowa jest pamiętana."""
+        page = self.open("mesh")
+        page.evaluate("""async () => {
+          const file = await (await fetch("/custom_components/alarm_gov_pl/frontend/schematy/meshcore.yaml")).text();
+          window.saved = [];
+          const channels = (names) => { panel._hass.states["select.meshcore_kanal"] = { state: "", attributes: { options: names.map((n, i) => `${n} (${i})`) } }; };
+          window.setLists = (names) => { channels(names); return panel._checkSetup(); };
+          const real = window.fetch;
+          window.fetch = (url, ...rest) => (String(url).includes("/schematy/meshcore") ? Promise.resolve(new Response(file)) : real(url, ...rest));
+          const call = panel._hass.callWS;
+          panel._hass.callWS = async (message) => {
+            if (message.type === "blueprint/save") { window.saved.push(message); return {}; }
+            if (message.type === "search/related") return {};
+            return call(message);
+          };
+          const select = (options) => ({ selector: { select: { options } } });
+          answers["blueprint/list"] = { "agrestbobo/meshcore.yaml": { metadata: {
+            description: /Wersja schematu: \\d+/.exec(file)[0],
+            input: { pary: { selector: { object: { fields: { obszar: select([]), kanal: select(["Rodzina"]) } } } } } } } };
+          await setLists(["Rodzina"]);
+        }""")
+        notice = page.locator(".notice", has_text="Zmieniła się lista")
+        self.assertEqual(notice.count(), 0)
+        page.evaluate("setLists(['Rodzina', '#nowy'])")
+        page.get_by_role("button", name="Ustawienia", exact=True).click()
+        notice.wait_for()
+        self.assertEqual(page.evaluate("saved.length"), 0)
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        notice.get_by_role("button", name="Zaktualizuj listy").click()
+        self.assertEqual(page.evaluate("saved.length"), 0)
+        notice.get_by_role("button", name="Zostaw bez zmian").click()
+        notice.wait_for(state="detached")
+        page.evaluate("setLists(['Rodzina', '#nowy'])")
+        self.assertEqual(notice.count(), 0)
+        page.evaluate("setLists(['Rodzina', '#nowy', '#inny'])")
+        notice.wait_for()
+        page.once("dialog", lambda dialog: dialog.accept())
+        notice.get_by_role("button", name="Zaktualizuj listy").click()
+        page.wait_for_function("saved.length === 1")
+        self.assertIn("#inny", page.evaluate("saved[0].yaml"))
 
     def test_settings_on_phone(self):
         page = self.open(width=390)

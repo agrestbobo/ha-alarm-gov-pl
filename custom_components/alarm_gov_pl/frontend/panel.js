@@ -18,6 +18,7 @@ const BLUEPRINT_NAMES = {
 const { sections, SECTIONS_CSS = "" } = await import(new URL(`sekcje.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
+const LISTS_STORE = "alarm-gov-pl-listy-bez-zmian";
 const schemaVersion = (text) => Number(/Wersja schematu: (\d+)/.exec(text || "")?.[1] || 0);
 // Listy w schemacie MeshCore: linia po takim komentarzu dostaje aktualne obszary i kanały
 const fillList = (yaml, name, options) =>
@@ -930,6 +931,7 @@ class AlarmGovPlPanel extends HTMLElement {
     try {
       const saved = await this._hass.callWS({ type: "blueprint/list", domain: "automation" });
       const old = [];
+      let lists = null;
       const used = {};
       for (const kind of Object.keys(BLUEPRINTS)) {
         used[kind] = [];
@@ -938,12 +940,13 @@ class AlarmGovPlPanel extends HTMLElement {
         const version = schemaVersion(saved[BLUEPRINTS[kind]].metadata?.description);
         if (version < schemaVersion(yaml)) old.push([kind, yaml]);
         else if (kind === "meshcore" && version === schemaVersion(yaml) && this._lists[1].length && listsOf(saved[BLUEPRINTS[kind]].metadata) !== JSON.stringify(this._lists)) {
-          await this._saveBlueprint(kind, yaml); // ta sama wersja, tylko nowe obszary albo kanały
+          lists = yaml; // ta sama wersja, tylko nowe obszary albo kanały
         }
         const found = await this._hass.callWS({ type: "search/related", item_type: "automation_blueprint", item_id: BLUEPRINTS[kind] });
         used[kind] = found.automation || [];
       }
       this._old = old;
+      this._newLists = lists;
       this._used = used;
       this._renderSetup();
     } catch (err) {
@@ -1045,6 +1048,23 @@ class AlarmGovPlPanel extends HTMLElement {
       } }, "Zaktualizuj schematy");
       notice("Jest nowsza wersja schematów",
         `Dotyczy: ${this._old.map(([kind]) => BLUEPRINT_NAMES[kind]).join(", ")}. Wybrane przez Ciebie ustawienia zostaną.`, button);
+    }
+    const lists = JSON.stringify(this._lists);
+    if (this._newLists && this._remembered(LISTS_STORE) !== lists) {
+      const button = el("button", { className: "b", onclick: async () => {
+        if (!confirm("Zaktualizować listy w schemacie MeshCore? Ustawienia automatyzacji zostaną. Jeśli ktoś zmieniał sam plik schematu, te zmiany przepadną.")) return;
+        button.disabled = true;
+        try {
+          await this._saveBlueprint("meshcore", this._newLists);
+          this._toast("Listy zaktualizowane, Twoje ustawienia zostały bez zmian");
+        } catch (err) {
+          this._toast(`Nie udało się zaktualizować list: ${err.message}`);
+        }
+        this._checkSetup();
+      } }, "Zaktualizuj listy");
+      notice("Zmieniła się lista obszarów lub kanałów",
+        "Schemat MeshCore pokazuje do wyboru starą listę. Wybrane przez Ciebie obszary i kanały działają dalej.", button,
+        el("button", { className: "b", onclick: () => this._remember(LISTS_STORE, lists) }, "Zostaw bez zmian"));
     }
     this._sectionStates();
     this._setup.replaceChildren(...cards);

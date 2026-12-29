@@ -58,12 +58,12 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 
 ### Pobranie: Home Assistant 2026.11 lub nowszy
 
-1. **Ustawienia → Marketplace → Dodaj z linku**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl` i zatwierdź. Za pierwszym razem Home Assistant poprosi o połączenie z darmowym kontem GitHub: pokaże kod, który wpisujesz na stronie GitHuba. Hasła do GitHuba nie podajesz w Home Assistancie.
+1. **Ustawienia → Marketplace**, wyszukaj „Ostrzeżenia dla Polski”. Jeśli integracji nie ma jeszcze na liście, wybierz **Dodaj z linku**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl` i zatwierdź. Za pierwszym razem Home Assistant poprosi o połączenie z darmowym kontem GitHub: pokaże kod, który wpisujesz na stronie GitHuba. Hasła do GitHuba nie podajesz w Home Assistancie.
 2. Zainstaluj. Jeśli Home Assistant poprosi o ponowne uruchomienie, zrób to.
 
 ### Pobranie: starszy Home Assistant (od 2025.8), przez HACS
 
-1. **HACS → ⋮ → Niestandardowe repozytoria** (Custom repositories), wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`, typ: integracja.
+1. W **HACS** wyszukaj „Ostrzeżenia dla Polski”. Jeśli integracji nie ma jeszcze na liście, wybierz **⋮ → Niestandardowe repozytoria** (Custom repositories), wklej `https://github.com/agrestbobo/ha-alarm-gov-pl`, typ: integracja.
 2. Pobierz i uruchom ponownie Home Assistanta.
 
 ### Pierwsze ustawienia
@@ -78,7 +78,7 @@ Od publikacji do powiadomienia mija więc do około minuty. To uzupełnienie syr
 
 Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wybranego obszaru (przy konfiguracji i pobieraniu historii).
 
-**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta. Otwarte strony, także na tabletach, odświeżą się same. Gdy ktoś coś pisze albo jest w ustawieniach, zobaczy pasek z przyciskiem „Odśwież”. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
+**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta. Na otwartych stronach, także na tabletach, pojawi się pasek „Jest nowa wersja integracji” z przyciskiem **Odśwież**. Nic nie odświeża się samo. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
 
 ### Co obejmuje wybrany obszar
 
@@ -331,7 +331,7 @@ Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajes
 | cała Polska | #polska | P1 | zapytaj |
 | Kraków | Rodzina | P1 | od razu |
 
-Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pochodzi z Twojego węzła, a obszarów ze słownika alarm.gov.pl. Obie odświeżają się po otwarciu widoku Alerty.
+Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pochodzi z Twojego węzła, a obszarów ze słownika alarm.gov.pl. Gdy któraś się zmieni, widok Alerty pokaże „Zmieniła się lista obszarów lub kanałów” z przyciskiem **Zaktualizuj listy**. Bez Twojej zgody schemat się nie zmienia.
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-meshcore.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-meshcore.png" width="420" alt="Ustawienia kanałów MeshCore"></a>
 
@@ -431,4 +431,4 @@ Unofficial Home Assistant integration for Poland's public warning portal alarm.g
 
 The ideas, decisions and real-home testing are mine; the code is written together with AI (Claude) and tested automatically on every change. There has been no independent security audit. Ideas and bug reports are welcome in [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
 
-Licencja: MIT
+Licencja: MIT. Czcionka planszy to wycinek DejaVu Sans Bold, a granice powiatów pochodzą z polska-geojson. Teksty ich licencji są w folderze [licencje](custom_components/alarm_gov_pl/licencje).

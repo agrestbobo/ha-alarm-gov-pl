@@ -18,9 +18,11 @@ Najstarszy obsługiwany Home Assistant to 2025.8. Jeśli oba domy wysyłają na 
 
 ## Aktualizacja {admin}
 
-Zainstaluj nową wersję i uruchom ponownie Home Assistanta. Ustawienia zostają, a przed każdą nową wersją powstaje ich kopia. Otwarte strony odświeżą się same.
+Zainstaluj nową wersję i uruchom ponownie Home Assistanta. Ustawienia zostają, a przed każdą nową wersją powstaje ich kopia. Na otwartych stronach, także na tabletach, pojawi się pasek „Jest nowa wersja integracji”. Kliknij na nim **Odśwież**.
 
 Gdy w Ustawieniach pojawi się „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Wybrane przez Ciebie ustawienia zostaną. Przepadną tylko zmiany, które ktoś wpisał ręcznie w plik schematu.
+
+Gdy pojawi się „Zmieniła się lista obszarów lub kanałów”, kliknij **Zaktualizuj listy**, żeby nowe kanały i obszary były do wyboru w schemacie MeshCore. **Zostaw bez zmian** chowa tę informację w tej przeglądarce do następnej zmiany.
 
 ## Dodanie kolejnego obszaru {admin}
 

@@ -72,7 +72,6 @@
   const update = (message) => {
     user = message.user;
     current = message.board;
-    window.alarmGovPlTrwa = !!current; // w czasie alarmu strona nie odświeża się sama
     if (!current) { hidden = null; close(); } else if (current.identifier !== hidden) show(current);
   };
 
