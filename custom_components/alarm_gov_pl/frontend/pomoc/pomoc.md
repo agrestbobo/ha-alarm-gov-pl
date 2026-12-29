@@ -9,7 +9,7 @@ Ostrzeżenia z alarm.gov.pl w Home Assistancie: na telefonie, głośnikach, świ
 
 ## Instalacja na innym Home Assistancie {admin}
 
-1. **Ustawienia → Marketplace → Dodaj z linku**, wklej `https://github.com/agrestbobo/ha-alarm-gov-pl` i zainstaluj. W Home Assistancie starszym niż 2026.11 zrób to w HACS, w niestandardowych repozytoriach.
+1. **Ustawienia → Marketplace**, wyszukaj „Ostrzeżenia dla Polski” i zainstaluj. W Home Assistancie starszym niż 2026.11 zrób to samo w HACS.
 2. Uruchom ponownie Home Assistanta.
 3. **Ustawienia → Urządzenia oraz usługi → Dodaj integrację → Ostrzeżenia dla Polski** i wybierz obszar.
 4. Dalej prowadzą „Pierwsze kroki”.
