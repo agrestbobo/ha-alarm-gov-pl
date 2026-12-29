@@ -265,7 +265,7 @@ Każdy głos czyta trochę szybciej lub wolniej. Tam też kliknij **Zmierz tempo
 
 Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, one również dostaną ten dźwięk. Nazwy w menu mogą się trochę różnić między wersjami.
 
-**iPhone.** Najpierw włącz **alerty krytyczne** dla aplikacji Home Assistant. Zwykle są w ustawieniach telefonu: **Powiadomienia → Home Assistant**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. Potem wyślij próbę P1 z wyciszonym telefonem.
+**iPhone.** Najpierw w ustawieniach telefonu włącz **Ustawienia → Powiadomienia → Home Assistant → Alerty krytyczne**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. Potem wyślij próbę P1 z wyciszonym telefonem.
 
 P1 dzwoni wtedy mimo wyciszenia, krótkim dźwiękiem powiadomienia. iPhone nie czyta ostrzeżeń na głos. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, a zwykłe dotknięcie otwiera Home Assistanta.
 
