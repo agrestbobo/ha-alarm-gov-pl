@@ -639,8 +639,8 @@ actions:
                 - action: meshcore.send_channel_message
                   continue_on_error: true
                   data: >-
-                    {{ dict({'channel_idx': repeat.item, 'message': tekst},
-                       **({'scope': '#' ~ region} if region else {}),
+                    {{ dict(dict({'channel_idx': repeat.item, 'message': tekst},
+                       **({'scope': '#' ~ region} if region else {})),
                        **({'entry_id': wezel} if wezel else {})) }}
       - sequence:
           - variables:
