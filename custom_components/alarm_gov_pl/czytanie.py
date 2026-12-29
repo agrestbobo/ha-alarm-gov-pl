@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
 from .logic import rank
@@ -25,6 +26,36 @@ class Reading:
         self._slots: dict[str, list[tuple[float, float, str, int]]] = {}
         self._ringing: dict[str, dict[str, list[float]]] = {}
         self._order = 0
+        # Kto dzwoni na których telefonach (identyfikatory urządzeń)
+        self._devices: dict[str, set[str]] = {}
+        self._listeners: set[Callable[[], None]] = set()
+
+    @callback
+    def async_listen(self, update: Callable[[], None]) -> CALLBACK_TYPE:
+        """Powiadamiaj, gdy telefon zaczyna albo przestaje dzwonić."""
+        self._listeners.add(update)
+        return lambda: self._listeners.discard(update)
+
+    @callback
+    def changed(self) -> None:
+        """Coś zaczęło albo przestało dzwonić."""
+        for update in list(self._listeners):
+            update()
+
+    @callback
+    def devices(self, phone: str, devices: list[str]) -> None:
+        """Zapamiętaj telefony tej automatyzacji."""
+        self._devices[phone] = set(devices)
+
+    @callback
+    def ringing(self, devices: set[str]) -> list[tuple[str, str]]:
+        """Co dzwoni teraz na tych telefonach: automatyzacja i ostrzeżenie."""
+        return [
+            (phone, identifier)
+            for phone in list(self._ringing)
+            if self._devices.get(phone, set()) & devices
+            for identifier in self._line(phone)
+        ]
 
     def _line(self, phone: str) -> dict[str, list[float]]:
         """Dzwoniące na tym telefonie: [poziom, kolejność, ostatni znak życia]."""
@@ -108,6 +139,18 @@ class Reading:
             slot for slot in self._slots.get(phone, []) if slot[2] != identifier
         ]
         return {"czekaj": 0, "przerwij": cut, "czytaj": False}
+
+
+@callback
+def async_own_phones(hass: HomeAssistant, user_id: str | None) -> set[str]:
+    """Telefony, w których aplikacja jest zalogowana na to konto."""
+    registry = dr.async_get(hass)
+    return {
+        device.id
+        for entry in hass.config_entries.async_entries("mobile_app")
+        if user_id and entry.data.get("user_id") == user_id
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id)
+    }
 
 
 @callback

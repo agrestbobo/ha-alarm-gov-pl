@@ -11,6 +11,7 @@ def register_queue(hass):
         data = call.data
         if data["krok"] == "poczatek":
             seconds, old = float(data["sekundy"]), data.get("zastepuje", "")
+            reading.devices(data["telefon"], data.get("urzadzenia", []))
             return reading.start(
                 data["telefon"], data["identyfikator"], data["poziom"], seconds, old
             )

@@ -19,6 +19,7 @@ const { sections, SECTIONS_CSS = "" } = await import(new URL(`sekcje.js${new URL
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const LISTS_STORE = "alarm-gov-pl-listy-bez-zmian";
+const ACCOUNT = "alarm_gov_pl"; // schowane komunikaty, pamiętane na koncie, więc wspólne dla telefonu i komputera
 const schemaVersion = (text) => Number(/Wersja schematu: (\d+)/.exec(text || "")?.[1] || 0);
 // Listy w schemacie MeshCore: linia po takim komentarzu dostaje aktualne obszary i kanały
 const fillList = (yaml, name, options) =>
@@ -76,6 +77,8 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .sign{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center}.sign svg{width:26px;height:26px;fill:currentColor}
 .what{flex:1;min-width:200px}.what b{font-size:18px;font-weight:500;line-height:1.35;display:block}.what .do{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
 .lead .b{min-height:44px;padding:10px 18px}.lead .b.quiet{background:#c62828;color:#fff;border:0;font-weight:600}
+.own{display:grid;gap:4px;margin-top:14px;text-align:center}.own button.b{min-height:56px;font-size:18px;font-weight:600;border:0;background:var(--primary-color);color:var(--text-primary-color,#fff)}
+.hushed{margin:-4px 0 8px 18px;font-size:13px;color:var(--secondary-text-color)}.hushed button{font:inherit;color:var(--primary-color);background:none;border:0;padding:6px 4px;text-decoration:underline;cursor:pointer}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;border-top:1px solid var(--divider-color);margin-top:14px;padding-top:10px;font-size:14px}
 .foot button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;cursor:pointer;min-height:36px}.foot button.cog{margin-left:auto;color:var(--primary-color)}
 .number{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:12px;padding:0 7px;box-sizing:border-box;font-size:13px;font-weight:600;margin-left:6px}
@@ -259,6 +262,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._map = document.createElement("alarm-gov-pl-kraj");
     this._tabs = { Mapa: el("div", { className: "tab" }, this._round, this._now, this._mineBox, this._map) };
     this._map.addEventListener("alarm-gov-pl-dzwoni", (ev) => { this._rings = ev.detail; this._renderNow(); });
+    this._map.addEventListener("alarm-gov-pl-telefon", (ev) => { this._phoneRings = ev.detail; this._renderNow(); });
     if (admin) {
       const part = (name, text, ...nodes) => el("div", { className: "group" }, el("b", {}, name), text && el("div", { className: "muted" }, text), ...nodes);
       const wide = (name, onclick) => el("div", { className: "btns" }, el("button", { className: "b wide", onclick }, name));
@@ -275,7 +279,7 @@ class AlarmGovPlPanel extends HTMLElement {
             ...list("dom", "+ Dodaj alarm")),
           part("Plansza na ekranach", "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie.",
             this._screens, wide("Pokaż próbną planszę (bez syreny)", () => this._sampleBoard())),
-          part("Kto może wyciszyć alarm", "Zaznaczone konta mają przycisk „Wycisz alarm” na zakładce Mapa, a podczas alarmu także na karcie z mapą. Nowe konta mają go od razu, administrator zawsze. Nie dotyczy przycisku „Potwierdzam” w telefonie.",
+          part("Kto może wyciszyć alarm", "Zaznaczone konta mają przycisk „Wycisz alarm w domu” na zakładce Mapa, a podczas alarmu także na karcie z mapą. Nowe konta mają go od razu, administrator zawsze. „Potwierdzam” na własnym telefonie działa zawsze.",
             this._silencers)] },
         { id: "czytanie", name: "Czytanie na głos", body: [this._pace = el("div")] },
         { id: "meshcore", name: "MeshCore", body: [
@@ -566,7 +570,11 @@ class AlarmGovPlPanel extends HTMLElement {
     }
     // Gdy nie wiadomo, czy coś dzwoni, przycisk zostaje: syrenę musi się dać uciszyć
     if (!this._noSilence && (this._rings !== false || alerts.length)) {
-      rows[0].append(el("button", { className: `b${this._rings ? " quiet" : ""}`, title: "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony tylko te, które mają to włączone w ustawieniach.", onclick: () => this._silence() }, "Wycisz alarm"));
+      rows[0].append(el("button", { className: `b${this._rings ? " quiet" : ""}`, title: "Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony dzwonią dalej.", onclick: () => this._silence() }, "Wycisz alarm w domu"));
+    }
+    if (this._phoneRings) {
+      rows.push(el("div", { className: "own" }, el("button", { className: "b", onclick: () => this._silence(true) }, "Potwierdzam na moim telefonie"),
+        el("span", { className: "muted" }, `Ucisza tylko telefony tego konta: ${this._hass.user?.name || "Twoje"}`)));
     }
     const number = (area) => {
       const list = real(area).sort((a, b) => rank(a) - rank(b));
@@ -887,10 +895,11 @@ class AlarmGovPlPanel extends HTMLElement {
     }
   }
 
-  async _silence() {
+  // mine = tylko moje telefony, bez tego tylko dom
+  async _silence(mine = false) {
     try {
-      await this._hass.callService("alarm_gov_pl", "potwierdz", { kto: this._hass.user?.name || "ktoś", wszystkie: true });
-      this._toast("Alarm wyciszony i potwierdzony");
+      await this._hass.callService("alarm_gov_pl", "potwierdz", { kto: this._hass.user?.name || "ktoś", ...(mine && { moje: true }) });
+      this._toast(mine ? "Potwierdzone, Twój telefon już nie zadzwoni" : "Alarm w domu wyciszony i potwierdzony");
     } catch (err) {
       this._toast(err.message);
     }
@@ -929,6 +938,7 @@ class AlarmGovPlPanel extends HTMLElement {
   async _checkSetup() {
     if (!this._hass.user?.is_admin) return;
     try {
+      if (!this._hushed) await this._loadHushed();
       const saved = await this._hass.callWS({ type: "blueprint/list", domain: "automation" });
       const old = [];
       let lists = null;
@@ -959,13 +969,38 @@ class AlarmGovPlPanel extends HTMLElement {
     return Object.values(this._used || {}).flat().map((id) => `${id}=${this._hass.states[id]?.state}`).join();
   }
 
-  _remembered(key) {
-    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (err) { return null; }
+  // Schowane komunikaty są na koncie. Do 0.20.1 były w przeglądarce, więc za pierwszym razem je przenosimy
+  async _loadHushed() {
+    let saved = null;
+    try { saved = (await this._hass.callWS({ type: "frontend/get_user_data", key: ACCOUNT })).value; } catch (err) { /* zostanie to, co w przeglądarce */ }
+    this._hushed = saved || {};
+    let moved = false;
+    for (const key of [OWN_STORE, OFF_STORE, LISTS_STORE]) {
+      try {
+        const old = JSON.parse(localStorage.getItem(key) || "null");
+        if (old !== null && !(key in this._hushed)) { this._hushed[key] = old; moved = true; }
+        localStorage.removeItem(key);
+      } catch (err) { /* tryb prywatny */ }
+    }
+    if (moved) this._saveHushed();
   }
 
-  _remember(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* tryb prywatny */ }
+  _saveHushed() {
+    this._hass.callWS({ type: "frontend/set_user_data", key: ACCOUNT, value: this._hushed }).catch((err) => this._toast(`Nie udało się zapisać: ${err.message}`));
+  }
+
+  _remembered(key) { return this._hushed?.[key] ?? null; }
+
+  // Bez wartości komunikat znów się pokaże
+  _remember(key, value = null) {
+    if (value === null) delete this._hushed[key]; else this._hushed[key] = value;
+    this._saveHushed();
     this._renderSetup();
+  }
+
+  // Każdy schowany komunikat można tu przywrócić
+  _again(text, key, value) {
+    return el("div", { className: "hushed" }, `${text} · `, el("button", { onclick: () => this._remember(key, value) }, "przypominaj znowu"));
   }
 
   // Trwający alarm dokończy się normalnie. Przerwany w połowie zostawiłby światła w kolorze ostrzeżenia
@@ -996,6 +1031,8 @@ class AlarmGovPlPanel extends HTMLElement {
         toggle.setAttribute("role", "switch");
         toggle.setAttribute("aria-label", name(id));
         const row = el("div", { className: "auto" }, link, toggle);
+        const meant = this._remembered(OFF_STORE) || [];
+        if (!on(id) && meant.includes(id)) return [row, this._again("wyłączona celowo", OFF_STORE, meant.filter((other) => other !== id))];
         if (this._asking !== id || !on(id)) return [row];
         return [row, el("div", { className: "ask", role: "alert" }, `Wyłączyć? ${OFF_WARNINGS[kind]}`,
           el("div", { className: "btns" }, el("button", { className: "b", onclick: () => this._turn(id, false) }, "Wyłącz"),
@@ -1014,11 +1051,13 @@ class AlarmGovPlPanel extends HTMLElement {
         el("button", { className: "b", onclick: () => this._add("telefon") }, "Dodaj telefon"),
         el("button", { className: "b", onclick: () => this._remember(OWN_STORE, 1) }, "Mam własną automatyzację"));
     }
+    if (!phones.length && this._remembered(OWN_STORE)) this._status.telefon.replaceChildren(this._again("Masz własną automatyzację", OWN_STORE));
     // Celowo wyłączone nie przypominają się, dopóki ktoś ich nie włączy i znów nie wyłączy
     const all = Object.values(this._used).flat();
     const accepted = (this._remembered(OFF_STORE) || []).filter((id) => all.includes(id) && !on(id));
     if (accepted.length !== (this._remembered(OFF_STORE) || []).length) {
-      try { localStorage.setItem(OFF_STORE, JSON.stringify(accepted)); } catch (err) { /* tryb prywatny */ }
+      this._hushed[OFF_STORE] = accepted;
+      this._saveHushed();
     }
     const off = all.filter((id) => !on(id) && !accepted.includes(id));
     if (off.length) {
@@ -1066,6 +1105,7 @@ class AlarmGovPlPanel extends HTMLElement {
         "Schemat MeshCore pokazuje do wyboru starą listę. Wybrane przez Ciebie obszary i kanały działają dalej.", button,
         el("button", { className: "b", onclick: () => this._remember(LISTS_STORE, lists) }, "Zostaw bez zmian"));
     }
+    if (this._newLists && this._remembered(LISTS_STORE) === lists) this._status.meshcore.append(this._again("Zmieniona lista obszarów lub kanałów, zostawiona bez zmian", LISTS_STORE));
     this._sectionStates();
     this._setup.replaceChildren(...cards);
     this._setup.hidden = !cards.length;

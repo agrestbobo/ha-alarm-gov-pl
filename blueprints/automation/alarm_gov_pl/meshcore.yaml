@@ -19,7 +19,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 11
+    Wersja schematu: 12
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -168,7 +168,8 @@ blueprint:
       name: Lista kanałów MeshCore
       description: >-
         Encja z integracji MeshCore z listą kanałów węzła, zwykle „MeshCore Channel”.
-        Z niej schemat odczytuje numery kanałów.
+        Z niej schemat odczytuje numery kanałów. Przy kilku węzłach wybierasz tak ten,
+        który nadaje.
       selector:
         entity:
           filter:
@@ -241,6 +242,8 @@ triggers:
 variables:
   alert: "{{ {} if trigger.platform != 'event' else dict(trigger.event.data.alert) if trigger.id == 'samo' else dict(trigger.event.data) }}"
   lista_kanalow: !input lista_kanalow
+  # Numery kanałów są inne w każdym węźle, więc nadaje ten, z którego jest lista
+  wezel: "{{ config_entry_id(lista_kanalow) or '' }}"
   zrodlo: !input zrodlo
   gotowe: !input gotowe
   pary: !input pary
@@ -633,22 +636,12 @@ actions:
                 - variables:
                     region: "{{ region_kanalu.get(kanaly[repeat.index - 1] | lower, '') }}"
                 # Bez regionu nie podajemy go wcale, starsza integracja MeshCore go nie zna
-                - if:
-                    - condition: template
-                      value_template: "{{ region | string | length > 0 }}"
-                  then:
-                    - action: meshcore.send_channel_message
-                      continue_on_error: true
-                      data:
-                        channel_idx: "{{ repeat.item }}"
-                        message: "{{ tekst }}"
-                        scope: "{{ '#' ~ region }}"
-                  else:
-                    - action: meshcore.send_channel_message
-                      continue_on_error: true
-                      data:
-                        channel_idx: "{{ repeat.item }}"
-                        message: "{{ tekst }}"
+                - action: meshcore.send_channel_message
+                  continue_on_error: true
+                  data: >-
+                    {{ dict({'channel_idx': repeat.item, 'message': tekst},
+                       **({'scope': '#' ~ region} if region else {}),
+                       **({'entry_id': wezel} if wezel else {})) }}
       - sequence:
           - variables:
               # numer kanału: [id wysyłki, ile powtórzeń, czy koniec liczenia, powód błędu]
@@ -674,7 +667,7 @@ actions:
                   continue_on_timeout: true
                 - variables:
                     wyniki: >-
-                      {% set w = wait.trigger %}{% if w is none %}{{ wyniki }}{% else %}{% set d = w.event.data %}
+                      {% set w = wait.trigger %}{% if w is none or (wezel and w.event.data.get('entry_id', wezel) != wezel) %}{{ wyniki }}{% else %}{% set d = w.event.data %}
                       {% set k = 'k' ~ d.get('channel_idx') %}
                       {% if w.id == 'poszlo' and d.get('channel_idx') in numery and d.get('message') == tekst %}{{ dict(wyniki, **{k: [d.get('send_id'), 0, false, '']}) }}
                       {% elif w.id == 'blad' and d.get('message_type') == 'channel' and d.get('channel_idx') in numery and k not in wyniki %}{{ dict(wyniki, **{k: ['', 0, true, d.get('reason') or 'send_failed']}) }}

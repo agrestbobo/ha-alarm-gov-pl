@@ -145,7 +145,11 @@
         },
         "wszystkie": {
           "name": "Ucisz też telefony",
-          "description": "Dotyczy telefonów, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty”."
+          "description": "Dotyczy telefonów, które mają włączone „Pozwól uciszać ten telefon innym przyciskiem”."
+        },
+        "moje": {
+          "name": "Tylko mój telefon",
+          "description": "Ucisza telefony zalogowane na konto, które wywołuje akcję, np. przyciskiem na dashboardzie. Dom i telefony innych dzwonią dalej."
         }
       }
     },

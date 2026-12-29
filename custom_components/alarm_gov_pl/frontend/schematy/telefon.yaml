@@ -14,7 +14,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 10
+    Wersja schematu: 11
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml
@@ -29,7 +29,9 @@ blueprint:
         text:
     telefony:
       name: Telefony
-      description: Telefony z aplikacją Home Assistant.
+      description: >-
+        Telefony jednej osoby. „Potwierdzam” na jednym ucisza wszystkie wybrane tutaj,
+        więc dla każdej innej osoby zrób osobną automatyzację.
       selector:
         device:
           multiple: true
@@ -104,10 +106,11 @@ blueprint:
               unit_of_measurement: s
               mode: slider
         wyciszanie:
-          name: Pozwól wyciszyć ten telefon z widoku Alerty
+          name: Pozwól uciszać ten telefon innym przyciskiem
           description: >-
-            Wyłączone = „Wycisz alarm” ucisza tylko dom, a telefon dzwoni, dopóki
-            nie klikniesz na nim „Potwierdzam”. Tak jest bezpieczniej, gdy jesteś poza domem.
+            Dotyczy własnych przycisków i automatyzacji z akcją „Potwierdź ostrzeżenie”
+            i włączonym „Ucisz też telefony”. W widoku Alerty „Wycisz alarm w domu” ucisza
+            tylko dom, a „Potwierdzam na moim telefonie” tylko telefony zalogowanej osoby.
           default: false
           selector:
             boolean:
@@ -119,6 +122,15 @@ blueprint:
           default: true
           selector:
             boolean:
+        dzwiek_iphone:
+          name: Dźwięk na iPhonie
+          description: >-
+            „default” to krótki dźwięk powiadomienia. Dłuższy najpierw dodaj w aplikacji na iPhonie
+            (Ustawienia → Aplikacja towarzysząca → Powiadomienia → Dźwięki), a tu wpisz całą nazwę
+            pliku, np. alarm.caf. Potem zrób próbę P1. Na iPhonie muszą być włączone alerty krytyczne.
+          default: default
+          selector:
+            text:
     dodatkowe:
       name: Dodatkowo
       icon: mdi:tune
@@ -156,6 +168,10 @@ triggers:
   - trigger: event
     event_type: mobile_app_notification_action
     id: klik
+  # „Potwierdzam na moim telefonie” w widoku Alerty
+  - trigger: event
+    event_type: alarm_gov_pl_potwierdzono
+    id: moje
 
 variables:
   alert: "{{ dict(trigger.event.data) }}"
@@ -168,6 +184,7 @@ variables:
   powtorzenia: !input powtorzenia
   odstep: !input odstep
   czytaj: !input czytaj
+  dzwiek_iphone: !input dzwiek_iphone
   # Jednakowo na telefonie i w domu: sygnał, cała treść, przerwa i od nowa
   sygnal: 12
   przerwa: "{{ alert.voice_pause | default(3) }}"
@@ -187,6 +204,7 @@ conditions:
       {% set d = trigger.event.data %}
       {% set moje = obszary | map('config_entry_id') | list %}
       {% if trigger.id == 'klik' %}{{ (d.get('action') or '').startswith(przycisk) }}
+      {% elif trigger.id == 'moje' %}{{ d.get('telefon') == przycisk }}
       {% elif d.test %}{{ proby }}{% else %}
       {{ d.entry_id in moje
          and not (d.reported_by | select('in', moje) | list)
@@ -203,10 +221,10 @@ actions:
         {% set ns = namespace(l=[]) %}{% for t in telefony %}{% if device_attr(t, 'manufacturer') != 'Apple' %}{% set ns.l = ns.l + ['notify.mobile_app_' ~ device_attr(t, 'name') | slugify] %}{% endif %}{% endfor %}{{ ns.l }}
   - if:
       - condition: trigger
-        id: klik
+        id: [klik, moje]
     then:
       - variables:
-          identyfikator: "{{ trigger.event.data.action[przycisk | length:] }}"
+          identyfikator: "{{ trigger.event.data.identifier if trigger.id == 'moje' else trigger.event.data.action[przycisk | length:] }}"
       - action: alarm_gov_pl.kolejka_czytania
         continue_on_error: true
         data:
@@ -214,11 +232,16 @@ actions:
           identyfikator: "{{ identyfikator }}"
           krok: koniec
         response_variable: kolej
-      - action: alarm_gov_pl.potwierdz
-        continue_on_error: true
-        data:
-          identyfikator: "{{ identyfikator }}"
-          kto: "{{ kto or 'telefon' }}"
+      # Kliknięte w widoku Alerty jest już zapisane
+      - if:
+          - condition: trigger
+            id: klik
+        then:
+          - action: alarm_gov_pl.potwierdz
+            continue_on_error: true
+            data:
+              identyfikator: "{{ identyfikator }}"
+              kto: "{{ kto or 'telefon' }}"
       - repeat:
           for_each: "{{ uslugi }}"
           sequence:
@@ -286,10 +309,12 @@ actions:
               notification_icon: mdi:alert
               clickAction: "{{ otworz }}"
               url: "{{ otworz }}"
+              # Tylko iPhone: przyciski widać tam dopiero po przytrzymaniu
+              subtitle: "{{ '' if koniec else 'Przytrzymaj, aby potwierdzić' }}"
               push:
                 interruption-level: "{{ 'critical' if glosny else 'active' }}"
                 sound:
-                  name: default
+                  name: "{{ dzwiek_iphone or 'default' if glosny else 'default' }}"
                   critical: "{{ 1 if glosny else 0 }}"
                   volume: 1.0
               actions: >-
@@ -324,6 +349,7 @@ actions:
                   poziom: "{{ alert.priority }}"
                   sekundy: "{{ calosc }}"
                   zastepuje: "{{ alert.original_identifier or '' }}"
+                  urzadzenia: "{{ telefony }}"
                 response_variable: kolej
               - if:
                   - condition: template
@@ -359,7 +385,13 @@ actions:
                         event_data:
                           type: updated
                           original_identifier: "{{ alert.identifier }}"
-                      # „Wycisz alarm” w widoku Alerty, jeśli ten telefon na to pozwala
+                      # „Potwierdzam na moim telefonie” w widoku Alerty
+                      - trigger: event
+                        event_type: alarm_gov_pl_potwierdzono
+                        event_data:
+                          identifier: "{{ alert.identifier }}"
+                          telefon: "{{ kolejka }}"
+                      # Własny przycisk albo automatyzacja, jeśli ten telefon na to pozwala
                       - trigger: event
                         enabled: !input wyciszanie
                         event_type: alarm_gov_pl_potwierdzono
@@ -417,10 +449,11 @@ actions:
                                     notification_icon: mdi:alert
                                     clickAction: "{{ otworz }}"
                                     url: "{{ otworz }}"
+                                    subtitle: Przytrzymaj, aby potwierdzić
                                     push:
                                       interruption-level: critical
                                       sound:
-                                        name: default
+                                        name: "{{ dzwiek_iphone or 'default' }}"
                                         critical: 1
                                         volume: 1.0
                                     actions:

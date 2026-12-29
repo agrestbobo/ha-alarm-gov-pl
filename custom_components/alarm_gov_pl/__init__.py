@@ -13,6 +13,7 @@ from homeassistant.core import (
     ServiceCall,
     ServiceResponse,
     SupportsResponse,
+    callback,
 )
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -36,7 +37,7 @@ from .const import (
     SERVICE_TEST,
 )
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
-from .czytanie import async_get_reading
+from .czytanie import async_get_reading, async_own_phones
 from .domownicy import async_setup_household
 from .kopie import Copies
 from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
@@ -71,6 +72,7 @@ ACK_SCHEMA = vol.Schema(
         vol.Optional("identyfikator"): vol.All(cv.string, vol.Length(min=1, max=120)),
         vol.Optional("kto", default="ktoś"): vol.All(cv.string, vol.Length(max=60)),
         vol.Optional("wszystkie", default=False): cv.boolean,
+        vol.Optional("moje", default=False): cv.boolean,
     }
 )
 
@@ -93,6 +95,7 @@ READING_SCHEMA = vol.Schema(
             vol.Coerce(float), vol.Range(min=0, max=400)
         ),
         vol.Optional("zastepuje", default=""): vol.Any(None, cv.string),
+        vol.Optional("urzadzenia", default=list): vol.All(cv.ensure_list, [cv.string]),
     }
 )
 RADIO_SCHEMA = vol.Schema(
@@ -140,18 +143,40 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     boards = await async_get_boards(hass)
 
+    @callback
+    def refresh() -> None:
+        """Lista potwierdzeń na stronie."""
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            if entry.state is ConfigEntryState.LOADED:
+                entry.runtime_data.async_update_listeners()
+
     async def acknowledge(call: ServiceCall) -> None:
         # Bez identyfikatora wycisza wszystko, co zgłoszono w ostatniej godzinie.
         # Samo "ostatnie" mogłoby być z innego obszaru niż trwający alarm.
         wanted = call.data.get("identyfikator")
+        if call.data["moje"]:
+            own = async_own_phones(hass, call.context.user_id)
+            found = [
+                item
+                for item in async_get_reading(hass).ringing(own)
+                if wanted in (None, item[1])
+            ]
+            if not found:
+                raise ServiceValidationError("Na Twoim telefonie nic teraz nie dzwoni")
+            await (await async_get_acks(hass)).async_add(
+                [identifier for _, identifier in found],
+                call.data["kto"],
+                False,
+                [phone for phone, _ in found],
+            )
+            refresh()
+            return
         identifiers = [wanted] if wanted else boards.async_recent()
         if not identifiers:
             raise ServiceValidationError("Nie ma ostrzeżenia do potwierdzenia")
         acks = await async_get_acks(hass)
         await acks.async_add(identifiers, call.data["kto"], call.data["wszystkie"])
-        for entry in hass.config_entries.async_entries(DOMAIN):
-            if entry.state is ConfigEntryState.LOADED:
-                entry.runtime_data.async_update_listeners()
+        refresh()
 
     hass.services.async_register(DOMAIN, SERVICE_ACK, acknowledge, schema=ACK_SCHEMA)
 
@@ -190,7 +215,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             call.data["identyfikator"],
             call.data["od"],
             wanted,
-            {item["identifier"] for item in acks.items},
+            acks.at_home(),
             call.data["kolejka"],
         )
         return {"stan": state, "alert": alert}
@@ -220,18 +245,23 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         reading, data = async_get_reading(hass), call.data
         phone, identifier = data["telefon"], data["identyfikator"]
         if data["krok"] == "poczatek":
-            return reading.start(
+            reading.devices(phone, data["urzadzenia"])
+            result = reading.start(
                 phone,
                 identifier,
                 data["poziom"],
                 data["sekundy"],
                 data["zastepuje"] or "",
             )
+            reading.changed()
+            return result
         if data["krok"] == "powtorka":
             return reading.again(phone, identifier, data["sekundy"])
         if data["krok"] == "czytanie":
             return reading.mine(phone, identifier)
-        return reading.stop(phone, identifier)
+        result = reading.stop(phone, identifier)
+        reading.changed()
+        return result
 
     hass.services.async_register(
         DOMAIN,

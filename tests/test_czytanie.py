@@ -7,10 +7,17 @@ import types
 import unittest
 
 ROOT = Path(__file__).parents[1] / "custom_components/alarm_gov_pl"
-for name in ("homeassistant", "homeassistant.core", "alarm_gov_pl"):
+for name in (
+    "homeassistant",
+    "homeassistant.core",
+    "homeassistant.helpers",
+    "alarm_gov_pl",
+):
     sys.modules.setdefault(name, types.ModuleType(name))
 core = vars(sys.modules["homeassistant.core"])
 core.setdefault("HomeAssistant", object)
+core.setdefault("CALLBACK_TYPE", object)
+vars(sys.modules["homeassistant.helpers"]).setdefault("device_registry", None)
 core.setdefault("callback", lambda f: f)
 sys.modules["alarm_gov_pl"].__path__ = [str(ROOT)]
 czytanie = importlib.import_module("alarm_gov_pl.czytanie")
@@ -24,6 +31,24 @@ class ReadingTest(unittest.TestCase):
     def start(self, name, level="P1", seconds=30, old="", phone="ala"):
         found = self.line.start(phone, name, level, seconds, old)
         return found["czekaj"], found["przerwij"]
+
+    def test_whose_phone_rings(self):
+        """„Potwierdzam na moim telefonie” dotyczy tylko telefonów tego konta."""
+        told = []
+        stop = self.line.async_listen(lambda: told.append(1))
+        self.line.devices("ala", ["telefon-ali", "tablet-ali"])
+        self.line.devices("olek", ["telefon-olka"])
+        self.start("a")
+        self.start("b", phone="olek")
+        self.line.changed()
+        self.assertEqual(self.line.ringing({"tablet-ali"}), [("ala", "a")])
+        self.assertEqual(self.line.ringing({"inny"}), [])
+        self.assertEqual(self.line.ringing(set()), [])
+        self.line.stop("ala", "a")
+        self.assertEqual(self.line.ringing({"tablet-ali"}), [])
+        stop()
+        self.line.changed()
+        self.assertEqual(told, [1])
 
     def again(self, name, seconds=10):
         return self.line.again("ala", name, seconds)["czytaj"]

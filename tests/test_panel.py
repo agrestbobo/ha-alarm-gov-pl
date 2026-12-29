@@ -145,6 +145,56 @@ class PanelTest(unittest.TestCase):
         page.wait_for_function("saved.length === 1")
         self.assertIn("#inny", page.evaluate("saved[0].yaml"))
 
+    def test_hidden_notice_comes_back(self):
+        """„To celowe” zapisuje się na koncie, przechodzi z przeglądarki i ma cofnięcie."""
+        page = self.open()
+        page.evaluate("""async () => {
+          localStorage.setItem("alarm-gov-pl-celowo-wylaczone", JSON.stringify(["automation.stara"]));
+          window.saved = [];
+          const call = panel._hass.callWS;
+          panel._hass.states["automation.ala"] = { state: "off", attributes: { friendly_name: "Powiadomienia: Ala", id: "1" } };
+          panel._hass.callWS = async (message) => {
+            if (message.type === "frontend/get_user_data") return { value: null };
+            if (message.type === "frontend/set_user_data") { window.saved.push(structuredClone(message)); return null; }
+            if (message.type === "search/related") return { automation: ["automation.ala"] };
+            return call(message);
+          };
+          answers["blueprint/list"] = { "agrestbobo/telefon.yaml": { metadata: { description: "Wersja schematu: 999" } } };
+          panel._hushed = null;
+          panel._bundled = async () => "Wersja schematu: 1";
+          await panel._checkSetup();
+        }""")
+        self.assertIsNone(
+            page.evaluate("localStorage.getItem('alarm-gov-pl-celowo-wylaczone')")
+        )
+        page.get_by_role("button", name="Ustawienia", exact=True).click()
+        notice = page.locator(".notice", has_text="Nie zadziała: Powiadomienia: Ala.")
+        notice.get_by_role("button", name="To celowe").click()
+        notice.wait_for(state="detached")
+        last = page.evaluate("saved.at(-1)")
+        self.assertEqual(last["key"], "alarm_gov_pl")
+        self.assertEqual(
+            last["value"]["alarm-gov-pl-celowo-wylaczone"], ["automation.ala"]
+        )
+        row = page.locator(".hushed", has_text="wyłączona celowo")
+        row.get_by_role("button", name="przypominaj znowu").click()
+        notice.wait_for()
+
+    def test_my_phone_button(self):
+        page = self.open()
+        self.assertEqual(page.locator(".own").count(), 0)
+        page.evaluate("""() => {
+          window.called = [];
+          panel._hass.callService = async (...args) => { window.called.push(args); };
+          panel._map.dispatchEvent(new CustomEvent("alarm-gov-pl-telefon", { detail: true }));
+        }""")
+        page.get_by_role("button", name="Potwierdzam na moim telefonie").click()
+        page.locator("text=Ucisza tylko telefony tego konta: Ala").wait_for()
+        self.assertEqual(
+            page.evaluate("called"),
+            [["alarm_gov_pl", "potwierdz", {"kto": "Ala", "moje": True}]],
+        )
+
     def test_settings_on_phone(self):
         page = self.open(width=390)
         page.get_by_role("button", name="Ustawienia", exact=True).click()

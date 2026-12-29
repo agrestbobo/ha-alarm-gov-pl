@@ -38,6 +38,10 @@ potwierdz:
       default: false
       selector:
         boolean:
+    moje:
+      default: false
+      selector:
+        boolean:
 pokaz_plansze:
   fields:
     identyfikator:

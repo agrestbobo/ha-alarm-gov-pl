@@ -138,7 +138,7 @@ Historia uzupełnia się z serwera (do 200 ostatnich komunikatów), więc od raz
 
 Integracja sama dodaje go do menu bocznego. Pyta o to przy pierwszym obszarze, później zmienisz to w opcjach obszaru („Widok Alerty w menu bocznym”).
 
-Zakładka **Mapa** otwiera się pierwsza. Na górze od razu widać, czy coś dotyczy [Twojej okolicy](#moja-okolica-i-podróże), a **Wycisz alarm** pojawia się podczas alarmu lub ostrzeżenia. Niżej jest ta sama [mapa](#mapa-na-całą-zakładkę), którą można wstawić na dashboard.
+Zakładka **Mapa** otwiera się pierwsza. Na górze od razu widać, czy coś dotyczy [Twojej okolicy](#moja-okolica-i-podróże), a **Wycisz alarm w domu** pojawia się podczas alarmu lub ostrzeżenia. Gdy dzwoni Twój telefon, jest też **Potwierdzam na moim telefonie**, który ucisza tylko telefony Twojego konta. Niżej jest ta sama [mapa](#mapa-na-całą-zakładkę), którą można wstawić na dashboard.
 
 Zakładka **Historia:** cała, z filtrami: poziom, obszar, rodzaj zagrożenia, stan, okres i szukanie. Dotknięcie wpisu pokazuje pełną treść.
 
@@ -147,7 +147,7 @@ Zakładka **Ustawienia** (tylko dla administratora):
 Po lewej jest lista, po prawej wybrana sekcja, a na telefonie sekcja rozwija się pod nazwą. Krótki opis pod nazwą i kropka mówią, czy wszystko działa.
 
 - **Telefony:** automatyzacje z gotowego schematu, z przełącznikiem przy każdej (wyłączenie pyta o potwierdzenie), dźwięk syreny do pobrania i ostatnie potwierdzenia.
-- **Dom:** alarm w domu (wyłączony w trakcie dokończy się normalnie), konta z [planszą](#plansza-na-ekranach) i **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
+- **Dom:** alarm w domu (wyłączony w trakcie dokończy się normalnie), konta z [planszą](#plansza-na-ekranach) i **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm w domu** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
 - **Czytanie na głos:** [co czytać, tempo i przerwa](#czytanie-na-głos), wspólne dla telefonów i głośników.
 - **MeshCore:** [ostrzeżenia na kanały radiowe](#kanały-meshcore). Widać ją tylko z integracją MeshCore.
 - **Czy jesteś bezpieczny?** [pytanie do domowników i próba raz w miesiącu](#czy-jesteś-bezpieczny).
@@ -218,7 +218,7 @@ Dla ciekawych, co się gdzie dzieje. Karta **Ostrzeżenia dla Polski – mapa** 
 - Mapę przełączysz między „Trwa teraz” i całym okresem. Historia: 1, 7 lub 30 dni.
 - Poziomy włączasz i wyłączasz przyciskami na górze.
 - Ćwiczenia są podpisane i nie barwią mapy.
-- Gdy w domu trwa alarm, na górze pojawia się duży przycisk **Wycisz alarm**: przy działającej automatyzacji „Alarm w domu” albo niepotwierdzonej planszy. Widzą go tylko konta wybrane w Alerty → Ustawienia → **Kto może wyciszyć alarm**, a w ustawieniach karty możesz go wyłączyć.
+- Gdy w domu trwa alarm, na górze pojawia się duży przycisk **Wycisz alarm w domu**: przy działającej automatyzacji „Alarm w domu” albo niepotwierdzonej planszy. Widzą go tylko konta wybrane w Alerty → Ustawienia → **Kto może wyciszyć alarm**, a w ustawieniach karty możesz go wyłączyć.
 - Poza tym karta jest tylko do oglądania, nie włącza powiadomień ani alarmu.
 
 Historia sięga tak daleko, jak ustawisz w opcjach obszaru „cała Polska”. Granice powiatów i województw: [Państwowy Rejestr Granic](https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic) (GUGiK), w wersji z [polska-geojson](https://github.com/ppatrzyk/polska-geojson) (MIT), uproszczone skryptem `tools/granice.py`.
@@ -267,7 +267,7 @@ Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, o
 
 **iPhone.** Najpierw w ustawieniach telefonu włącz **Ustawienia → Powiadomienia → Home Assistant → Alerty krytyczne**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. Potem wyślij próbę P1 z wyciszonym telefonem.
 
-P1 dzwoni wtedy mimo wyciszenia, krótkim dźwiękiem powiadomienia. iPhone nie czyta ostrzeżeń na głos. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, a zwykłe dotknięcie otwiera Home Assistanta.
+P1 dzwoni wtedy mimo wyciszenia, krótkim dźwiękiem powiadomienia. Dłuższy najpierw dodaj w aplikacji na iPhonie (Ustawienia → Aplikacja towarzysząca → Powiadomienia → Dźwięki), a potem wpisz całą nazwę pliku, np. `alarm.caf`, w automatyzacji w polu **Dźwięk na iPhonie** i zrób próbę. iPhone nie czyta ostrzeżeń na głos. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, a zwykłe dotknięcie otwiera widok Alerty z przyciskiem „Potwierdzam na moim telefonie”.
 
 ## Alarm w domu
 
@@ -281,7 +281,7 @@ Syrena na głośnikach, światła i plansza. Wystarczy jedna automatyzacja na do
 - planszę na ekranach i jak długo zostaje,
 - warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
 
-„Potwierdzam” ucisza dom i telefon, na którym je kliknięto, a „Wycisz alarm” w widoku Alerty ucisza dom oraz te telefony, które mają włączone „Pozwól wyciszyć ten telefon z widoku Alerty” (domyślnie wyłączone). Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, także kolor żarówek, które były zgaszone, radio internetowe też. Spotify trzeba wznowić ręcznie.
+„Potwierdzam” ucisza dom i telefon, na którym je kliknięto, „Wycisz alarm w domu” w widoku Alerty ucisza tylko dom, a „Potwierdzam na moim telefonie” tylko telefony zalogowanej osoby. Własny przycisk na dashboardzie zrobisz akcją „Potwierdź ostrzeżenie” z opcją „Tylko mój telefon”. Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, także kolor żarówek, które były zgaszone, radio internetowe też. Spotify trzeba wznowić ręcznie.
 
 Gdy w trakcie alarmu przyjdzie nowe ostrzeżenie, co najmniej tak samo pilne, przejmuje alarm: nowa treść, kolor i plansza, a czas liczy się od początku. Mniej pilne trafia tylko na telefon. Z czytaniem na głos tak samo pilne czeka, aż poprzednie wybrzmi raz w całości, a zmiana treści jest czytana od początku.
 

@@ -53,7 +53,15 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     # #kraj dostał P1 po kliknięciu, zapis ma końcówkę identyfikatora
     hass.states.async_set(memory, "")
     channels = ["Public (0)", "Rodzina (1)", "#kraj (2)"]
-    hass.states.async_set("sensor.kanaly", "3", {"options": channels})
+    # Lista kanałów wskazuje węzeł, który ma nadać
+    mesh = MockConfigEntry(domain="meshcore")
+    mesh.add_to_hass(hass)
+    listed = (
+        er.async_get(hass)
+        .async_get_or_create("select", "meshcore", "kanaly", config_entry=mesh)
+        .entity_id
+    )
+    hass.states.async_set(listed, "3", {"options": channels})
 
     async def write(call):
         hass.states.async_set(memory, call.data["value"])
@@ -69,7 +77,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     inputs = {
         "gotowe": True,
         "zrodlo": area.entity_id,
-        "lista_kanalow": "sensor.kanaly",
+        "lista_kanalow": listed,
         "pamiec": memory,
         "telefony": [phone.id],
         "pary": [
@@ -125,6 +133,8 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     )
     assert first[1] == ("🔴P1 Silny wiatr nad miastem. Krakow. alarm.gov.pl")
     assert list(first) == [1]
+    assert radio[0].data["entry_id"] == mesh.entry_id
+    assert "scope" not in radio[0].data
     # Udajemy, że ktoś kliknął „Wyślij” także na kanale publicznym
     entries = hass.states.get(memory).state
     assert entries.startswith("00000001x:1:")

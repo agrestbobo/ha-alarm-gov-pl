@@ -22,7 +22,7 @@ Zainstaluj nową wersję i uruchom ponownie Home Assistanta. Ustawienia zostają
 
 Gdy w Ustawieniach pojawi się „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Wybrane przez Ciebie ustawienia zostaną. Przepadną tylko zmiany, które ktoś wpisał ręcznie w plik schematu.
 
-Gdy pojawi się „Zmieniła się lista obszarów lub kanałów”, kliknij **Zaktualizuj listy**, żeby nowe kanały i obszary były do wyboru w schemacie MeshCore. **Zostaw bez zmian** chowa tę informację w tej przeglądarce do następnej zmiany.
+Gdy pojawi się „Zmieniła się lista obszarów lub kanałów”, kliknij **Zaktualizuj listy**, żeby nowe kanały i obszary były do wyboru w schemacie MeshCore. **Zostaw bez zmian** chowa tę informację na Twoim koncie do następnej zmiany.
 
 ## Dodanie kolejnego obszaru {admin}
 
@@ -64,7 +64,7 @@ Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też
 4. Dotknij **Dźwięk** i wybierz syrenę.
 5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu.
 
-Na **iPhonie** najpierw w ustawieniach telefonu włącz **Ustawienia → Powiadomienia → Home Assistant → Alerty krytyczne**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. P1 dzwoni krótkim dźwiękiem, bez czytania na głos. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia.
+Na **iPhonie** najpierw w ustawieniach telefonu włącz **Ustawienia → Powiadomienia → Home Assistant → Alerty krytyczne**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. P1 dzwoni krótkim dźwiękiem, bez czytania na głos. Dłuższy dodasz w aplikacji na iPhonie, a jego nazwę wpiszesz w ustawieniach powiadomienia, w polu **Dźwięk na iPhonie**. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, przypomina o tym napis pod tytułem.
 
 ## 4. Dodaj alarm w domu
 
@@ -136,9 +136,16 @@ To uzupełnienie syren, Alertu RCB i aplikacji ALARM.SOIA, a nie ich zamiennik. 
 
 Mówi, czy coś obowiązuje w Twojej okolicy. „Brak aktualnych danych” nie znaczy, że jest spokojnie: nie wiadomo.
 
-## Wycisz alarm
+## Potwierdzam na moim telefonie
 
-Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony ucisza tylko te, które mają to włączone w swoich ustawieniach. Ostrzeżenie dalej widać na liście.
+Pojawia się, gdy dzwoni Twój telefon. Ucisza wszystkie telefony zalogowane na Twoje konto. Dom i telefony innych osób dzwonią dalej.
+
+:: Kto może: każde konto, tylko dla swoich telefonów
+:: Kto zobaczy: wszyscy, w „Ostatnich potwierdzeniach”
+
+## Wycisz alarm w domu
+
+Ucisza głośniki i światła i zapisuje, kto potwierdził. Telefony dzwonią dalej, każdy potwierdza swój. Ostrzeżenie dalej widać na liście.
 
 :: Kto może: konta wybrane przez administratora
 :: Kto zobaczy: wszyscy, w „Ostatnich potwierdzeniach”
@@ -253,7 +260,7 @@ Przerywa dzwonienie i czytanie na tym telefonie i ucisza alarm w domu. Pozostał
 
 ## Potwierdzam na planszy
 
-Zamyka planszę na wszystkich ekranach i ucisza alarm w domu, tak samo jak „Wycisz alarm”.
+Zamyka planszę na wszystkich ekranach i ucisza alarm w domu, tak samo jak „Wycisz alarm w domu”.
 
 ## Ukryj tylko tutaj
 
@@ -273,13 +280,13 @@ Pod listą po lewej. Wysyłają próbne ostrzeżenie do wszystkich telefonów i 
 **P1 włącza prawdziwe dzwonienie, a w domu syrenę i światła.** Najpierw pyta o zgodę. Uprzedź domowników.
 
 :: Kto zobaczy: wszyscy z włączonymi próbami. Na radio próby nie idą
-:: Cofnięcie: „Wycisz alarm” na Mapie
+:: Cofnięcie: „Wycisz alarm w domu” i „Potwierdzam na moim telefonie” na Mapie
 
 ## Telefony
 
 ### Dodaj osobę
 
-Otwiera wybór schematu. Wybierz „Ostrzeżenia dla Polski – na telefon”, wskaż telefon, obszary i poziomy, zapisz. Jedna automatyzacja na osobę.
+Otwiera wybór schematu. Wybierz „Ostrzeżenia dla Polski – na telefon”, wskaż telefon, obszary i poziomy, zapisz. Jedna automatyzacja na osobę: „Potwierdzam” na jednym telefonie ucisza wszystkie telefony z tej samej automatyzacji.
 
 ### Przełącznik przy osobie
 
@@ -297,15 +304,15 @@ Plik syreny na telefon z Androidem. Jak go ustawić, opisują „Pierwsze kroki�
 
 ### Ostatnie potwierdzenia
 
-Kto i kiedy kliknął „Potwierdzam” albo „Wycisz alarm”, także przy próbach.
+Kto i kiedy kliknął „Potwierdzam” albo „Wycisz alarm w domu”, także przy próbach.
 
 ### Dodaj telefon, Mam własną automatyzację
 
-Pojawiają się, gdy nikt nie dostaje powiadomień. „Mam własną automatyzację” tylko chowa przypomnienie w tej przeglądarce.
+Pojawiają się, gdy nikt nie dostaje powiadomień. „Mam własną automatyzację” tylko chowa przypomnienie na Twoim koncie. Wróci po „przypominaj znowu” w tym miejscu.
 
 ### Włącz i To celowe
 
-Pojawiają się, gdy jakaś automatyzacja jest wyłączona. „Włącz” włącza wszystkie wymienione, a „To celowe” przestaje o nich przypominać w tej przeglądarce.
+Pojawiają się, gdy jakaś automatyzacja jest wyłączona. „Włącz” włącza wszystkie wymienione, a „To celowe” przestaje o nich przypominać na Twoim koncie. Wtedy przy automatyzacji jest „wyłączona celowo” i **przypominaj znowu**.
 
 ## Dom
 
@@ -323,7 +330,7 @@ Pokazuje ją na minutę na ekranach zaznaczonych kont. Bez syreny i świateł.
 
 ### Kto może wyciszyć alarm
 
-Odznaczone konto nie ma przycisku „Wycisz alarm”, np. konto dziecka. „Potwierdzam” w telefonie działa dalej. To ukrycie przycisku, a nie zabezpieczenie.
+Odznaczone konto nie ma przycisku „Wycisz alarm w domu”, np. konto dziecka. „Potwierdzam” w telefonie działa dalej. To ukrycie przycisku, a nie zabezpieczenie.
 
 ## Czytanie na głos
 
@@ -410,7 +417,7 @@ Lista obowiązujących ostrzeżeń dla wybranych obszarów.
 
 Ta sama mapa co w tym widoku. Najlepiej na osobnej zakładce typu **Panel (jedna karta)**. Cały kraj zobaczysz po dodaniu w integracji obszaru „cała Polska”.
 
-**Pokazuj przycisk „Wycisz alarm”** dotyczy tylko alarmu w domu i kont, które mogą go wyciszyć.
+**Pokazuj przyciski uciszania alarmu** dotyczy „Wycisz alarm w domu” (tylko konta, które mogą) i „Potwierdzam na moim telefonie”. Widać je tylko podczas alarmu.
 
 ## Zmiana nazwy obszaru
 
@@ -455,7 +462,7 @@ W alarmie w domu ustaw **Światła → Efekt** na **Pulsowanie**, a jeśli to ni
 
 ## Alarm nie milknie
 
-Kliknij **Wycisz alarm** na zakładce Mapa albo na karcie z mapą (tam przycisk jest tylko podczas alarmu). Telefon milknie po **Potwierdzam** na tym telefonie, chyba że w jego ustawieniach pozwolisz wyciszać go z tego widoku.
+Dom: kliknij **Wycisz alarm w domu** na zakładce Mapa albo na karcie z mapą (tam przycisk jest tylko podczas alarmu). Telefon: **Potwierdzam** w powiadomieniu albo **Potwierdzam na moim telefonie** w widoku Alerty.
 
 ## Przy obszarze jest „brak danych”
 

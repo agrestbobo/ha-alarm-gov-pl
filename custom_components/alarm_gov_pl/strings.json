@@ -145,7 +145,11 @@
         },
         "wszystkie": {
           "name": "Silence phones too",
-          "description": "Applies to phones that allow silencing from the Alerts view."
+          "description": "Applies to phones that allow it in their automation."
+        },
+        "moje": {
+          "name": "Only my phone",
+          "description": "Silences the phones signed in to the account that calls the action, for example from a dashboard button. The home alarm and other phones keep ringing."
         }
       }
     },

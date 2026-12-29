@@ -1,4 +1,4 @@
-// Karta „Ostrzeżenia – mapa Polski” na całą zakładkę dashboardu. W czasie alarmu ma też „Wycisz alarm”. Bez zewnętrznych bibliotek.
+// Karta „Ostrzeżenia – mapa Polski” na całą zakładkę dashboardu. W czasie alarmu ma też przyciski uciszania. Bez zewnętrznych bibliotek.
 // Bez „-map” w nazwie: Kiosk Satellite uznałby kartę za mapę do przesuwania i blokował zmianę zakładek palcem
 const TYPE = "alarm-gov-pl-kraj";
 const LEVELS = { P1: "alarm", P2: "ostrzeżenie", P3: "uwaga", P4: "informacja" };
@@ -88,6 +88,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,summary:focus-visible,path:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .silence{display:block;width:100%;min-height:64px;margin-bottom:16px;padding:12px 16px;border:0;border-radius:12px;background:#c62828;color:#fff;font-size:22px;font-weight:600}
 .silence:disabled{opacity:.7}
+.silence.phone{background:var(--primary-color);color:var(--text-primary-color,#fff)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .level{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--divider-color);background:none}
 .level i{width:12px;height:12px;border-radius:50%;flex:none}
@@ -193,7 +194,7 @@ class AlarmGovPlMapa extends HTMLElement {
   static getStubConfig() { return { ...DEFAULTS, days: "7" }; } // lista wyboru zna tylko teksty
 
   static getConfigForm() {
-    const labels = { days: "Historia z ostatnich", levels: "Poziomy", exercises: "Pokazuj ćwiczenia", silence: "Pokazuj przycisk „Wycisz alarm”" };
+    const labels = { days: "Historia z ostatnich", levels: "Poziomy", exercises: "Pokazuj ćwiczenia", silence: "Pokazuj przyciski uciszania alarmu" };
     const helpers = {
       days: "Na karcie możesz to w każdej chwili przełączyć.",
       levels: "Nic nie zaznaczone = wszystkie. Na karcie też można je włączać i wyłączać.",
@@ -235,8 +236,13 @@ class AlarmGovPlMapa extends HTMLElement {
       this._rings = rings;
       this.dispatchEvent(new CustomEvent("alarm-gov-pl-dzwoni", { detail: rings }));
     }
+    const phone = !!this._alarm?.phone;
+    if (phone !== this._phone) {
+      this._phone = phone;
+      this.dispatchEvent(new CustomEvent("alarm-gov-pl-telefon", { detail: phone }));
+    }
     // Rysuj od nowa tylko po zmianie ostrzeżeń albo dnia
-    const key = JSON.stringify([collect(hass), midnight(Date.now()), rings]);
+    const key = JSON.stringify([collect(hass), midnight(Date.now()), rings, phone]);
     if (key === this._key) return;
     this._key = key;
     this._update();
@@ -287,11 +293,11 @@ class AlarmGovPlMapa extends HTMLElement {
     this._conn = this._stop = this._try = this._alarm = null;
   }
 
-  async _silence(button) {
+  async _silence(button, change) {
     button.disabled = true;
     button.textContent = "Wyciszam…";
     try {
-      await this._hass.callService("alarm_gov_pl", "potwierdz", { kto: this._hass.user?.name || "ktoś", wszystkie: true });
+      await this._hass.callService("alarm_gov_pl", "potwierdz", { kto: this._hass.user?.name || "ktoś", ...change });
       button.textContent = "Wyciszone";
     } catch (err) {
       button.disabled = false;
@@ -300,10 +306,16 @@ class AlarmGovPlMapa extends HTMLElement {
   }
 
   _button() {
-    if (this._config.silence === "widok" || !ringing(this._alarm, this._hass.states)) return "";
-    const node = el("button", { className: "silence", onclick: () => this._silence(node) }, "Wycisz alarm");
-    node.dataset.id = "cisza";
-    return node;
+    if (this._config.silence === "widok") return [];
+    const make = (id, name, change, look = "") => {
+      const node = el("button", { className: `silence${look}`, onclick: () => this._silence(node, change) }, name);
+      node.dataset.id = id;
+      return node;
+    };
+    return [
+      this._phone && make("telefon", "Potwierdzam na moim telefonie", { moje: true }, " phone"),
+      ringing(this._alarm, this._hass.states) && make("cisza", "Wycisz alarm w domu", {}),
+    ].filter(Boolean);
   }
 
   async _loadColors() {
@@ -326,7 +338,7 @@ class AlarmGovPlMapa extends HTMLElement {
     const shown = filter(data, { ...options, region: this._view.region });
     const focus = this.shadowRoot.activeElement?.dataset?.id;
     this.shadowRoot.replaceChildren(el("style", {}, CSS), el("ha-card", {},
-      this._button(),
+      ...this._button(),
       this._bar(data),
       this._warning(data),
       el("div", { className: "body" }, this._map(everywhere), this._lists(shown)),

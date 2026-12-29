@@ -18,6 +18,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, EVENT_ACK, EVENT_ALERT
+from .czytanie import async_get_reading, async_own_phones
 from .logic import (
     LEVELS,
     TYPE_ALL_CLEAR,
@@ -268,7 +269,9 @@ class Boards:
 
     @callback
     def async_on_ack(self, event: Event) -> None:
-        """Potwierdzone, więc planszę można schować."""
+        """Potwierdzone, więc planszę można schować. Uciszony sam telefon jej nie chowa."""
+        if event.data.get("telefon"):
+            return
         self.async_hide(event.data["identifier"])
 
     @callback
@@ -398,17 +401,30 @@ async def _ws_alarm(
 ) -> None:
     """Przekazuj karcie z mapą, czy jest co wyciszać i czy to konto może."""
     boards = await async_get_boards(hass)
+    reading = async_get_reading(hass)
     user = connection.user
     last: list[Any] = [None]
 
     @callback
     def update() -> None:
-        alarm = boards.async_alarm(user.id, user.is_admin)
+        # Telefon mógł dojść w trakcie, więc sprawdzamy za każdym razem
+        own = async_own_phones(hass, user.id)
+        alarm = {
+            **boards.async_alarm(user.id, user.is_admin),
+            "phone": bool(reading.ringing(own)),
+        }
         if alarm != last[0]:
             last[0] = alarm
             connection.send_event(msg["id"], alarm)
 
-    connection.subscriptions[msg["id"]] = boards.async_listen(update)
+    stops = boards.async_listen(update), reading.async_listen(update)
+
+    @callback
+    def stop() -> None:
+        for unsubscribe in stops:
+            unsubscribe()
+
+    connection.subscriptions[msg["id"]] = stop
     connection.send_result(msg["id"])
     update()
 

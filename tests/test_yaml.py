@@ -102,9 +102,10 @@ class YamlTest(unittest.TestCase):
         self.assertEqual(len(values), len(set(values)))
         for value in values:
             self.assertRegex(value, r"^[a-z0-9-]{1,28}$")
-        # region tylko tam, gdzie go ustawiono
-        self.assertEqual(text.count("action: meshcore.send_channel_message"), 2)
-        self.assertEqual(text.count("scope: "), 1)
+        # region tylko tam, gdzie go ustawiono, a węzeł zawsze ten, z którego jest lista kanałów
+        self.assertEqual(text.count("action: meshcore.send_channel_message"), 1)
+        self.assertEqual(text.count("'scope': '#' ~ region} if region else {}"), 1)
+        self.assertEqual(text.count("'entry_id': wezel} if wezel else {}"), 1)
 
     def test_examples(self):
         text = (ROOT / "docs/automatyzacje.md").read_text(encoding="utf-8")

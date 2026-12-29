@@ -29,18 +29,41 @@ class Acknowledgements:
         """Wczytaj zapisane potwierdzenia."""
         self.items = await self._store.async_load() or []
 
-    async def async_add(self, identifiers: list[str], who: str, everyone: bool) -> None:
-        """Zapisz potwierdzenia i ogłoś je. everyone = ucisz też inne telefony."""
+    async def async_add(
+        self,
+        identifiers: list[str],
+        who: str,
+        everyone: bool,
+        phones: list[str] | None = None,
+    ) -> None:
+        """Zapisz potwierdzenia i ogłoś je. everyone = ucisz też inne telefony.
+
+        phones = uciszone telefony (jeden na każdy identyfikator). Dom dzwoni wtedy dalej.
+        """
         at = dt_util.utcnow().isoformat()
         items = [{"identifier": key, "who": who, "at": at} for key in identifiers]
-        known = {(item["identifier"], item["who"]) for item in self.items}
-        new = [item for item in items if (item["identifier"], who) not in known]
+        if phones is not None:
+            items = [{**item, "phone": True} for item in items]
+
+        def key_of(item: dict[str, Any]) -> tuple[str, str, bool]:
+            return item["identifier"], item["who"], bool(item.get("phone"))
+
+        known = {key_of(item) for item in self.items}
+        new = {key_of(item): item for item in items if key_of(item) not in known}
         if new:
-            self.items = [*new, *self.items][:_KEEP]
+            self.items = [*new.values(), *self.items][:_KEEP]
             # Najpierw cisza, potem zapis na dysk
             self._store.async_delay_save(lambda: self.items, 1)
-        for item in items:
-            self._hass.bus.async_fire(EVENT_ACK, {**item, "everyone": everyone})
+        for number, item in enumerate(items):
+            data = {**item, "everyone": everyone}
+            data.pop("phone", None)
+            if phones is not None:
+                data["telefon"] = phones[number]
+            self._hass.bus.async_fire(EVENT_ACK, data)
+
+    def at_home(self) -> set[str]:
+        """Potwierdzone także dla domu. Uciszony sam telefon nie kończy syreny."""
+        return {item["identifier"] for item in self.items if not item.get("phone")}
 
 
 async def async_get_acks(hass: HomeAssistant) -> Acknowledgements:
