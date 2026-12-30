@@ -82,7 +82,7 @@ Integracja jest w katalogu od 29 grudnia 2026. Jeśli jeszcze jej nie widzisz, w
 
 Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wybranego obszaru (przy konfiguracji i pobieraniu historii).
 
-**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta. Na otwartych stronach, także na tabletach, pojawi się pasek „Jest nowa wersja integracji” z przyciskiem **Odśwież**. Nic nie odświeża się samo. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
+**Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta. Na otwartych stronach, także na tabletach, pojawi się pasek „Jest nowa wersja” z numerami wersji i przyciskami **Odśwież** i **Później**. Nic nie odświeża się samo. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
 
 ### Co obejmuje wybrany obszar
 

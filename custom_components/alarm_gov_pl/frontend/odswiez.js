@@ -7,22 +7,31 @@
   let turn = 0;
 
   const home = () => document.querySelector("home-assistant");
+  const polish = () => (home()?.hass?.language || navigator.language || "").startsWith("pl");
   // Home Assistant trzyma swoją stronę startową w przeglądarce, a w niej są stare numery wersji
   const refresh = async () => {
     try { await caches.delete("navigation-cache"); } catch (err) { /* bez pamięci podręcznej */ }
     location.reload();
   };
   window.swiezaStrona ||= refresh;
+  // Obie integracje mają jeden pasek. Lista jest wspólna dla całej strony
+  const news = (window.noweWersje ||= new Map());
 
   const banner = () => {
-    if (document.getElementById("nowa-wersja")) return;
-    const pl = (home()?.hass?.language || navigator.language || "").startsWith("pl");
-    const box = Object.assign(document.createElement("div"), { id: "nowa-wersja" });
+    const pl = polish(), names = { alarm_gov_pl: "Ostrzeżenia dla Polski", mesh_radio_chat: "Mesh Radio Chat" };
+    document.getElementById("nowa-wersja")?.remove(); // plansza alarmowa jest i tak nad paskiem
+    const box = Object.assign(document.createElement("div"), { id: "nowa-wersja" }), text = document.createElement("div"), title = document.createElement("b");
     box.setAttribute("role", "status");
-    box.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;align-items:center;gap:16px;box-sizing:border-box;max-width:calc(100vw - 24px);padding:10px 12px 10px 18px;border-radius:12px;font:15px/1.4 Roboto,sans-serif;background:#263238;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.4)";
-    const button = Object.assign(document.createElement("button"), { type: "button", textContent: pl ? "Odśwież" : "Refresh", onclick: refresh });
-    button.style.cssText = "flex:none;min-height:40px;padding:0 16px;border:0;border-radius:8px;font:inherit;font-weight:500;background:#fff;color:#263238;cursor:pointer";
-    box.append(pl ? "Jest nowa wersja integracji." : "A new version of the integration is ready.", button);
+    box.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);padding:12px 12px 12px 18px;border-radius:12px;font:15px/1.4 Roboto,sans-serif;background:#263238;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.4)";
+    text.style.cssText = "flex:1 1 240px";
+    title.textContent = pl ? "Jest nowa wersja" : "A new version is ready";
+    text.append(title, ...[...news].map(([id, { now, own }]) => Object.assign(document.createElement("div"), { textContent: `${names[id]} ${now}, ${pl ? "ta strona działa na" : "this page runs"} ${own}` })));
+    const button = (label, run, main) => {
+      const made = Object.assign(document.createElement("button"), { type: "button", textContent: label, onclick: run });
+      made.style.cssText = `flex:none;min-height:44px;padding:0 18px;border-radius:8px;font:inherit;font-weight:500;cursor:pointer;${main ? "border:0;background:#fff;color:#263238" : "border:1px solid #78909c;background:none;color:#fff"}`;
+      return made;
+    };
+    box.append(text, button(pl ? "Odśwież" : "Refresh", refresh, true), button(pl ? "Później" : "Later", () => box.remove()));
     document.body.append(box);
   };
 
@@ -33,7 +42,7 @@
       const { state } = await conn.sendMessagePromise({ type: "get_config" });
       if (state === "RUNNING") {
         const { version } = await conn.sendMessagePromise({ type: `${domain}/version` });
-        if (version !== mine && now === turn) banner();
+        if (version !== mine && now === turn && news.get(domain)?.now !== version) { news.set(domain, { now: version, own: mine }); banner(); }
         return;
       }
     } catch (err) { /* jeszcze nie działa */ }
