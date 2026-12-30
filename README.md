@@ -151,6 +151,7 @@ Po lewej jest lista, po prawej wybrana sekcja, a na telefonie sekcja rozwija si�
 - **Czytanie na głos:** [co czytać, tempo i przerwa](#czytanie-na-głos), wspólne dla telefonów i głośników.
 - **MeshCore:** [ostrzeżenia na kanały radiowe](#kanały-meshcore). Widać ją tylko z integracją MeshCore.
 - **Czy jesteś bezpieczny?** [pytanie do domowników i próba raz w miesiącu](#czy-jesteś-bezpieczny).
+- **Obszar, którego nie ma już w wykazie:** gminy i powiaty czasem się łączą albo zmieniają nazwę, zwykle 1 stycznia. Integracja sprawdza to raz w tygodniu. Napis widzą wszyscy, administrator dostaje też powiadomienie i wybiera nowy obszar z listy, a do tego czasu przychodzą ostrzeżenia dla szerszego obszaru, np. całego powiatu.
 - **Integracja:** obszary i opcje, kolory poziomów (wspólne dla widoku, powiadomień i świateł, światła mogą mieć własne), kopia ustawień (przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Czy jesteś bezpieczny?”, dwie ostatnie przywrócisz przyciskiem) i stan integracji z przyciskiem **Kopiuj** do zgłoszeń, bez nazw i położeń.
 
 Pod listą są zawsze **Próba P1** i **Próba P2**.

@@ -394,6 +394,12 @@ def text_color(background: str) -> str:
     return "#000000" if red * 299 + green * 587 + blue * 114 > 150000 else "#ffffff"
 
 
+def area_name(name: str) -> str:
+    """Nazwa do porównania: „Chełm (gmina wiejska)” i „GMINA CHEŁM” to to samo."""
+    short = name.partition(" (")[0].casefold()
+    return re.sub(r"^(gmina|miasto|powiat|województwo) ", "", short).strip()
+
+
 def overlap(one: str, other: str) -> bool:
     """Czy jeden obszar leży w drugim.
 
@@ -412,9 +418,7 @@ def covers(alert: dict[str, Any], teryt: str) -> bool:
     """
     codes = area_codes(alert)
     return (
-        teryt == "PL"
-        or not codes
-        or any(c == "PL" or overlap(c, teryt) for c in codes)
+        teryt == "PL" or not codes or any(c == "PL" or overlap(c, teryt) for c in codes)
     )
 
 

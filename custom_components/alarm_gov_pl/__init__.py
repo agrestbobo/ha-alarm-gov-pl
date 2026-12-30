@@ -50,6 +50,7 @@ from .panel import (
 )
 from .radio import async_get_radio
 from .stan import METER
+from .wykaz import async_setup_register
 from .zasob import async_add_resource, async_remove_resource
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
@@ -277,6 +278,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_setup_panel(hass)
     await async_setup_people(hass)
     await async_setup_household(hass)
+    await async_setup_register(hass)
     return True
 
 

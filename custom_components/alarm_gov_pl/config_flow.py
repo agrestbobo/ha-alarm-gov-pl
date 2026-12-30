@@ -50,12 +50,11 @@ from .const import (
 )
 from .logic import CITY_COUNTIES, HAZARDS
 from .panel import async_sync_option, panel_wanted
+from .wykaz import commune_label
 
 CONF_VOIVODESHIP = "wojewodztwo"
 CONF_COUNTY = "powiat"
 CONF_COMMUNE = "gmina"
-
-COMMUNE_KINDS = {"1": "miasto", "2": "gmina wiejska", "3": "gmina miejsko-wiejska"}
 
 
 def _select(options: dict[str, str], multiple: bool = False) -> SelectSelector:
@@ -83,14 +82,6 @@ def _slider(low: int, high: int, step: int, unit: str) -> NumberSelector:
 def _pretty(name: str) -> str:
     """POWIAT KRAKOWSKI -> powiat krakowski."""
     return name.lower()
-
-
-def _commune(code: str, name: str) -> str:
-    """GMINA KRZESZOWICE -> Krzeszowice (gmina miejsko-wiejska)."""
-    first, _, rest = name.partition(" ")
-    short = (rest if first in ("GMINA", "MIASTO") and rest else name).title()
-    kind = COMMUNE_KINDS.get(code[-1:])
-    return f"{short} ({kind})" if kind else short
 
 
 class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -188,7 +179,7 @@ class AlarmGovPlConfigFlow(ConfigFlow, domain=DOMAIN):
             # Miasto na prawach powiatu to jedna gmina, nie ma z czego wybierać
             if len(communes) < 2:
                 return await self._finish(code, self._counties[code])
-            self._communes = {k: _commune(k, v) for k, v in communes.items()}
+            self._communes = {k: commune_label(k, v) for k, v in communes.items()}
             return await self.async_step_gmina()
 
         options = {self._voivodeship: f"całe {whole}"}

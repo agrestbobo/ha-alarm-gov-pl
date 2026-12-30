@@ -21,6 +21,7 @@ jobs:
       - run: pip install pyyaml pillow playwright
       - run: python tests/test_logic.py
       - run: python tests/test_source.py
+      - run: python tests/test_wykaz.py
       - run: python tests/test_koniec.py
       - run: python tests/test_czytanie.py
       - run: python tests/test_board.py

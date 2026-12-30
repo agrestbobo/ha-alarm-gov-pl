@@ -103,6 +103,57 @@ class PanelTest(unittest.TestCase):
         page.locator("text=wersja 1.2.3").wait_for()
         self.assertEqual(page.locator(".secs>.in:visible").count(), 1)
 
+    def test_area_missing_from_the_register(self):
+        """Napis widzi każdy, a obszar zmienia administrator. To samo mówi karta z mapą."""
+        gone = {
+            "brak": True,
+            "zamiast": "powiat koniński",
+            "obszar": "Dawna",
+            "wpis": "e1",
+        }
+        show = """([gone, admin]) => {
+          window.calls = [];
+          answers["alarm_gov_pl/area_choices"] = [{ teryt: "3010", name: "powiat koniński" }, { teryt: "3010053", name: "Nowa" }];
+          answers["alarm_gov_pl/replace_area"] = null;
+          const old = panel._hass, call = old.callWS;
+          panel.hass = { ...old, user: { is_admin: admin, name: "Ala" },
+            callWS: (message) => { window.calls.push(message); return call(message); },
+            states: { "sensor.a": { ...old.states["sensor.a"], attributes: { ...old.states["sensor.a"].attributes, wykaz: gone } } } };
+        }"""
+        for width in (1200, 390):
+            page = self.open(width=width)
+            self.assertEqual(page.locator(".notice", has_text="wykazie").count(), 0)
+            page.evaluate(show, [gone, True])
+            notice = page.locator(".notice", has_text="„Dawna” nie ma już w wykazie")
+            self.assertIn("powiat koniński", notice.text_content())
+            save = notice.get_by_role("button", name="Zmień obszar")
+            self.assertTrue(save.is_disabled())
+            notice.locator("select:enabled").select_option("3010053")
+            save.click()
+            page.wait_for_function("calls.some((m) => m.type.endsWith('replace_area'))")
+            sent = page.evaluate("calls.find((m) => m.type.endsWith('replace_area'))")
+            self.assertEqual((sent["entry_id"], sent["teryt"]), ("e1", "3010053"))
+        page = self.open()
+        page.evaluate(show, [gone, False])
+        page.locator(".notice", has_text="Powiedz o tym administratorowi").wait_for()
+        self.assertEqual(page.locator(".notice select").count(), 0)
+        page = self.open()
+        page.evaluate(
+            show,
+            [
+                {
+                    "brak": False,
+                    "kod": "3010053",
+                    "nazwa": "Nowa",
+                    "obszar": "Dawna",
+                    "wpis": "e1",
+                },
+                True,
+            ],
+        )
+        page.get_by_role("button", name="Zmień nazwę").click()
+        page.wait_for_function("calls.some((m) => m.type.endsWith('replace_area'))")
+
     def test_changed_lists_ask_first(self):
         """Nowe kanały: schemat zapisuje się dopiero po zgodzie, a odmowa jest pamiętana."""
         page = self.open("mesh")

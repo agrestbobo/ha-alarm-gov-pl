@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -10,6 +12,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_AREA
 from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
 from .entity import AlarmGovPlEntity
 from .logic import rank
@@ -63,6 +66,14 @@ class ConnectionSensor(AlarmGovPlEntity, BinarySensorEntity):
         return self.coordinator.connected
 
     @property
-    def extra_state_attributes(self) -> dict[str, str]:
-        """Kod obszaru, potrzebny w automatyzacjach na zdarzenie."""
-        return {"teryt": self.coordinator.teryt}
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Kod obszaru, potrzebny w automatyzacjach, i czy jest jeszcze w wykazie."""
+        found = {"teryt": self.coordinator.teryt}
+        register = self.coordinator.register
+        if register and (notice := register.notice(self.coordinator.teryt)):
+            found["wykaz"] = {
+                **notice,
+                "obszar": self.coordinator.config_entry.data[CONF_AREA],
+                "wpis": self.coordinator.config_entry.entry_id,
+            }
+        return found

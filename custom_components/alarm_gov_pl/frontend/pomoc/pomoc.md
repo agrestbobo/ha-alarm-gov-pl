@@ -24,6 +24,16 @@ Gdy w Ustawieniach pojawi się „Jest nowsza wersja schematów”, kliknij **Za
 
 Gdy pojawi się „Zmieniła się lista obszarów lub kanałów”, kliknij **Zaktualizuj listy**, żeby nowe kanały i obszary były do wyboru w schemacie MeshCore. **Zostaw bez zmian** chowa tę informację na Twoim koncie do następnej zmiany.
 
+## Obszaru nie ma już w wykazie
+
+Gminy i powiaty czasem się łączą, zwykle 1 stycznia. Integracja raz w tygodniu porównuje Twoje obszary i wiersze MeshCore z wykazem alarm.gov.pl. Gdy któregoś zabraknie w dwóch sprawdzeniach z rzędu, napis zobaczą wszyscy, a administrator dostanie też jedno powiadomienie na telefon.
+
+Do czasu zmiany przychodzą ostrzeżenia dla szerszego obszaru, np. całego powiatu zamiast gminy, więc nic nie przepada. W automatyzacji MeshCore wiersz trzeba poprawić, bo tam szerszy obszar nie działa sam.
+
+- **Zmień obszar:** wybierasz nowy z listy. Encje, historia i automatyzacje zostają te same.
+- **Popraw wiersz:** otwiera automatyzację MeshCore, w której trzeba wybrać obszar od nowa.
+- **Zmień nazwę:** gdy zmieniła się tylko nazwa albo rodzaj gminy. Ostrzeżenia przychodzą cały czas.
+
 ## Dodanie kolejnego obszaru {admin}
 
 **Ustawienia → Integracja → Otwórz**, a tam dodaj następny wpis. Duże miasto to osobny powiat, więc razem z Poznaniem warto dodać też powiat poznański. Ostrzeżenie dla obu przyjdzie raz.

@@ -193,9 +193,10 @@ class AlarmGovPlPanel extends HTMLElement {
     const states = this._ids().map((id) => hass.states[id]);
     if (!first && states.length === this._last?.length && states.every((s, i) => s === this._last[i])) return;
     this._last = states;
-    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); this._loadHousehold(); if (this._hass.user?.is_admin) { this._loadCopies(); this._loadUsage(); this._loadPace(); } this._checkSetup(); }
+    if (first) { this._build(); this._loadColors(); this._loadScreens(); this._loadSilence(); this._loadMine(); this._loadHousehold(); this._loadRows(); if (this._hass.user?.is_admin) { this._loadCopies(); this._loadUsage(); this._loadPace(); } this._checkSetup(); }
     this._renderNow();
     this._renderAreas();
+    this._renderRegister();
     this._renderHistory();
   }
 
@@ -233,6 +234,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._drill = el("div");
     this._persons = el("div");
     this._setup = el("div", { className: "setup", hidden: true });
+    this._register = el("div", { className: "setup", hidden: true });
     this._status = { telefon: el("div"), dom: el("div"), meshcore: el("div") };
     this._acks = el("div");
     this._list = el("div");
@@ -260,7 +262,7 @@ class AlarmGovPlPanel extends HTMLElement {
         this._title = el("h1", {}, "Alerty"),
         this._nav = el("nav", { "aria-label": "Zakładki" }),
         this._helpButton = el("button", { className: "help-button", onclick: () => this._toggleHelp() }, "? Pomoc")),
-      this._main = el("main", {}, this._setup));
+      this._main = el("main", {}, this._register, this._setup));
     this._root.querySelector(".menu").innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     this._map = document.createElement("alarm-gov-pl-kraj");
     this._tabs = { Mapa: el("div", { className: "tab" }, this._round, this._now, this._mineBox, this._map) };
@@ -962,6 +964,53 @@ class AlarmGovPlPanel extends HTMLElement {
 
   _setupState() {
     return Object.values(this._used || {}).flat().map((id) => `${id}=${this._hass.states[id]?.state}`).join();
+  }
+
+  // Wiersze MeshCore z obszarem, którego nie ma już w wykazie
+  async _loadRows() {
+    try { this._rows = await this._hass.callWS({ type: "alarm_gov_pl/missing_rows" }); } catch (err) { this._rows = []; }
+    this._renderRegister();
+  }
+
+  // Obszar, którego nie ma już w wykazie, widzi każdy. Zmienia go administrator
+  _renderRegister() {
+    const found = this._ids().map((id) => this._hass.states[id]?.attributes.wykaz).filter(Boolean), rows = this._rows || [], admin = this._hass.user?.is_admin;
+    const key = JSON.stringify([found, rows]);
+    if (key === this._registerKey) return;
+    this._registerKey = key;
+    const tell = "Powiedz o tym administratorowi.";
+    const notice = (title, text, ...nodes) => el("section", { className: "card notice" }, el("h2", {}, title), el("div", { className: "muted" }, text), ...nodes);
+    const replace = async (button, area, teryt) => {
+      button.disabled = true;
+      try {
+        await this._hass.callWS({ type: "alarm_gov_pl/replace_area", entry_id: area.wpis, teryt });
+        this._toast("Obszar zmieniony");
+        this._loadMine();
+      } catch (err) { button.disabled = false; this._toast(`Nie udało się zapisać: ${err.message}`); }
+    };
+    const cards = found.filter((area) => area.brak).map((area) => {
+      const text = `Gmina albo powiat mogły się połączyć lub zmienić granice. Na razie przychodzą ostrzeżenia dla obszaru „${area.zamiast}”, więc nic Cię nie ominie.`;
+      if (!admin) return notice(`„${area.obszar}” nie ma już w wykazie obszarów`, `${text} ${tell}`);
+      const list = el("select", { "aria-label": "Nowy obszar", disabled: true }, el("option", { value: "" }, "Wczytuję…"));
+      const save = el("button", { className: "b", disabled: true, onclick: () => replace(save, area, list.value) }, "Zmień obszar");
+      this._hass.callWS({ type: "alarm_gov_pl/area_choices", entry_id: area.wpis }).then((items) => {
+        list.replaceChildren(el("option", { value: "" }, "Wybierz nowy obszar"), ...items.map(({ teryt, name }) => el("option", { value: teryt }, name)));
+        list.disabled = false;
+        list.onchange = () => { save.disabled = !list.value; };
+      }, (err) => list.replaceChildren(el("option", { value: "" }, `Nie udało się wczytać: ${err.message}`)));
+      return notice(`„${area.obszar}” nie ma już w wykazie obszarów`, text, el("div", { className: "btns", style: "margin-top:12px" }, list, save));
+    });
+    if (rows.length) {
+      const names = rows.map((row) => `„${row.area}”`).join(", ");
+      cards.push(notice("Kanał MeshCore ma obszar, którego nie ma już w wykazie", `Dotyczy: ${names}. Ostrzeżenia wysłane tylko dla niego tam nie trafią. ${admin ? "Popraw wiersz w automatyzacji." : tell}`,
+        ...(admin ? [el("div", { className: "btns", style: "margin-top:12px" }, el("button", { className: "b", onclick: () => this._go(`/config/automation/edit/${rows[0].id}`) }, "Popraw wiersz"))] : [])));
+    }
+    if (admin) for (const area of found.filter((item) => !item.brak)) {
+      const save = el("button", { className: "b wide", onclick: () => replace(save, area, area.kod) }, "Zmień nazwę");
+      cards.push(notice("Obszar ma nową nazwę w wykazie", `„${area.obszar}” to teraz „${area.nazwa}”. Ostrzeżenia przychodzą bez przerwy, zmieni się tylko nazwa.`, el("div", { className: "btns", style: "margin-top:12px" }, save)));
+    }
+    this._register.replaceChildren(...cards);
+    this._register.hidden = !cards.length;
   }
 
   // Schowane komunikaty są na koncie. Do 0.20.1 były w przeglądarce, więc za pierwszym razem je przenosimy

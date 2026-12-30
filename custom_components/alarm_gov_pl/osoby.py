@@ -160,6 +160,15 @@ class People:
             self._trips.pop(entity_id, None)
         await self._async_save()
 
+    async def async_replace_area(self, old: str, new: str) -> None:
+        """Nowy obszar zajmuje w „Mojej okolicy” miejsce starego."""
+        for account in self._accounts.values():
+            if old in (account.get("areas") or []):
+                account["areas"] = [
+                    new if area == old else area for area in account["areas"]
+                ]
+        await self._async_save()
+
     def observed(self) -> dict[str, str]:
         """Obserwowane obszary: kod i nazwa."""
         return {

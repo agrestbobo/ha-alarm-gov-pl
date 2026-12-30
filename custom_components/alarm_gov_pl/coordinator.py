@@ -61,6 +61,7 @@ from .logic import (
 )
 from .source import async_get_source
 from .stan import METER
+from .wykaz import Register, async_get_register
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -132,6 +133,13 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self.colors: AlertColors | None = None
         self.boards: Boards | None = None
         self.pace: Pace | None = None
+        self.register: Register | None = None
+
+    @property
+    def _watched(self) -> str:
+        """Obszar, o który pytamy. Gdy wybranego nie ma już w wykazie, szerszy."""
+        wider = self.register.wider(self.teryt) if self.register else None
+        return wider[0] if wider else self.teryt
 
     async def _async_setup(self) -> None:
         """Wczytaj, co zgłoszono przed restartem."""
@@ -139,6 +147,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self.colors = await async_get_colors(self.hass)
         self.boards = await async_get_boards(self.hass)
         self.pace = await async_get_pace(self.hass)
+        self.register = await async_get_register(self.hass)
         stored = await self._store.async_load() or {}
         self._seen = stored.get("seen", {})
         self.latest = stored.get("latest")
@@ -154,7 +163,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         now = dt_util.utcnow()
         self.new_events = []
         try:
-            self._raw = await self.source.alerts(self.teryt)
+            self._raw = await self.source.alerts(self._watched)
         except AlarmGovPlError as err:
             self.connected = False
             if self.last_success is None or now - self.last_success > self._max_age:
@@ -228,8 +237,8 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             return False
         try:
             # O powiat, bo zapisany kod gminy mógł się od dodania obszaru zmienić
-            found = await self.source.client.recent(self.teryt[:4])
-            alerts = [alert for alert in found if covers(alert, self.teryt)]
+            found = await self.source.client.recent(self._watched[:4])
+            alerts = [alert for alert in found if covers(alert, self._watched)]
         except AlarmGovPlError as err:
             _LOGGER.debug("Historia bez zmian: %s", err)
             return False

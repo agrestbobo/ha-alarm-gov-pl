@@ -20,7 +20,10 @@ export function collect(hass) {
     const state = hass.states[entity.entity_id];
     if (entity.translation_key === "active") area.active = state?.attributes.alerts ?? null;
     if (entity.translation_key === "history") area.history = state?.attributes.history ?? [];
-    if (entity.translation_key === "connection") area.teryt = state?.attributes.teryt;
+    if (entity.translation_key === "connection") {
+      area.teryt = state?.attributes.teryt;
+      area.gone = state?.attributes.wykaz?.brak && state.attributes.wykaz;
+    }
   }
   const all = Object.values(areas).filter((area) => area.active !== undefined);
   const country = all.find((area) => area.teryt === "PL");
@@ -34,7 +37,7 @@ export function collect(hass) {
   }
   const newest = (a, b) => (Date.parse(b.sent) || 0) - (Date.parse(a.sent) || 0);
   return {
-    areas: used.length, whole: !!country, missing: used.some((area) => !Array.isArray(area.active)),
+    gone: Object.values(areas).map((area) => area.gone).filter(Boolean), areas: used.length, whole: !!country, missing: used.some((area) => !Array.isArray(area.active)),
     active: [...active.values()].sort((a, b) => levelOf(a).localeCompare(levelOf(b)) || newest(a, b)),
     past: [...past.values()].sort(newest),
   };
@@ -388,7 +391,10 @@ class AlarmGovPlMapa extends HTMLElement {
     const text = !data.areas ? "Najpierw dodaj w integracji obszar „cała Polska”."
       : data.missing ? "Brak aktualnych danych z alarm.gov.pl. Mapa może nie pokazywać wszystkiego."
         : !data.whole ? "Widać tylko dodane obszary. Żeby zobaczyć cały kraj, dodaj w integracji obszar „cała Polska”." : "";
-    return text && el("div", { className: "note" }, text);
+    // W widoku Alerty ten sam komunikat jest wyżej, z przyciskiem
+    const gone = this._config.silence === "widok" ? [] : data.gone.map((area) => `„${area.obszar}” nie ma już w wykazie obszarów. Na razie przychodzą ostrzeżenia dla obszaru „${area.zamiast}”. ${this._hass.user?.is_admin ? "Wybierz nowy obszar w widoku Alerty." : "Powiedz o tym administratorowi."}`);
+    const notes = [...gone, text].filter(Boolean);
+    return notes.length && el("div", { className: "note" }, ...notes.map((line) => el("div", {}, line)));
   }
 
   _bar(data) {
