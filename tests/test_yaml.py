@@ -1,5 +1,6 @@
 """Czy pliki dla użytkowników dają się wczytać."""
 
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -123,6 +124,15 @@ class YamlTest(unittest.TestCase):
     def test_dashboard(self):
         text = (ROOT / "dashboard/alerty.yaml").read_text(encoding="utf-8")
         self.assertEqual(len(yaml.safe_load(text)["sections"]), 3)
+
+    def test_shared_files(self):
+        """Te pliki są takie same w trzech integracjach. Zmiana jednego wymaga zmiany we wszystkich."""
+        shared = json.loads(Path(__file__).with_name("wspolne.json").read_text())
+        for name, digest in shared.items():
+            data = (
+                ROOT / "custom_components/alarm_gov_pl/frontend" / name
+            ).read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), digest, name)
 
 
 if __name__ == "__main__":

@@ -18,7 +18,6 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN, VERSION
 
@@ -126,6 +125,9 @@ async def async_downloads(hass: HomeAssistant) -> int | None:
     kept = hass.data.setdefault(f"{DOMAIN}_downloads", {})
     if time.monotonic() - kept.get("at", -math.inf) < _ASK:
         return kept["count"]
+    # Dopiero tutaj, bo testy bez Home Assistanta nie mają tego modułu
+    from homeassistant.loader import async_get_integration
+
     count = None
     try:
         integration = await async_get_integration(hass, DOMAIN)

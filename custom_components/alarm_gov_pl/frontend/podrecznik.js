@@ -5,7 +5,7 @@ const V = new URL(import.meta.url).search;
 export const MANUAL_CSS = `
 .man{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;line-height:1.5}
 .man>input{width:100%;box-sizing:border-box;min-height:46px;padding:8px 14px;font:inherit;color:inherit;background:var(--primary-background-color);border:1px solid var(--divider-color);border-radius:10px}
-.man .part{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.man h2{margin:0 0 4px;font-size:18px;font-weight:500}.man h3{margin:18px 0 2px;font-size:15px;font-weight:500;color:var(--secondary-text-color)}
+.man .part{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.man h2{margin:0 0 4px;font-size:20px;font-weight:700;line-height:1.3}.man h3{margin:18px 0 4px;padding:8px 12px;border-radius:8px;font-size:17px;font-weight:700;line-height:1.3;background:color-mix(in srgb,var(--primary-text-color) 9%,transparent)}
 .man p,.man ul,.man ol{margin:0 0 12px}.man ul,.man ol{padding-left:22px}.man li{margin:4px 0}
 .man details{border-top:1px solid var(--divider-color)}.man summary{display:flex;justify-content:space-between;gap:12px;padding:12px 0;font-weight:500;cursor:pointer;list-style:none}
 .man summary::-webkit-details-marker{display:none}.man summary small{display:block;font-weight:400;font-size:13px;color:var(--secondary-text-color)}

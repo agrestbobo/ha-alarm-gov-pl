@@ -5,6 +5,7 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children.filter((child) => child !== null && child !== undefined && child !== false));
   return node;
 };
+const box = (title, ...nodes) => el("section", { className: "st-box" }, el("h3", { className: "st-bar" }, title), ...nodes.filter(Boolean));
 const MUTED = "color:var(--secondary-text-color);font-size:14px", BTNS = "display:flex;flex-wrap:wrap;gap:8px", TALL = "min-height:44px;padding:8px 18px";
 const number = (value) => value.toLocaleString("pl", { maximumFractionDigits: 1 });
 export const lasted = (sec) => (sec < 60 ? `${Math.round(sec)} s` : `${Math.floor(Math.round(sec) / 60)} min ${Math.round(sec) % 60} s`);
@@ -13,7 +14,7 @@ const MODES = [["full", "Pełna treść, słowo w słowo"], ["short", "Skrócona
 const FIELDS = ["{poziom}", "{tytuł}", "{obszar}", "{instrukcja}", "{do kiedy}"];
 
 export const card = ({ call, toast, onstate = () => {} }) => {
-  const root = el("section", { className: "card" });
+  const root = el("div", { style: "display:grid;gap:16px" });
   let state = null, voice = "", text = "przyklad", trial = null, result = "", asked = 0;
 
   const send = async (data) => {
@@ -87,7 +88,7 @@ export const card = ({ call, toast, onstate = () => {} }) => {
 
   const running = () => (trial.waiting ? [el("p", { style: MUTED }, "Wysyłam…")] : [trial.time,
     el("div", { style: `text-align:center;${MUTED}` }, trial.measure ? "Dotknij, gdy głos skończy" : "Posłuchaj, czy drugie czytanie zaczyna się po przerwie"),
-    el("div", { style: `${BTNS};justify-content:center;margin-top:12px` }, trial.measure && el("button", { className: "b", type: "button", style: `${TALL};background:var(--primary-color);color:var(--text-primary-color)`, onclick: finish }, "Skończył"),
+    el("div", { style: `${BTNS};justify-content:center;margin-top:12px` }, trial.measure && el("button", { className: "b", type: "button", style: `${TALL};background:var(--primary-color);color:var(--st-on-primary,var(--text-primary-color))`, onclick: finish }, "Skończył"),
       el("button", { className: "b", type: "button", style: TALL, onclick: cancel }, "Przerwij"))]);
 
   const draw = () => {
@@ -102,7 +103,7 @@ export const card = ({ call, toast, onstate = () => {} }) => {
     const mine = state.measured[voice], first = known[0];
     const measured = `${mine ? `Zmierzone: ${number(mine)} znaków na sekundę.` : "Jeszcze niezmierzone. Kliknij „Zmierz tempo”, a powtórki dopasują się do tego głosu."}${first && first.id !== voice ? ` Wspólne tempo wyznacza najwolniejszy: ${first.name}, ${number(state.measured[first.id])}.` : mine && known.length > 1 ? " To najwolniejszy głos, więc wyznacza wspólne tempo." : ""}`;
     const texts = [...state.texts.map((row) => [row.identifier, `${row.priority} ${new Date(row.sent).toLocaleString("pl", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} ${row.headline}${row.area ? `, ${row.area.split(" (")[0].slice(0, 60)}` : ""}`]), ["przyklad", "Tekst przykładowy"]];
-    root.replaceChildren(...[el("h2", {}, "Czytanie na głos"),
+    root.replaceChildren(...[box("Czytanie na głos",
       el("div", { style: MUTED }, "Jedno ustawienie dla telefonów i głośników. Każdy głos czyta trochę szybciej lub wolniej, więc zmierz swój, a powtórki nie będą się nakładać. Liczy się najwolniejszy."),
       pick("Co czytać", state.mode, MODES, (mode) => save({ mode })),
       state.mode === "own" && own(),
@@ -111,16 +112,16 @@ export const card = ({ call, toast, onstate = () => {} }) => {
       el("div", { style: `${MUTED};margin-top:4px` }, "Na początku zawsze jest „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia”, jeśli tak jest. Na ekranie zawsze widać pełną treść."),
       slider("Tempo czytania", "speed", 5, 20, 0.1, (value) => `${number(value)} znaków na sekundę`, true),
       slider("Przerwa po czytaniu", "pause", 1, 15, 1, (value) => `${number(value)} s`),
-      el("div", { style: "display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--divider-color)" }, el("span", { style: MUTED }, "Jeden raz: sygnał, treść i przerwa"), total),
+      el("div", { style: "display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--divider-color)" }, el("span", { style: MUTED }, "Jeden raz: sygnał, treść i przerwa"), total)),
       ...(state.voices.length ? [
-        el("h3", { style: "margin:20px 0 0;padding-top:16px;border-top:1px solid var(--divider-color);font-size:16px;font-weight:500" }, "Pomiar i odsłuch"),
+        box("Pomiar i odsłuch",
         pick("Kto czyta", voice, state.voices.map(({ id, name }) => [id, name]), (value) => { voice = value; result = ""; draw(); }),
         el("div", { style: "margin-top:8px" }, measured),
         el("div", { style: `${MUTED};margin:8px 0 12px` }, "Bez syreny i świateł. Zaczyna się od słów „Próba. Nie ma zagrożenia.” Pomiar czyta zawsze pełną treść. Telefon czyta z głośnością multimediów, głośniki z obecną."),
         ...(trial ? running() : [el("div", { style: BTNS }, el("button", { className: "b", type: "button", style: TALL, onclick: () => start(1) }, "Zmierz tempo"), el("button", { className: "b", type: "button", style: TALL, onclick: () => start(2) }, "Posłuchaj 2 razy z przerwą"))]),
-        result && el("div", { role: "status", style: "margin-top:12px" }, result),
+        result && el("div", { role: "status" }, result)),
       ] : [el("p", { style: MUTED }, "Nie widzę telefonu z Androidem ani głośników z czytaniem w alarmie w domu.")])].filter(Boolean));
   };
-  call({}).then((found) => { state = found; draw(); preview(); }, (err) => root.replaceChildren(el("h2", {}, "Czytanie na głos"), el("p", { style: MUTED }, `Nie udało się wczytać: ${err.message}`)));
+  call({}).then((found) => { state = found; draw(); preview(); }, (err) => root.replaceChildren(box("Czytanie na głos", el("p", { style: MUTED }, `Nie udało się wczytać: ${err.message}`))));
   return root;
 };

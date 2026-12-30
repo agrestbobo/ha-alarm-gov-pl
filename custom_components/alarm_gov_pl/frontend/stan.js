@@ -47,7 +47,7 @@ export const card = ({ load, extra, pl, ha }) => {
     return node;
   };
   const muted = "color:var(--secondary-text-color);font-size:14px";
-  const body = el("div", { style: "display:grid;gap:12px;margin-top:12px;min-height:1px" });
+  const body = el("div", { style: "display:grid;gap:12px;min-height:1px" });
   const fill = async () => {
     body.replaceChildren(el("div", { style: muted }, word("loading")));
     let rows;
@@ -74,5 +74,5 @@ export const card = ({ load, extra, pl, ha }) => {
   // Ukryty dział nie jest na ekranie, więc niczego nie liczy, dopóki ktoś go nie otworzy
   const watch = new IntersectionObserver((seen) => { if (seen.some((item) => item.isIntersecting)) { watch.disconnect(); fill(); } });
   watch.observe(body);
-  return el("section", { className: "card" }, el("h2", { style: "margin:0;font-size:20px;font-weight:700" }, word("title")), el("div", { style: `${muted};margin-top:4px` }, word("help")), body);
+  return el("section", { className: "st-box" }, el("h3", { className: "st-bar" }, word("title")), el("div", { style: muted }, word("help")), body);
 };

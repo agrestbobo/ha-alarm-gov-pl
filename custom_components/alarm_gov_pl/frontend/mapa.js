@@ -88,7 +88,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,summary:focus-visible,path:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .silence{display:block;width:100%;min-height:64px;margin-bottom:16px;padding:12px 16px;border:0;border-radius:12px;background:#c62828;color:#fff;font-size:22px;font-weight:600}
 .silence:disabled{opacity:.7}
-.silence.phone{background:var(--primary-color);color:var(--text-primary-color,#fff)}
+.silence.phone{background:var(--primary-color);color:var(--st-on-primary,var(--text-primary-color,#fff))}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .level{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--divider-color);background:none}
 .level i{width:12px;height:12px;border-radius:50%;flex:none}
@@ -96,7 +96,7 @@ button:focus-visible,summary:focus-visible,path:focus-visible{outline:2px solid 
 .level[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 .seg{display:flex;border:1px solid var(--divider-color);border-radius:20px;overflow:hidden}
 .seg button{min-height:40px;padding:4px 14px;border:0;background:none}
-.seg [aria-pressed=true]{background:var(--primary-color);color:var(--text-primary-color,#fff)}
+.seg [aria-pressed=true]{background:var(--primary-color);color:var(--st-on-primary,var(--text-primary-color,#fff))}
 .push{margin-left:auto}
 .body{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
 .maphead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;min-height:42px}
@@ -119,7 +119,7 @@ h3 span{color:var(--secondary-text-color);font-weight:400}
 h3:not(:first-child){margin-top:24px}
 h4{font-size:13px;font-weight:500;margin:16px 0 0;color:var(--secondary-text-color)}
 details{border-left:5px solid;padding:10px 0 10px 12px;margin-top:8px}
-details.over{opacity:.75}details.lit{background:var(--secondary-background-color);opacity:1}
+details.over .title{color:var(--secondary-text-color)}details.lit{background:var(--secondary-background-color)}
 .show{justify-self:start;margin-top:10px;padding:6px 0;min-height:40px;border:0;background:none;color:var(--primary-color)}
 .map{scroll-margin-top:72px}
 summary{cursor:pointer;list-style:none;display:grid;gap:2px}
@@ -231,6 +231,7 @@ class AlarmGovPlMapa extends HTMLElement {
       import(`./wojewodztwa.js${VERSION}`).then((shapes) => { this._shapes = shapes; this._update(); }, () => {});
       fetch(new URL(`powiaty.json${VERSION}`, import.meta.url)).then((answer) => answer.json()).then((data) => { this._counties = data.powiaty; this._update(); }, () => {});
     }
+    if (hass.themes !== this._themes) { this._themes = hass.themes; import(`./styl.js${VERSION}`).then(({ paint }) => paint(this), () => {}); }
     const rings = ringing(this._alarm, hass.states);
     if (rings !== this._rings) {
       this._rings = rings;

@@ -16,6 +16,7 @@ const BLUEPRINT_NAMES = {
 };
 // Bez tego pliku zakładka Mapa i alarmy muszą działać dalej
 const { sections, SECTIONS_CSS = "" } = await import(new URL(`sekcje.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
+const { STYLE_CSS = "", paint } = await import(new URL(`styl.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const LISTS_STORE = "alarm-gov-pl-listy-bez-zmian";
@@ -77,7 +78,7 @@ main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .sign{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center}.sign svg{width:26px;height:26px;fill:currentColor}
 .what{flex:1;min-width:200px}.what b{font-size:18px;font-weight:500;line-height:1.35;display:block}.what .do{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
 .lead .b{min-height:44px;padding:10px 18px}.lead .b.quiet{background:#c62828;color:#fff;border:0;font-weight:600}
-.own{display:grid;gap:4px;margin-top:14px;text-align:center}.own button.b{min-height:56px;font-size:18px;font-weight:600;border:0;background:var(--primary-color);color:var(--text-primary-color,#fff)}
+.own{display:grid;gap:4px;margin-top:14px;text-align:center}.own button.b{min-height:56px;font-size:18px;font-weight:600;border:0;background:var(--primary-color);color:var(--st-on-primary,var(--text-primary-color,#fff))}
 .hushed{margin:-4px 0 8px 18px;font-size:13px;color:var(--secondary-text-color)}.hushed button{font:inherit;color:var(--primary-color);background:none;border:0;padding:6px 4px;text-decoration:underline;cursor:pointer}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;border-top:1px solid var(--divider-color);margin-top:14px;padding-top:10px;font-size:14px}
 .foot button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;cursor:pointer;min-height:36px}.foot button.cog{margin-left:auto;color:var(--primary-color)}
@@ -89,10 +90,10 @@ input[type=time]{font:inherit;font-size:14px;padding:8px;border-radius:8px;borde
 input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--primary-color)}
 .sw{appearance:none;flex:none;margin:0;width:46px;height:26px;border-radius:13px;cursor:pointer;background:radial-gradient(circle at 13px 13px,#fff 9px,transparent 10px),var(--disabled-text-color,#888)}
 .sw:checked{background:radial-gradient(circle at 33px 13px,#fff 9px,transparent 10px),var(--primary-color)}
-.forms{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.forms .group,.forms .group:first-of-type{border-top:1px solid var(--divider-color);padding-top:12px}.forms .colors{margin:8px 0}
+.forms{display:grid;gap:16px;align-items:start;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.forms .colors{margin:8px 0}
 .col{display:grid;gap:16px;min-width:0}.narrow .col{gap:8px}
 .card{background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,12px);border:1px solid var(--ha-card-border-color,var(--divider-color));padding:16px;min-width:0}
-h2{font-size:16px;font-weight:500;margin:0 0 12px}
+h2{font-size:20px;font-weight:700;line-height:1.3;margin:0 0 12px}
 .row{display:flex;align-items:baseline;gap:10px;padding:6px 0;line-height:1.35}
 .dot{flex:none;width:12px;height:12px;border-radius:50%;align-self:flex-start;margin-top:4px}
 .muted{color:var(--secondary-text-color);font-size:14px}
@@ -109,7 +110,7 @@ select:disabled{opacity:.6;cursor:default}
 option{background:var(--card-background-color);color:var(--primary-text-color)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .chip{font:inherit;font-size:14px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);border-radius:16px;padding:6px 12px;cursor:pointer}
-.chip[aria-pressed=true]{color:var(--agp-on-primary,var(--text-primary-color,#fff));background:var(--primary-color);border-color:var(--primary-color);font-weight:500}
+.chip[aria-pressed=true]{color:var(--st-on-primary,var(--text-primary-color,#fff));background:var(--primary-color);border-color:var(--primary-color);font-weight:500}
 details.item{border-top:1px solid var(--divider-color);padding:10px 0}
 summary{cursor:pointer;list-style:none;display:flex;gap:10px;line-height:1.4}
 summary::-webkit-details-marker{display:none}
@@ -126,6 +127,8 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children.filter((child) => child !== null && child !== undefined));
   return node;
 };
+// Część ustawień w ramce, tytuł na pasku
+const box = (title, ...nodes) => el("section", { className: "st-box" }, el("h3", { className: "st-bar" }, title), ...nodes);
 const color = (level) => (LEVELS[level] || [0, "#e53935"])[1];
 const when = (iso) => {
   const date = new Date(iso);
@@ -183,7 +186,7 @@ class AlarmGovPlPanel extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
-    if (hass.themes !== this._themes) { this._themes = hass.themes; requestAnimationFrame(() => this._ink()); }
+    if (hass.themes !== this._themes) { this._themes = hass.themes; requestAnimationFrame(() => paint?.(this)); }
     if (this._used && this._setupState() !== this._shownState) this._renderSetup();
     this._showMeshcore();
     if (this._mapReady) this._map.hass = hass;
@@ -227,8 +230,8 @@ class AlarmGovPlPanel extends HTMLElement {
     this._mineBox = el("section", { className: "card", hidden: true });
     this._round = el("section", { className: "card mine on", hidden: true });
     this._safety = el("div");
-    this._drill = el("div", { style: "border-top:1px solid var(--divider-color);padding-top:12px" });
-    this._persons = el("div", { style: "border-top:1px solid var(--divider-color);padding-top:12px" });
+    this._drill = el("div");
+    this._persons = el("div");
     this._setup = el("div", { className: "setup", hidden: true });
     this._status = { telefon: el("div"), dom: el("div"), meshcore: el("div") };
     this._acks = el("div");
@@ -248,7 +251,7 @@ class AlarmGovPlPanel extends HTMLElement {
       el("button", { className: "b", onclick: () => this._add(kind) }, add),
     ];
     const group = (title, text, status, ...buttons) =>
-      el("div", { className: "group" }, el("b", {}, title), el("div", { className: "muted" }, text), status,
+      box(title, el("div", { className: "muted" }, text), status,
         el("div", { className: "btns" }, ...buttons));
     this._root = el("div", { className: this._narrow ? "narrow" : "" },
       el("header", {},
@@ -264,7 +267,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._map.addEventListener("alarm-gov-pl-dzwoni", (ev) => { this._rings = ev.detail; this._renderNow(); });
     this._map.addEventListener("alarm-gov-pl-telefon", (ev) => { this._phoneRings = ev.detail; this._renderNow(); });
     if (admin) {
-      const part = (name, text, ...nodes) => el("div", { className: "group" }, el("b", {}, name), text && el("div", { className: "muted" }, text), ...nodes);
+      const part = (name, text, ...nodes) => box(name, text && el("div", { className: "muted" }, text), ...nodes);
       const wide = (name, onclick) => el("div", { className: "btns" }, el("button", { className: "b wide", onclick }, name));
       const items = [
         { id: "telefony", name: "Telefony", body: [
@@ -293,7 +296,7 @@ class AlarmGovPlPanel extends HTMLElement {
             this._colors, wide("Przywróć domyślne", () => this._saveColors({}))),
           part("Kopia ustawień", "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Czy jesteś bezpieczny?”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia.",
             this._copies),
-          el("div", { className: "group" }, this._usage = el("div")),
+          this._usage = el("div"),
           el("div", { className: "group muted" },
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
             el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))] },
@@ -312,7 +315,7 @@ class AlarmGovPlPanel extends HTMLElement {
     this._nav.append(...Object.keys(this._tabs).map((name) => el("button", { onclick: () => this._show(name) }, name)));
     this._show("Mapa");
     this._loadMap();
-    this.shadowRoot.append(el("style", {}, CSS + SECTIONS_CSS), this._root);
+    this.shadowRoot.append(el("style", {}, CSS + SECTIONS_CSS + STYLE_CSS), this._root);
     this._renderFilters();
     this._showMeshcore();
   }
@@ -643,7 +646,7 @@ class AlarmGovPlPanel extends HTMLElement {
       return people.length ? box : note("Nie widzę żadnej osoby z telefonem. Dodaj osobę w Ustawienia → Osoby i przypisz jej telefon z aplikacją.");
     };
     const remind = (value) => (value ? `Przypomnij po ${value} min` : "Bez przypomnienia"), title = el("span", {}, remind(safety.remind));
-    this._safety.replaceChildren(el("div", { className: "group" }, el("b", {}, "„Jestem bezpieczny”"),
+    this._safety.replaceChildren(box("„Jestem bezpieczny”",
       note("Gdy ostrzeżenie dotyczy domu, każdy wybrany dostaje pytanie, a reszta widzi, kto już odpowiedział. Osoba w podróży dostaje je też wtedy, gdy ostrzeżenie dotyczy miejsca, w którym jest."),
       row("Włączone", toggle(safety.on, (on) => set("safety", { on }))),
       ...(safety.on ? [row("Od poziomu", pick(safety.level, [["P1", "tylko P1"], ["P2", "P1 i P2"]], (level) => set("safety", { level }))),
@@ -652,9 +655,9 @@ class AlarmGovPlPanel extends HTMLElement {
         el("label", { className: "set tall" }, title, el("input", { type: "range", min: 0, max: 30, step: 1, value: safety.remind, oninput: (ev) => { title.textContent = remind(Number(ev.target.value)); }, onchange: (ev) => set("safety", { remind: Number(ev.target.value) }) })),
         el("button", { className: "b", disabled: !safety.who.length, onclick: () => this._tryHouse("safety", "Wysłane na wybrane telefony") }, "Wyślij próbę")] : [])));
     const all = el("div", { className: "colors" }, ...everyone.map((person) => el("label", {}, el("input", { type: "checkbox", value: person.id, checked: !person.hidden, onchange: () => this._hide([...all.querySelectorAll("input:not(:checked)")].map((node) => node.value)) }), person.name)));
-    this._persons.replaceChildren(el("div", { className: "group" }, el("b", {}, "Które osoby pokazywać"),
+    this._persons.replaceChildren(box("Które osoby pokazywać",
       note("Odznaczona osoba znika z list w Alertach i nie dostaje „Jestem bezpieczny”, ostrzeżeń w podróży, podsumowania ani prób. Jej ustawienia zostają na później. Automatyzacje z sekcji „Telefony” działają bez zmian."), all));
-    this._drill.replaceChildren(el("div", { className: "group" }, el("b", {}, "Próba raz w miesiącu"),
+    this._drill.replaceChildren(box("Próba raz w miesiącu",
       note("Pyta, czy zacząć, potem wysyła próbę na telefony i sprawdza, czy ją potwierdzono. Syreny ani świateł nie włącza, tylko sprawdza, czy są dostępne."),
       row("Włączona", toggle(drill.on, (on) => set("drill", { on }))),
       ...(drill.on ? [row("Który w miesiącu", pick(drill.week, [[1, "pierwszy"], [2, "drugi"], [3, "trzeci"], [4, "czwarty"]], (week) => set("drill", { week: Number(week) }))),
@@ -665,13 +668,6 @@ class AlarmGovPlPanel extends HTMLElement {
         el("div", { className: "set tall" }, el("span", {}, "Czyje telefony sprawdzać"), who(drill.who, (list) => set("drill", { who: list }))),
         el("button", { className: "b", disabled: !drill.who.length || !drill.owner || running === "running", onclick: () => this._tryHouse("drill", "Próba wysłana") }, running === "running" ? "Czekam na potwierdzenia…" : "Zrób próbę teraz")] : []),
       ...(last ? [el("div", { className: "set tall" }, el("span", {}, `Ostatnia próba: ${when(last.at * 1000)}`), el("div", { className: "muted" }, ...[...last.problems.map((line) => `⚠️ ${line}`), ...last.good.map((line) => `✅ ${line}`)].map((line) => el("div", {}, line))))] : [])));
-  }
-
-  // Czarny albo biały napis na kolorze motywu, bo motywy często podają niewłaściwy
-  _ink() {
-    const pen = document.createElement("canvas").getContext("2d");
-    pen.fillStyle = getComputedStyle(this).getPropertyValue("--primary-color").trim() || "#03a9f4";
-    if (pen.fillStyle.startsWith("#")) this.style.setProperty("--agp-on-primary", inkOn(pen.fillStyle));
   }
 
   // Po zmianie odświeża też „Dla kogo” i „Powiadom też”
@@ -714,7 +710,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const area = [...me.observed].sort((a, b) => a.name.localeCompare(b.name, "pl")).map(({ teryt, name }) => el("label", {}, el("input", { type: "checkbox", value: teryt, checked: account.areas.includes(teryt),
       onchange: () => setAccount({ areas: [...boxes.querySelectorAll("input:checked")].map((node) => node.value) }) }), name));
     const boxes = el("div", { className: "colors" }, ...area);
-    const parts = [el("div", { className: "group" }, el("b", {}, "Moja okolica"),
+    const parts = [box("Moja okolica",
       note("Te obszary pokazuje pasek nad mapą, liczba w menu i poranne podsumowanie. Zwykłe powiadomienia na telefon ustawia się osobno."), boxes,
       row("Liczba przy nazwie „Alerty” w menu", toggle(account.badge, (badge) => setAccount({ badge }))),
       row("Licz poziomy", levels(account.level, (level) => setAccount({ level }))))];
@@ -742,7 +738,7 @@ class AlarmGovPlPanel extends HTMLElement {
         return el("button", { className: "chip", "aria-pressed": String(on), onclick: () => set({ summary_days: on ? person.summary_days.filter((item) => item !== day) : [...person.summary_days, day] }) }, name);
       }));
       parts.push(
-        el("div", { className: "group" }, el("b", {}, "Ostrzeżenia tam, gdzie jesteś"),
+        box("Ostrzeżenia tam, gdzie jesteś",
           note("Poza „Moją okolicą” telefon dostaje ostrzeżenia dla powiatu, w którym jest. Położenie zostaje w Home Assistancie."),
           row("Włączone", toggle(person.travel, (travel) => set({ travel }))),
           ...(person.travel ? [!person.located && note("Home Assistant nie zna teraz położenia tej osoby. W aplikacji na telefonie włącz udostępnianie lokalizacji."),
@@ -750,7 +746,7 @@ class AlarmGovPlPanel extends HTMLElement {
             el("label", { className: "set tall" }, title, el("input", { type: "range", min: 0, max: 30, step: 5, value: person.travel_wait, oninput: (ev) => { title.textContent = wait(Number(ev.target.value)); }, onchange: (ev) => set({ travel_wait: Number(ev.target.value) }) })),
             note("Dzięki temu nie dostajesz powiadomień z każdego mijanego powiatu. P1 przychodzi zawsze od razu."),
             others.length > 0 && el("div", { className: "set tall" }, el("span", {}, "Powiadom też"), tell), test("travel")] : []).filter(Boolean)),
-        el("div", { className: "group" }, el("b", {}, "Poranne podsumowanie"),
+        box("Poranne podsumowanie",
           note("Jedno ciche powiadomienie o tym, co obowiązuje w „Mojej okolicy”."),
           row("Włączone", toggle(person.summary, (summary) => set({ summary }))),
           ...(person.summary ? [row("Godzina", el("input", { type: "time", value: person.summary_time, onchange: (ev) => ev.target.value && set({ summary_time: ev.target.value }) })), days,
@@ -774,9 +770,8 @@ class AlarmGovPlPanel extends HTMLElement {
     else this._renderBar(areas);
 
     const acks = areas[0]?.acks || [];
-    this._acks.replaceChildren(...(acks.length ? [el("h2", { style: "margin-top:16px" }, "Ostatnie potwierdzenia")] : []),
-      ...acks.slice(0, 5).map((ack) => el("div", { className: "row muted" },
-        `✅ ${when(ack.at)} ${ack.who}${ack.identifier.startsWith("TEST") ? " (próba)" : ""}`)));
+    this._acks.replaceChildren(...(acks.length ? [box("Ostatnie potwierdzenia", ...acks.slice(0, 5).map((ack) => el("div", { className: "row muted" },
+        `✅ ${when(ack.at)} ${ack.who}${ack.identifier.startsWith("TEST") ? " (próba)" : ""}`)))] : []));
   }
 
   _renderHistory() {
