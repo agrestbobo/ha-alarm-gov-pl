@@ -6,9 +6,9 @@ export const SECTIONS_CSS = `
 .secs-back,.secs>.in{background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px)}
 .secs-back{grid-column:1;align-self:stretch;margin:0 16px 0 0}
 .secs>button,.secs>.secs-foot{grid-column:1;grid-row:var(--n);margin:0 24px 0 8px;z-index:1}.secs>button.first{margin-top:8px}.secs>button.end{margin-bottom:8px}
-.secs>button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;font:inherit;font-size:15px;text-align:left;color:inherit;background:none;border:1px solid transparent;border-radius:10px;cursor:pointer}
-.secs>button:hover{background:var(--secondary-background-color)}
-.secs>button.on{background:var(--secondary-background-color);border-color:var(--primary-color)}
+.secs>button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;font:inherit;font-size:15px;text-align:left;color:inherit;background:color-mix(in srgb,var(--primary-text-color) 6%,transparent);border:1px solid transparent;border-radius:10px;cursor:pointer}
+.secs>button:hover{background:color-mix(in srgb,var(--primary-text-color) 12%,transparent)}
+.secs>button.on{background:color-mix(in srgb,var(--primary-color) 20%,transparent);border-color:var(--primary-color)}
 .secs>button>span{flex:1;min-width:0;overflow-wrap:anywhere}.secs>button small{display:block;font-size:13px;color:var(--secondary-text-color)}
 .secs i{flex:none;width:10px;height:10px;border-radius:50%;background:transparent}.secs i.ok{background:#43a047}.secs i.warn{background:#fb8c00}.secs i.bad{background:#e53935}
 .secs.plain>button>i{display:none}
@@ -20,7 +20,7 @@ export const SECTIONS_CSS = `
 .secs.tight{display:block;padding:6px;background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px)}
 .secs.tight>.secs-back{display:none}.secs.tight>button{width:100%;margin:0 0 4px;scroll-margin-top:var(--secs-top,12px)}
 .secs.tight>button svg{transform:none}.secs.tight>button[aria-expanded=true] svg{transform:rotate(180deg)}
-.secs.tight>button.auto{background:none;border-color:transparent}.secs.tight>.in.auto{display:none}
+.secs.tight>button.auto{background:color-mix(in srgb,var(--primary-text-color) 6%,transparent);border-color:transparent}.secs.tight>.in.auto{display:none}
 .secs.tight>.in{background:none;border:0;border-left:3px solid var(--primary-color);border-radius:0;padding:4px 6px 12px 12px;margin:2px 0 10px 6px}
 .secs.tight>.secs-foot{margin:4px 6px 0!important}`;
 

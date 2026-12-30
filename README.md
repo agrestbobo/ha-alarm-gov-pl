@@ -352,7 +352,8 @@ Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pocho
 - Jeśli po odwołaniu trwa tam inne pilne ostrzeżenie, wiadomość zaczyna się od „NADAL TRWA P1”.
 - Jeśli głośny alarm zasłoni pytanie, przyjdzie ono jeszcze raz po „Potwierdzam”.
 - Gdy ktoś inny nadał to samo w ostatnich 30 minutach, pytanie o tym powie. Liczy się tytuł i miejsce, więc pożar w innym powiecie to osobne ostrzeżenie.
-- Kilka ostrzeżeń naraz idzie po kolei, co najmniej co 8 sekund, żeby przekaźniki zdążyły je powtórzyć.
+- Kilka ostrzeżeń albo kanałów naraz idzie po kolei, co 20 sekund, żeby przekaźniki zdążyły je powtórzyć. Odstęp ustawisz w schemacie w części **Dodatkowo** (10–60 s).
+- Gdy po nadaniu P1, P2 albo odwołania nie słychać żadnego przekaźnika, schemat wysyła to samo jeszcze raz. Kto usłyszał pierwszą wiadomość, zobaczy ją dwa razy. Wyłączysz to w tym samym miejscu.
 - Po wysłaniu widzisz wynik: ile przekaźników powtórzyło wiadomość albo dlaczego nie wyszła.
 - Prób i ćwiczeń schemat nigdy nie nadaje. Domyślny limit to 3 ostrzeżenia na godzinę na kanale.
 

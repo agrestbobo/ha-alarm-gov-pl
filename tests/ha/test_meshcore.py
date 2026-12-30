@@ -27,7 +27,8 @@ def _custom(enable_custom_integrations):
     return
 
 
-async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
+async def _start(hass, tmp_path, answer=None, **more):
+    """Schemat z dwoma kanałami i radiem na niby."""
     hass.config.config_dir = str(tmp_path)
     target = tmp_path / "blueprints/automation/agrestbobo"
     target.mkdir(parents=True)
@@ -40,19 +41,21 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     area = er.async_get(hass).async_get_or_create(
         "event", "alarm_gov_pl", "x", config_entry=owner
     )
-    async_mock_service(hass, "notify", "mobile_app_telefon")
+    phones = async_mock_service(hass, "notify", "mobile_app_telefon")
     register_queue(hass)
     radio, times = [], []
 
     async def transmit(call):
         radio.append(call)
         times.append(hass.loop.time())
+        if answer:
+            answer(call.data)
 
     hass.services.async_register("meshcore", "send_channel_message", transmit)
     memory = "input_text.pamiec"
     # #kraj dostał P1 po kliknięciu, zapis ma końcówkę identyfikatora
     hass.states.async_set(memory, "")
-    channels = ["Public (0)", "Rodzina (1)", "#kraj (2)"]
+    channels = ["Public (0)", "Rodzina (1)", "#kraj (2)", "Dom (3)"]
     # Lista kanałów wskazuje węzeł, który ma nadać
     mesh = MockConfigEntry(domain="meshcore")
     mesh.add_to_hass(hass)
@@ -80,6 +83,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         "lista_kanalow": listed,
         "pamiec": memory,
         "telefony": [phone.id],
+        "odstep": 8,
         "pary": [
             {
                 "obszar": "Kraków (1261)",
@@ -94,6 +98,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
                 "wysylanie": "pytaj",
             },
         ],
+        **more,
     }
     rule = {
         "id": "radio",
@@ -116,6 +121,11 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         "voivodeships": ["małopolskie"],
         "voivodeship_codes": ["12"],
     }
+    return radio, times, phones, memory, mesh, base
+
+
+async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
+    radio, times, _, memory, mesh, base = await _start(hass, tmp_path)
 
     async def report(**data):
         """Zwróć, co poszło w eter: {kanał: treść}."""
@@ -150,7 +160,7 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
         original_identifier="A-00000001",
         previous_identifiers=["A-00000001"],
     )
-    # Drugi kanał idzie 8 sekund po pierwszym
+    # Drugi kanał idzie 8 sekund po pierwszym, bo tak ustawia test
     assert list(lower) == [1]
     assert lower[1] == ("🟠P2 Silny wiatr nad miastem. Krakow. alarm.gov.pl")
     before = len(radio)
@@ -198,6 +208,53 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     assert "F-00000006" in radio[count].data["message"]
     assert "G-00000007" in radio[count + 1].data["message"]
     assert times[count + 1] - times[count] >= 7.5
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
+
+
+async def test_silence_is_sent_once_more(hass, tmp_path):
+    """Bez powtórzeń idzie raz jeszcze, ale tylko na ten kanał i tylko pilne."""
+    heard = {1: 0, 3: 2}
+
+    def answer(data):
+        found = {"entry_id": data["entry_id"], "send_id": f"n{len(radio)}"}
+        channel = data["channel_idx"]
+        hass.bus.async_fire(
+            "meshcore_message_sent",
+            {**found, "channel_idx": channel, "message": data["message"]},
+        )
+        hass.bus.async_fire(
+            "meshcore_delivery_update", {**found, "repeater_count": heard[channel]}
+        )
+
+    row = {"obszar": "Kraków (1261)", "wysylanie": "od razu"}
+    rows = [
+        {**row, "kanal": name, "poziomy": ["P1", "P3"]} for name in ("Rodzina", "Dom")
+    ]
+    radio, times, phones, memory, _, base = await _start(
+        hass, tmp_path, answer, odstep=2, pary=rows
+    )
+
+    async def report(wait, **data):
+        before = len(radio)
+        hass.bus.async_fire("alarm_gov_pl_alert", {**base, **data})
+        await asyncio.sleep(wait)
+        return [call.data["channel_idx"] for call in radio[before:]]
+
+    assert await report(9, type="new", priority="P1", identifier="A-1") == [1, 3, 1]
+    assert times[1] - times[0] >= 1.5
+    assert times[2] - times[1] >= 1.5
+    result = phones[-1].data["message"]
+    assert "Rodzina: wysłano dwa razy, ale nie słychać powtórzeń" in result
+    assert "Dom: usłyszały 2 przekaźniki" in result
+    # Mniej pilnego nie powtarzamy
+    assert await report(9, type="new", priority="P3", identifier="B-2") == [1, 3]
+    # Odwołanie jest równie ważne, a za drugim razem ktoś je powtarza
+    hass.states.async_set(memory, "A1x:1:1")
+    heard[1] = 0
+    over = {"type": "cancelled", "priority": "P1", "original_identifier": "A-1"}
+    assert await report(9, **over, identifier="C-3") == [1, 1]
     await hass.services.async_call(
         "automation", "turn_off", {"entity_id": "all"}, blocking=True
     )

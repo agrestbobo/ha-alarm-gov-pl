@@ -5,16 +5,24 @@ Ten sam plik jest w integracjach „Ostrzeżenia dla Polski” i „Mesh Radio C
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable, Coroutine, Generator
 import functools
+import logging
+import math
 from pathlib import Path
+import re
 import time
 import types
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN, VERSION
+
+_ASK = 12 * 3600  # sekund
 
 
 class Meter:
@@ -113,6 +121,28 @@ def _size(files: list[Path]) -> int:
     return total
 
 
+async def async_downloads(hass: HomeAssistant) -> int | None:
+    """Ile razy pobrano z GitHuba plik zainstalowanej wersji. Pyta najwyżej raz na 12 godzin."""
+    kept = hass.data.setdefault(f"{DOMAIN}_downloads", {})
+    if time.monotonic() - kept.get("at", -math.inf) < _ASK:
+        return kept["count"]
+    count = None
+    try:
+        integration = await async_get_integration(hass, DOMAIN)
+        found = re.fullmatch(r"https://github\.com/([\w-]+/[\w-]+)/?", integration.documentation or "")
+        if found:
+            async with asyncio.timeout(8):
+                answer = await async_get_clientsession(hass).get(
+                    f"https://api.github.com/repos/{found[1]}/releases/tags/{VERSION}"
+                )
+                if answer.status == 200:
+                    count = sum(int(item["download_count"]) for item in (await answer.json())["assets"])
+    except Exception as err:  # noqa: BLE001 - to tylko ciekawostka, stan ma się pokazać i bez niej
+        logging.getLogger(__name__).debug("Liczba pobrań: %s", err)
+    kept.update(at=time.monotonic(), count=count)
+    return count
+
+
 async def async_usage(hass: HomeAssistant) -> dict[str, Any]:
     """Wspólna część stanu. Rozmiary liczymy dopiero na życzenie."""
 
@@ -126,6 +156,7 @@ async def async_usage(hass: HomeAssistant) -> dict[str, Any]:
     files, data = await hass.async_add_executor_job(sizes)
     return {
         "version": VERSION,
+        "downloads": await async_downloads(hass),
         "files": files,
         "data": data,
         "uptime": time.monotonic() - METER.began,

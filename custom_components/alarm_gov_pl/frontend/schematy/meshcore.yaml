@@ -19,7 +19,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 12
+    Wersja schematu: 13
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -212,6 +212,30 @@ blueprint:
               max: 10
               step: 1
               mode: slider
+        odstep:
+          name: Odstęp między wiadomościami w radiu
+          description: >-
+            Tyle schemat czeka przed następnym ostrzeżeniem albo następnym kanałem.
+            Przekaźniki muszą zdążyć powtórzyć poprzednią wiadomość, inaczej obie się
+            zagłuszą. Dłuższy odstęp to pewniejszy odbiór, ale ostatni kanał dostanie
+            ostrzeżenie później.
+          default: 20
+          selector:
+            number:
+              min: 10
+              max: 60
+              step: 5
+              unit_of_measurement: s
+              mode: slider
+        ponow:
+          name: Powtórz raz, gdy nikt nie powtórzył
+          description: >-
+            Gdy po nadaniu nie słychać żadnego przekaźnika, schemat wyśle to samo jeszcze
+            raz. Dotyczy P1, P2 i odwołań. Kto usłyszał pierwszą wiadomość, zobaczy ją
+            dwa razy.
+          default: true
+          selector:
+            boolean:
         proby:
           name: Pokazuj próby na telefonie
           description: Przychodzi to samo pytanie, ale po kliknięciu nic nie jest nadawane.
@@ -253,6 +277,8 @@ variables:
   waznosc: !input waznosc
   limit: !input limit
   proby: !input proby
+  odstep: !input odstep
+  ponow: !input ponow
 
 conditions:
   - condition: template
@@ -607,106 +633,126 @@ actions:
     value_template: >-
       {{ decyzja == 'wyslij' and not alert.test and (odwolanie or klikniete or etap == 'samo'
          or (etap == 'od razu' and bez_pytania | select('search', '(?i)^(#|public$)') | list | count == 0)) }}
-  # Wspólna kolejka: następne ostrzeżenie czeka, aż przekaźniki powtórzą poprzednie
-  - action: alarm_gov_pl.kolejka_czytania
-    continue_on_error: true
-    data:
-      telefon: meshcore
-      identyfikator: "{{ znacznik }}_{{ alert.identifier }}"
-      krok: poczatek
-      poziom: P4
-      sekundy: "{{ [8 * numery | count, 180] | min }}"
-    response_variable: kolej
   - variables:
-      czekaj: "{{ kolej.czekaj | default(0) | float(0) if kolej is defined else 0 }}"
-  # Jedna gałąź nadaje, druga słucha, co z tego wyszło, i dopiero wtedy mówi „wysłano”
-  - parallel:
-      - sequence:
-          - delay:
-              seconds: "{{ 1 + czekaj }}"
-          - repeat:
-              for_each: "{{ numery }}"
-              sequence:
-                - if:
-                    - condition: template
-                      value_template: "{{ not repeat.first }}"
-                  then:
-                    - delay:
-                        seconds: 8
+      # numer kanału: [id wysyłki, ile powtórzeń, czy koniec liczenia, powód błędu]
+      wyniki: "{{ {} }}"
+      runda: 0
+      runda_numery: "{{ numery }}"
+      ponowione: "{{ [] }}"
+  # Druga runda tylko tam, gdzie po pierwszej było cicho
+  - repeat:
+      while:
+        - condition: template
+          value_template: "{{ runda < 2 and runda_numery | count > 0 }}"
+      sequence:
+        - variables:
+            runda: "{{ runda + 1 }}"
+        # Wspólna kolejka: następne ostrzeżenie czeka, aż przekaźniki powtórzą poprzednie
+        - action: alarm_gov_pl.kolejka_czytania
+          continue_on_error: true
+          data:
+            telefon: meshcore
+            identyfikator: "{{ znacznik }}_{{ alert.identifier }}_{{ runda }}"
+            krok: poczatek
+            poziom: P4
+            sekundy: "{{ [odstep * runda_numery | count, 400] | min }}"
+          response_variable: kolej
+        - variables:
+            czekaj: "{{ kolej.czekaj | default(0) | float(0) if kolej is defined else 0 }}"
+        # Jedna gałąź nadaje, druga słucha, co z tego wyszło
+        - parallel:
+            - sequence:
+                - delay:
+                    seconds: "{{ 1 + czekaj }}"
+                - repeat:
+                    for_each: "{{ runda_numery }}"
+                    sequence:
+                      - if:
+                          - condition: template
+                            value_template: "{{ not repeat.first }}"
+                        then:
+                          - delay:
+                              seconds: "{{ odstep }}"
+                      - variables:
+                          region: "{{ region_kanalu.get(kanaly[numery.index(repeat.item)] | lower, '') }}"
+                      # Bez regionu nie podajemy go wcale, starsza integracja MeshCore go nie zna
+                      - action: meshcore.send_channel_message
+                        continue_on_error: true
+                        data: >-
+                          {{ dict(dict({'channel_idx': repeat.item, 'message': tekst},
+                             **({'scope': '#' ~ region} if region else {})),
+                             **({'entry_id': wezel} if wezel else {})) }}
+            - sequence:
                 - variables:
-                    region: "{{ region_kanalu.get(kanaly[repeat.index - 1] | lower, '') }}"
-                # Bez regionu nie podajemy go wcale, starsza integracja MeshCore go nie zna
-                - action: meshcore.send_channel_message
-                  continue_on_error: true
-                  data: >-
-                    {{ dict(dict({'channel_idx': repeat.item, 'message': tekst},
-                       **({'scope': '#' ~ region} if region else {})),
-                       **({'entry_id': wezel} if wezel else {})) }}
-      - sequence:
-          - variables:
-              # numer kanału: [id wysyłki, ile powtórzeń, czy koniec liczenia, powód błędu]
-              wyniki: "{{ {} }}"
-              sluchaj_do: "{{ now().timestamp() + czekaj + 8 * numery | count + 40 }}"
-          - repeat:
-              while:
-                - condition: template
-                  value_template: "{{ now().timestamp() < sluchaj_do and wyniki.values() | selectattr(2) | list | count < numery | count }}"
-              sequence:
-                - wait_for_trigger:
-                    - trigger: event
-                      event_type: meshcore_message_sent
-                      id: poszlo
-                    - trigger: event
-                      event_type: meshcore_message_send_failed
-                      id: blad
-                    - trigger: event
-                      event_type: meshcore_delivery_update
-                      id: powtorzenie
-                  timeout:
-                    seconds: "{{ [sluchaj_do - now().timestamp(), 0] | max }}"
-                  continue_on_timeout: true
-                - variables:
-                    wyniki: >-
-                      {% set w = wait.trigger %}{% if w is none or (wezel and w.event.data.get('entry_id', wezel) != wezel) %}{{ wyniki }}{% else %}{% set d = w.event.data %}
-                      {% set k = 'k' ~ d.get('channel_idx') %}
-                      {% if w.id == 'poszlo' and d.get('channel_idx') in numery and d.get('message') == tekst %}{{ dict(wyniki, **{k: [d.get('send_id'), 0, false, '']}) }}
-                      {% elif w.id == 'blad' and d.get('message_type') == 'channel' and d.get('channel_idx') in numery and k not in wyniki %}{{ dict(wyniki, **{k: ['', 0, true, d.get('reason') or 'send_failed']}) }}
-                      {% elif w.id == 'powtorzenie' and d.get('send_id') %}{% set ns = namespace(w=wyniki) %}{% for a, x in wyniki.items() if x[0] == d.get('send_id') %}{% set ns.w = dict(ns.w, **{a: [x[0], [x[1], d.get('repeater_count') or 0] | max, not d.get('progressive', false), '']}) %}{% endfor %}{{ ns.w }}
-                      {% else %}{{ wyniki }}{% endif %}{% endif %}
-          - variables:
-              bledne: >-
-                {% set ns = namespace(n=[]) %}{% for i in numery if wyniki.get('k' ~ i, ['', 0, false, ''])[3] %}{% set ns.n = ns.n + [i] %}{% endfor %}{{ ns.n }}
-              opis_wyniku: >-
-                {% set powody = {'not_connected': 'brak połączenia z węzłem', 'too_long': 'wiadomość za długa', 'traffic_policy': 'limit ruchu w integracji', 'rejected': 'węzeł odrzucił', 'send_failed': 'błąd wysyłania'} %}
-                {% set ns = namespace(l=[]) %}{% for i in numery %}{% set x = wyniki.get('k' ~ i) %}{% set n = x[1] if x else 0 %}
-                {% set ns.l = ns.l + [kanaly[loop.index0] ~ ': ' ~ ('brak potwierdzenia z węzła' if not x else 'nie wysłano, ' ~ powody.get(x[3], x[3]) if x[3] else 'wysłano, ale nie słychać powtórzeń' if n == 0 else 'usłyszał 1 przekaźnik' if n == 1 else 'usłyszały ' ~ n ~ ' przekaźniki' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else 'usłyszało ' ~ n ~ ' przekaźników')] %}{% endfor %}{{ ns.l | join('\n') }}
-          # Tam, gdzie nic nie poszło, nie wysyłamy potem odwołania
-          - if:
-              - condition: template
-                value_template: "{{ bledne | count > 0 and not odwolanie }}"
-            then:
-              - action: input_text.set_value
-                target:
-                  entity_id: "{{ pamiec }}"
-                data:
-                  value: >-
-                    {% set ns = namespace(l=[]) %}{% for w in states(pamiec).split(';') if w | trim %}{% set c = w.split(':') %}{% if c[0] != klucz %}{% set ns.l = ns.l + [w] %}{% else %}{% set zostaje = c[1].split(',') | reject('in', bledne | map('string') | list) | join(',') %}{% if zostaje %}{% set ns.l = ns.l + [klucz ~ ':' ~ zostaje ~ ':' ~ c[2]] %}{% endif %}{% endif %}{% endfor %}{{ ns.l | join(';') }}
-          - repeat:
-              for_each: "{{ uslugi }}"
-              sequence:
-                - action: "{{ repeat.item }}"
-                  continue_on_error: true
-                  data:
-                    title: >-
-                      {{ '📡 ' ~ ('Odwołanie wysłane' if odwolanie else 'Wysłano') ~ ' na ' ~ kanaly | join(' i ') if bledne | count == 0 and wyniki | count == numery | count
-                        else '⚠️ ' ~ ('Odwołanie' if odwolanie else 'Ostrzeżenie') ~ (' nie wyszło' if bledne | count == numery | count else ' nie wszędzie wyszło' if bledne else ': brak potwierdzenia') }}
-                    message: "{{ opis_wyniku }}\n\n{{ tekst }}"
-                    data:
-                      tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
-                      channel: "{{ 'Alerty MeshCore' if bledne or wyniki | count < numery | count else 'Alerty MeshCore wynik' }}"
-                      importance: "{{ 'high' if bledne or wyniki | count < numery | count else 'low' }}"
-                      notification_icon: mdi:radio-tower
-                      color: "{{ '#fb8c00' if bledne or wyniki | count < numery | count else '#43a047' }}"
+                    sluchaj_do: "{{ now().timestamp() + czekaj + odstep * runda_numery | count + 40 }}"
+                - repeat:
+                    while:
+                      - condition: template
+                        value_template: "{{ now().timestamp() < sluchaj_do and wyniki.values() | selectattr(2) | list | count < numery | count }}"
+                    sequence:
+                      - wait_for_trigger:
+                          - trigger: event
+                            event_type: meshcore_message_sent
+                            id: poszlo
+                          - trigger: event
+                            event_type: meshcore_message_send_failed
+                            id: blad
+                          - trigger: event
+                            event_type: meshcore_delivery_update
+                            id: powtorzenie
+                        timeout:
+                          seconds: "{{ [sluchaj_do - now().timestamp(), 0] | max }}"
+                        continue_on_timeout: true
+                      - variables:
+                          wyniki: >-
+                            {% set w = wait.trigger %}{% if w is none or (wezel and w.event.data.get('entry_id', wezel) != wezel) %}{{ wyniki }}{% else %}{% set d = w.event.data %}
+                            {% set k = 'k' ~ d.get('channel_idx') %}
+                            {% if w.id == 'poszlo' and d.get('channel_idx') in numery and d.get('message') == tekst %}{{ dict(wyniki, **{k: [d.get('send_id'), 0, false, '']}) }}
+                            {% elif w.id == 'blad' and d.get('message_type') == 'channel' and d.get('channel_idx') in numery and k not in wyniki %}{{ dict(wyniki, **{k: ['', 0, true, d.get('reason') or 'send_failed']}) }}
+                            {% elif w.id == 'powtorzenie' and d.get('send_id') %}{% set ns = namespace(w=wyniki) %}{% for a, x in wyniki.items() if x[0] == d.get('send_id') %}{% set ns.w = dict(ns.w, **{a: [x[0], [x[1], d.get('repeater_count') or 0] | max, not d.get('progressive', false), '']}) %}{% endfor %}{{ ns.w }}
+                            {% else %}{{ wyniki }}{% endif %}{% endif %}
+        # Kanał, na którym wyszło, ale nikt nie powtórzył. Odwołane w tym czasie już nie wraca
+        - variables:
+            runda_numery: >-
+              {% set ns = namespace(n=[]) %}{% if runda == 1 and ponow and (odwolanie or (alert.priority in ['P1', 'P2'] and klucz in states(pamiec))) %}{% for i in numery %}{% set x = wyniki.get('k' ~ i) %}{% if x and x[0] and not x[3] and x[1] == 0 %}{% set ns.n = ns.n + [i] %}{% endif %}{% endfor %}{% endif %}{{ ns.n }}
+        - variables:
+            ponowione: "{{ ponowione + runda_numery }}"
+            wyniki: >-
+              {% set ns = namespace(w=wyniki) %}{% for i in runda_numery %}{% set a = 'k' ~ i %}{% set ns.w = dict(ns.w, **{a: [ns.w[a][0], 0, false, '']}) %}{% endfor %}{{ ns.w }}
+  - variables:
+      bledne: >-
+        {% set ns = namespace(n=[]) %}{% for i in numery if wyniki.get('k' ~ i, ['', 0, false, ''])[3] %}{% set ns.n = ns.n + [i] %}{% endfor %}{{ ns.n }}
+      opis_wyniku: >-
+        {% set powody = {'not_connected': 'brak połączenia z węzłem', 'too_long': 'wiadomość za długa', 'traffic_policy': 'limit ruchu w integracji', 'rejected': 'węzeł odrzucił', 'send_failed': 'błąd wysyłania'} %}
+        {% set ns = namespace(l=[]) %}{% for i in numery %}{% set x = wyniki.get('k' ~ i) %}{% set n = x[1] if x else 0 %}
+        {% set ns.l = ns.l + [kanaly[loop.index0] ~ ': ' ~ ('brak potwierdzenia z węzła' if not x else 'nie wysłano, ' ~ powody.get(x[3], x[3]) if x[3] else ('wysłano dwa razy' if i in ponowione else 'wysłano') ~ ', ale nie słychać powtórzeń' if n == 0 else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszał 1 przekaźnik' if n == 1 else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszały ' ~ n ~ ' przekaźniki' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszało ' ~ n ~ ' przekaźników')] %}{% endfor %}{{ ns.l | join('\n') }}
+  # Tam, gdzie nic nie poszło, nie wysyłamy potem odwołania
+  - if:
+      - condition: template
+        value_template: "{{ bledne | count > 0 and not odwolanie }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ pamiec }}"
+        data:
+          value: >-
+            {% set ns = namespace(l=[]) %}{% for w in states(pamiec).split(';') if w | trim %}{% set c = w.split(':') %}{% if c[0] != klucz %}{% set ns.l = ns.l + [w] %}{% else %}{% set zostaje = c[1].split(',') | reject('in', bledne | map('string') | list) | join(',') %}{% if zostaje %}{% set ns.l = ns.l + [klucz ~ ':' ~ zostaje ~ ':' ~ c[2]] %}{% endif %}{% endif %}{% endfor %}{{ ns.l | join(';') }}
+  - repeat:
+      for_each: "{{ uslugi }}"
+      sequence:
+        - action: "{{ repeat.item }}"
+          continue_on_error: true
+          data:
+            title: >-
+              {{ '📡 ' ~ ('Odwołanie wysłane' if odwolanie else 'Wysłano') ~ ' na ' ~ kanaly | join(' i ') if bledne | count == 0 and wyniki | count == numery | count
+                else '⚠️ ' ~ ('Odwołanie' if odwolanie else 'Ostrzeżenie') ~ (' nie wyszło' if bledne | count == numery | count else ' nie wszędzie wyszło' if bledne else ': brak potwierdzenia') }}
+            message: "{{ opis_wyniku }}\n\n{{ tekst }}"
+            data:
+              tag: "{{ znacznik }}{{ '_odw' if odwolanie }}"
+              channel: "{{ 'Alerty MeshCore' if bledne or wyniki | count < numery | count else 'Alerty MeshCore wynik' }}"
+              importance: "{{ 'high' if bledne or wyniki | count < numery | count else 'low' }}"
+              notification_icon: mdi:radio-tower
+              color: "{{ '#fb8c00' if bledne or wyniki | count < numery | count else '#43a047' }}"
 
 mode: parallel
 max: 20

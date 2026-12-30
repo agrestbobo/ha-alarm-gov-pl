@@ -360,6 +360,8 @@ Wysyła ostrzeżenia przez radio na wybrane kanały. Na publiczne zawsze po pyta
 
 Na jednym kanale publicznym powinna nadawać jedna osoba. Najpierw zapytaj na nim, czy ktoś już tego nie robi.
 
+W schemacie, w części **Dodatkowo**, są dwa ustawienia radia. **Odstęp między wiadomościami** (zwykle 20 s) daje przekaźnikom czas na powtórzenie poprzedniej, inaczej obie się zagłuszą. **Powtórz raz, gdy nikt nie powtórzył** wysyła P1, P2 i odwołania drugi raz, gdy nie słychać żadnego przekaźnika. Wynik jest w powiadomieniu.
+
 :: Kto zobaczy: wszyscy na kanale
 :: Cofnięcie: nadanej wiadomości nie da się odwołać
 
