@@ -18,7 +18,7 @@ Najstarszy obsługiwany Home Assistant to 2025.8. Jeśli oba domy wysyłają na 
 
 ## Aktualizacja {admin}
 
-Zainstaluj nową wersję i uruchom ponownie Home Assistanta. Ustawienia zostają, a przed każdą nową wersją powstaje ich kopia. Na otwartych stronach, także na tabletach, pojawi się pasek „Jest nowa wersja integracji”. Kliknij na nim **Odśwież**.
+Zainstaluj nową wersję i uruchom ponownie Home Assistanta. Ustawienia zostają, a przed każdą nową wersją powstaje ich kopia. Na otwartych stronach, także na tabletach, pojawi się pasek „Jest nowa wersja” z numerami wersji. Kliknij na nim **Odśwież**. **Później** chowa go do następnego otwarcia strony.
 
 Gdy w Ustawieniach pojawi się „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Wybrane przez Ciebie ustawienia zostaną. Przepadną tylko zmiany, które ktoś wpisał ręcznie w plik schematu.
 
