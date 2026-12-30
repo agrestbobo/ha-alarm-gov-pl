@@ -394,6 +394,16 @@ def text_color(background: str) -> str:
     return "#000000" if red * 299 + green * 587 + blue * 114 > 150000 else "#ffffff"
 
 
+def overlap(one: str, other: str) -> bool:
+    """Czy jeden obszar leży w drugim.
+
+    Ostatnia cyfra kodu gminy to jej rodzaj i zmienia się, gdy wieś zostaje miastem,
+    więc gminy porównujemy po sześciu pierwszych.
+    """
+    one, other = one[:6], other[:6]
+    return one.startswith(other) or other.startswith(one)
+
+
 def covers(alert: dict[str, Any], teryt: str) -> bool:
     """Czy komunikat dotyczy obszaru. Dopasowuje w obie strony, jak serwer.
 
@@ -404,7 +414,7 @@ def covers(alert: dict[str, Any], teryt: str) -> bool:
     return (
         teryt == "PL"
         or not codes
-        or any(c == "PL" or c.startswith(teryt) or teryt.startswith(c) for c in codes)
+        or any(c == "PL" or overlap(c, teryt) for c in codes)
     )
 
 

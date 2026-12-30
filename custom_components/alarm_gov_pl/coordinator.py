@@ -47,6 +47,7 @@ from .logic import (
     active_alerts,
     area_codes,
     coverage,
+    covers,
     event_colors,
     find_events,
     history_status,
@@ -226,7 +227,9 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         if not (due or changed):
             return False
         try:
-            alerts = await self.source.client.recent(self.teryt)
+            # O powiat, bo zapisany kod gminy mógł się od dodania obszaru zmienić
+            found = await self.source.client.recent(self.teryt[:4])
+            alerts = [alert for alert in found if covers(alert, self.teryt)]
         except AlarmGovPlError as err:
             _LOGGER.debug("Historia bez zmian: %s", err)
             return False

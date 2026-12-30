@@ -315,7 +315,7 @@ actions:
       # Reguły dla tego ostrzeżenia; po zmianie kanałów w węźle sprawdzamy wszystkie
       pasuje: >-
         {% if trigger.platform != 'event' %}{{ reguly }}{% elif odwolanie %}{{ [] }}{% else %}
-        {% set ns = namespace(l=[]) %}{% for r in reguly if alert.priority in r[2] %}{% if alert.scope == 'kraj' %}{% set j = r[0] == 'PL' %}{% else %}{% set j = namespace(t=false) %}{% for k in alert.teryt | default([], true) if r[0] != 'PL' and (k.startswith(r[0]) or r[0].startswith(k)) %}{% set j.t = true %}{% endfor %}{% set j = j.t %}{% endif %}{% if j %}{% set ns.l = ns.l + [r] %}{% endif %}{% endfor %}{{ ns.l }}{% endif %}
+        {% set ns = namespace(l=[]) %}{% for r in reguly if alert.priority in r[2] %}{% if alert.scope == 'kraj' %}{% set j = r[0] == 'PL' %}{% else %}{% set j = namespace(t=false) %}{% for k in alert.teryt | default([], true) if r[0] != 'PL' and (k[:6].startswith(r[0][:6]) or r[0][:6].startswith(k[:6])) %}{% set j.t = true %}{% endfor %}{% set j = j.t %}{% endif %}{% if j %}{% set ns.l = ns.l + [r] %}{% endif %}{% endfor %}{{ ns.l }}{% endif %}
       nazwy: "{{ pasuje | map(attribute=1) | unique | list }}"
       nazwy_od_razu: "{{ pasuje | selectattr(3, 'eq', 'od razu') | map(attribute=1) | unique | list }}"
       brak: >-

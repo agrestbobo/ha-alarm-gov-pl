@@ -111,6 +111,16 @@ class SourceTest(unittest.IsolatedAsyncioTestCase):
         await self.ask()
         self.assertEqual(sorted(self.client.calls), ["1217", "1219", "1261", "PL"])
 
+    async def test_full_list_and_old_commune_code(self):
+        """Serwer pytamy o powiat, a gminę wybieramy sami, bo jej kod mógł się zmienić."""
+        self.client.alerts = [
+            {"identifier": str(n), "geocodes": [{"value": code}]}
+            for n, code in enumerate(["3010053", "3010062"] * 100)
+        ]
+        found = await self.source.alerts("3010052")
+        self.assertEqual(self.client.calls, ["PL", "3010"])
+        self.assertEqual({a["geocodes"][0]["value"] for a in found}, {"3010053"})
+
     async def test_details_once(self):
         await asyncio.gather(*(self.source.details("a") for _ in range(4)))
         await self.source.details("a")

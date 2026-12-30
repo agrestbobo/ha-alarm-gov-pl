@@ -413,6 +413,13 @@ class LogicTest(unittest.TestCase):
             self.assertEqual(logic.covers(codes("14", code), "3064"), expected)
         self.assertTrue(logic.covers({}, "3064"))
         self.assertTrue(logic.covers(codes("14"), "PL"))
+        # Wieś została miastem: rodzaj gminy 2 -> 3. Sąsiednia gmina to nadal co innego
+        for code, expected in (
+            ("3010053", True),
+            ("3010054", True),
+            ("3010062", False),
+        ):
+            self.assertEqual(logic.covers(codes(code), "3010052"), expected)
 
     def test_area_options(self):
         options = logic.area_options(

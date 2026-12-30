@@ -213,6 +213,23 @@ async def test_lower_level_and_cancel_reach_the_same_channels(hass, tmp_path):
     )
 
 
+async def test_village_that_became_a_town(hass, tmp_path):
+    """Wiersz ze starym kodem gminy (3010052) działa z nowym (3010053)."""
+    row = {"obszar": "Kazimierz Biskupi (3010052)", "kanal": "Rodzina"}
+    rows = [{**row, "poziomy": ["P1"], "wysylanie": "od razu"}]
+    radio, *_, base = await _start(hass, tmp_path, pary=rows)
+    data = {"type": "new", "priority": "P1", "voivodeship_codes": ["30"]}
+    for name, code in (("A-1", "3010062"), ("B-2", "3010053")):
+        hass.bus.async_fire(
+            "alarm_gov_pl_alert", {**base, **data, "identifier": name, "teryt": [code]}
+        )
+        await asyncio.sleep(2)
+    assert len(radio) == 1
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
+
+
 async def test_silence_is_sent_once_more(hass, tmp_path):
     """Bez powtórzeń idzie raz jeszcze, ale tylko na ten kanał i tylko pilne."""
     heard = {1: 0, 3: 2}

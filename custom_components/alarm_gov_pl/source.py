@@ -64,7 +64,8 @@ class AlarmGovPlSource:
                 raise AlarmGovPlError(self._error)
             alerts = self._alerts
         if len(alerts) >= _SERVER_LIMIT and teryt != WHOLE_COUNTRY:
-            return await self.client.active(teryt)
+            # O powiat, bo zapisany kod gminy mógł się od dodania obszaru zmienić
+            alerts = await self.client.active(teryt[:4])
         return [alert for alert in alerts if covers(alert, teryt)]
 
     async def _once(self, key: str, load: Callable[[], Awaitable[Any]]) -> Any:
