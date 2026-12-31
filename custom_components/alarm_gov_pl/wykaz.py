@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection
 from datetime import datetime, timedelta
 import logging
 import re
@@ -167,9 +167,11 @@ class Register:
             self._busy = False
 
     async def _async_lookup(
-        self, codes: Iterable[str]
+        self, codes: Collection[str]
     ) -> dict[str, tuple[str | None, str, list[str]]]:
         """Dla każdego kodu: obecny kod albo None, nazwa i szerszy obszar."""
+        if not codes:
+            return {}  # nie ma czego porównywać, więc nie pytamy serwera
         client = async_get_source(self._hass).client
         regions = await client.voivodeships()
         counties: dict[str, dict[str, str]] = {}
