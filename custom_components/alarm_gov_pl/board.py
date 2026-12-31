@@ -156,7 +156,8 @@ class Boards:
         fresh = [
             alert
             for _, alert in self._recent.values()
-            if alert["reported_at"] > since
+            # Próbna plansza nie jest zgłoszeniem i nie ma tej godziny
+            if alert.get("reported_at", 0) > since
             and alert["identifier"] != identifier
             and alert["identifier"] not in acked
             and not is_over(alert.get("expires"))

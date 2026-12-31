@@ -16,7 +16,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 11
+    Wersja schematu: 12
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -404,8 +404,12 @@ actions:
         - condition: template
           value_template: "{{ stan != 'koniec' and (repeat.index - 1 - poczatek) * tempo < (cykl * (powtorzenia | int + 1) + tempo if czyta else czas) }}"
       sequence:
+        # Bez odpowiedzi alarm trwa dalej: błąd nie może uciszyć syreny
+        - variables:
+            teraz: {stan: trwa}
         # Czy to ostrzeżenie nadal obowiązuje i czy nie przyszło ważniejsze
         - action: alarm_gov_pl.stan_alarmu
+          continue_on_error: true
           # Z czytaniem tak samo pilne czeka, aż to wybrzmi raz w całości. Starsza integracja nie zna kolejki
           data: >-
             {% set d = {'identyfikator': alert.identifier, 'od': od, 'obszary': obszary, 'poziomy': poziomy, 'proby': proby, 'cwiczenia': cwiczenia} %}

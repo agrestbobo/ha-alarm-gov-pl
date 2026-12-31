@@ -15,6 +15,8 @@ from pytest_homeassistant_custom_component.common import (
 import custom_components.alarm_gov_pl  # noqa: F401
 from custom_components.alarm_gov_pl.api import AlarmGovPlNotFound
 from custom_components.alarm_gov_pl.source import async_get_source
+from homeassistant.core import SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 
 ROOT = Path(__file__).parents[2]
@@ -196,6 +198,56 @@ async def test_alarm_until_acknowledged(hass, house):
     assert len(calls["media_player.media_stop"]) == 1
     assert calls["media_player.volume_set"][-1].data["volume_level"] == 0.3
     assert len(calls["scene.create"]) == len(calls["scene.turn_on"]) == 1
+
+
+async def test_siren_after_sample_board(hass, house):
+    """Próbna plansza pokazana wcześniej nie może przerwać prawdziwego alarmu."""
+    report, calls = house
+    await hass.services.async_call(
+        "alarm_gov_pl", "pokaz_plansze", {"minuty": 1}, blocking=True
+    )
+    await report(warning("a"))
+    assert running(hass)
+    assert sirens(calls) >= 1
+    assert colors(calls)
+    await ack(hass, "a")
+    assert not running(hass)
+
+
+async def test_siren_despite_our_own_error(hass, house, monkeypatch, caplog):
+    """Błąd w integracji nie ucisza syreny, a „Wycisz” dalej działa."""
+    report, calls = house
+
+    def broken(*_args):
+        raise KeyError("nieznane pole")
+
+    monkeypatch.setattr(hass.data["alarm_gov_pl_plansza"], "async_next", broken)
+    await report(warning("a"))
+    assert running(hass)
+    assert sirens(calls) >= 1
+    assert "Nie wiadomo, co dalej z alarmem w domu" in caplog.text
+    await ack(hass, "a")
+    assert not running(hass)
+    caplog.clear()
+
+
+async def test_siren_without_an_answer(hass, house):
+    """Usługa odmawia: schemat gra dalej, do końca ustawionego czasu."""
+    report, calls = house
+
+    async def refuse(_call):
+        raise HomeAssistantError("nie teraz")
+
+    hass.services.async_register(
+        "alarm_gov_pl",
+        "stan_alarmu",
+        refuse,
+        supports_response=SupportsResponse.ONLY,
+    )
+    await report(warning("a"))
+    assert running(hass)
+    assert sirens(calls) >= 1
+    assert colors(calls)
 
 
 async def test_more_urgent_takes_over(hass, house):

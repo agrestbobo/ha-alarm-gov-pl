@@ -131,6 +131,15 @@ class BoardTest(unittest.TestCase):
         remember("e", "P1", 30, expires="2020-01-01T00:00:00+00:00")
         self.assertEqual(ask("d", 13), ("trwa", None))
 
+    def test_sample_board_does_not_break_the_alarm(self):
+        """Próbna plansza zostaje w pamięci, a alarm ma działać dalej."""
+        self.boards.async_remember(alert("a", "P2") | {"reported_at": 10})
+        self.boards.async_sample("red")
+        found = self.boards.async_next("a", 10, lambda _: True, set())
+        self.assertEqual(found, ("trwa", {}))
+        found = self.boards.async_next("a", 0, lambda _: True, set())
+        self.assertEqual(found, ("trwa", {}))
+
     def test_reading_in_turn(self):
         """Głośniki czytają tak samo pilne po kolei, jak telefon."""
         for at, (name, level) in enumerate((("a", "P2"), ("b", "P2"), ("c", "P2"))):

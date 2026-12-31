@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -54,6 +55,8 @@ from .wykaz import async_setup_register
 from .zasob import async_add_resource, async_remove_resource
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
+
+_LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -211,14 +214,20 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 and (call.data["cwiczenia"] or not alert.get("exercise"))
             )
 
-        acks = await async_get_acks(hass)
-        state, alert = boards.async_next(
-            call.data["identyfikator"],
-            call.data["od"],
-            wanted,
-            acks.at_home(),
-            call.data["kolejka"],
-        )
+        acked = (await async_get_acks(hass)).at_home()
+        try:
+            state, alert = boards.async_next(
+                call.data["identyfikator"],
+                call.data["od"],
+                wanted,
+                acked,
+                call.data["kolejka"],
+            )
+        except Exception:
+            # Błąd nie może uciszyć syreny. Alarm trwa, dopóki ktoś go nie wyciszy
+            _LOGGER.exception("Nie wiadomo, co dalej z alarmem w domu, więc trwa")
+            over = call.data["identyfikator"] in acked
+            state, alert = "koniec" if over else "trwa", {}
         return {"stan": state, "alert": alert}
 
     hass.services.async_register(
