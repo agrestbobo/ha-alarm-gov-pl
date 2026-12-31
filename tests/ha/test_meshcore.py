@@ -241,8 +241,10 @@ async def test_silence_is_sent_once_more(hass, tmp_path):
             "meshcore_message_sent",
             {**found, "channel_idx": channel, "message": data["message"]},
         )
-        hass.bus.async_fire(
-            "meshcore_delivery_update", {**found, "repeater_count": heard[channel]}
+        # Przekaźniki odzywają się po chwili, a nie razem z nadaniem
+        found["repeater_count"] = heard[channel]
+        hass.loop.call_later(
+            0.3, hass.bus.async_fire, "meshcore_delivery_update", found
         )
 
     row = {"obszar": "Kraków (1261)", "wysylanie": "od razu"}

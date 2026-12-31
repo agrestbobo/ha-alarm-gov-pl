@@ -189,7 +189,8 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
                 lambda key, err: _LOGGER.debug("Nie wiadomo, co z %s: %s", key, err),
             )
             events += ended
-            alerts += kept
+            # Po zmianie obszaru zostają w rejestrze ostrzeżenia dla poprzedniego
+            alerts += [alert for alert in kept if covers(alert, self._watched)]
             save = seen != self._seen
             self._seen = seen
             # Bez tego, co właśnie odwołano, i bez wybranego poziomu, bo to ostrzega

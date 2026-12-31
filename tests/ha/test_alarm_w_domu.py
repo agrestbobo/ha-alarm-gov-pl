@@ -71,6 +71,12 @@ class Server:
             for alert in self.all.values()
         ]
 
+    async def voivodeships(self):
+        return {"30": "WIELKOPOLSKIE"}
+
+    async def counties(self, _region):
+        return {}  # Poznań jest miastem na prawach powiatu
+
     async def details(self, identifier):
         if identifier not in self.all:
             raise AlarmGovPlNotFound(identifier)
