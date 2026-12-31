@@ -67,7 +67,7 @@ header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:va
 header h1{font-size:20px;font-weight:400;margin:0 8px 0 4px}
 nav{display:flex;flex:1;gap:4px;align-self:stretch}
 nav button{font:inherit;font-size:14px;font-weight:500;color:inherit;opacity:.75;background:none;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;padding:0 16px;min-height:48px;cursor:pointer}
-nav button[aria-selected=true]{opacity:1;border-bottom-color:currentColor}
+nav button[aria-selected=true]{opacity:1;border-bottom-color:currentColor;background:var(--st-tab);border-radius:10px 10px 0 0;color:var(--st-mark,inherit)}
 .narrow header h1{flex:1}.narrow nav{order:9;flex:0 0 100%}.narrow nav button{flex:1;padding:0 4px}
 .menu{display:none;align-items:center;justify-content:center;background:none;border:0;color:inherit;padding:8px;min-width:44px;min-height:44px;cursor:pointer}.menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .narrow .menu{display:flex}
@@ -335,6 +335,7 @@ class AlarmGovPlPanel extends HTMLElement {
     for (const [key, tab] of Object.entries(this._tabs)) tab.hidden = key !== name;
     if (name === "Ustawienia" && this._used) this._checkSetup(); // mogła wyjść nowa wersja schematów
     for (const button of this._nav.children) button.setAttribute("aria-selected", String(button.textContent === name));
+    requestAnimationFrame(() => paint?.(this));
     this.scrollIntoView();
   }
 
