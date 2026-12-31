@@ -28,22 +28,26 @@ const node = (tag, props = {}, ...children) => {
 
 const TYPE = (line) => (line.startsWith("|") ? "table" : line.startsWith(":: ") ? "dl" : /^- /.test(line) ? "ul" : /^\d+\. /.test(line) ? "ol" : "p");
 
-// # dział {#id}, > podpis, ## grupa albo hasło, ### hasło w grupie, {admin} = tylko administrator, :: Co: wartość
+// # dział {#id}, > podpis, ## grupa albo hasło, {#dział.część} = to hasło otwiera „?” przy tej części strony, ### hasło w grupie, {admin} = tylko administrator, :: Co: wartość
 export function parse(markdown) {
   const parts = [], lines = markdown.replace(/<!-- tylko GitHub -->[\s\S]*?<!-- koniec -->\n?/g, "").split("\n");
   let part, blocks;
-  const heading = (text) => ({ title: text.replace(/\s*\{[^}]*\}/g, "").trim(), id: /\{#([\w-]+)\}/.exec(text)?.[1] || "", admin: /\{admin\}/.test(text) });
+  const marked = (text) => {
+    const made = heading(text);
+    return { ...made, id: made.ids[0] || "" };
+  };
+  const heading = (text) => ({ title: text.replace(/\s*\{[^}]*\}/g, "").trim(), ids: (/\{#([\w. -]+)\}/.exec(text)?.[1] || "").split(" ").filter(Boolean), admin: /\{admin\}/.test(text) });
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!line.trim()) continue;
     if (line.startsWith("# ")) {
-      parts.push(part = { ...heading(line.slice(2)), sub: "", intro: [], items: [] });
+      parts.push(part = { ...marked(line.slice(2)), sub: "", intro: [], items: [] });
       blocks = part.intro;
     } else if (line.startsWith("> ") && !blocks.length && !part.items.length) part.sub = line.slice(2);
     else if (line.startsWith("## ") || line.startsWith("### ")) {
       const deep = line.startsWith("###");
       if (deep && !part.items.at(-1)?.deep) part.items.at(-1).group = true;
-      part.items.push({ ...heading(line.slice(deep ? 4 : 3)), deep, blocks: [] });
+      part.items.push({ ...marked(line.slice(deep ? 4 : 3)), deep, blocks: [] });
       blocks = part.items.at(-1).blocks;
     } else if (line.startsWith("```")) {
       const code = [];
@@ -80,9 +84,8 @@ export function inline(text, { go, docs = "https://github.com/" } = {}) {
 export const plain = (text) => text.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const words = (item) => plain([item.title, ...item.blocks.flatMap((block) => block.lines || [block.text])].join(" "));
 
-// open = dział na start, go = przejście do zakładki, code = własne rysowanie przykładów, before = dodatek na górze działu
-export async function buildManual({ parts, admin, open = "", go, docs, texts, code, before, foot }) {
-  const { sections, SECTIONS_CSS } = await import(new URL(`./sekcje.js${V}`, import.meta.url).href);
+// Rysowanie bloków i haseł, wspólne dla Pomocy i okienka „?”
+const painter = ({ go, docs, code }) => {
   const text = (line) => inline(line, { go, docs });
   const draw = (block) => {
     if (block.type === "code") return code ? code(block) : node("pre", {}, node("code", {}, block.text));
@@ -96,9 +99,19 @@ export async function buildManual({ parts, admin, open = "", go, docs, texts, co
     return node(block.type, {}, ...block.lines.map((line) => node("li", {}, ...text(line.replace(/^(- |\d+\. )/, "")))));
   };
   const entry = (item, from) => node("details", {}, node("summary", {}, node("span", {}, item.title, ...(from ? [node("small", {}, from)] : []))), ...item.blocks.map(draw));
+  return { draw, entry };
+};
+
+// open = dział na start, go = przejście do zakładki, code = własne rysowanie przykładów, before = dodatek na górze działu
+export async function buildManual({ parts, admin, open = "", go, docs, texts, code, before, foot }) {
+  const { sections, SECTIONS_CSS } = await import(new URL(`./sekcje.js${V}`, import.meta.url).href);
+  const { draw, entry } = painter({ go, docs, code });
   const shown = allowed(parts, admin);
+  // Na start dział albo jedno hasło, z którym ktoś przyszedł z okienka „?”
+  const chosen = shown.find((part) => part.id === open) || shown.find((part) => part.items.some((item) => item.ids.includes(open))), rows = new Map();
+  const keep = (item, row) => { for (const id of item.ids) rows.set(id, row); return row; };
   const list = sections(shown.map((part) => ({ id: part.id || part.title, name: part.title, body: [node("section", { className: "part" }, node("h2", {}, part.title), ...part.intro.map(draw), ...(before?.(part) || []),
-    ...part.items.flatMap((item) => (item.group ? [node("h3", {}, item.title), ...item.blocks.map(draw)] : [entry(item)])))] })), { open });
+    ...part.items.flatMap((item) => (item.group ? [keep(item, node("h3", {}, item.title)), ...item.blocks.map(draw)] : [keep(item, entry(item))])))] })), { open: chosen?.id || chosen?.title || "" });
   for (const part of shown) if (part.sub) list.status(part.id || part.title, part.sub);
   const found = node("div", { className: "found", hidden: true });
   const search = node("input", { type: "search", placeholder: texts.search, oninput: () => {
@@ -111,5 +124,50 @@ export async function buildManual({ parts, admin, open = "", go, docs, texts, co
     found.replaceChildren(...(hits.length ? hits.map(({ item, part }, i) => Object.assign(entry(item, part.title), { open: hits.length < 3 || (!i && plain(item.title).includes(query)) })) : [node("p", { className: "quiet", style: "margin:12px 0" }, texts.none)]));
   } });
   search.setAttribute("aria-label", texts.search);
+  const aim = rows.get(open);
+  if (aim) { aim.open = true; setTimeout(() => aim.scrollIntoView({ block: "start" }), 60); }
   return node("div", { className: "man" }, node("style", {}, SECTIONS_CSS + MANUAL_CSS), search, list.root, found, ...(foot ? [node("div", { className: "quiet" }, foot)] : []));
 }
+
+export const HELPER_CSS = `
+dialog.asked{box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-width:none;max-height:min(80vh,720px);margin:auto;padding:0;border:1px solid var(--primary-color);border-radius:16px;overflow:hidden;background:var(--ha-card-background,var(--card-background-color));color:var(--primary-text-color)}
+dialog.asked[open]{display:flex;flex-direction:column}dialog.asked::backdrop{background:rgba(0,0,0,.5)}
+.asked header{all:unset;display:flex;align-items:center;gap:12px;padding:14px 14px 10px 20px}.asked header b{flex:1;font-size:19px;font-weight:700;line-height:1.3}.asked .x{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--secondary-background-color);color:inherit;font:inherit;cursor:pointer}
+.asked .man{display:block;margin:0;padding:0 20px 6px;overflow-y:auto;overscroll-behavior:contain;font-size:15px}.asked footer{padding:10px 20px 14px;border-top:1px solid var(--divider-color)}.asked footer button{font:inherit;background:none;border:0;padding:8px 0;color:var(--primary-color);text-decoration:underline;cursor:pointer}
+@media (max-width:600px){dialog.asked{width:100vw;max-height:85vh;margin:auto 0 0;border-width:1px 0 0;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}}`;
+
+// Okienko „?”: jedno hasło z Pomocy nad stroną. load() = części z pliku, more(id) = otwórz Pomoc na tym haśle
+export const helper = ({ load, admin, go, more, docs, texts }) => {
+  let parts = [];
+  const ready = load().then((found) => { parts = allowed(found, admin); }, () => {});
+  const find = (id) => {
+    for (const { items } of parts) {
+      const at = items.findIndex((item) => item.ids.includes(id));
+      if (at < 0) continue;
+      const under = [];
+      if (items[at].group) for (let i = at + 1; items[i]?.deep; i++) under.push(items[i]);
+      return { item: items[at], under };
+    }
+    return null;
+  };
+  return {
+    ready,
+    has: (id) => !!find(id),
+    open(id, host) {
+      const found = find(id);
+      if (!found) { more(id); return; }
+      const box = node("dialog", { className: "asked" }), leave = (then) => { box.close(); then?.(); };
+      const { draw, entry } = painter({ go: (to) => leave(() => go(to)), docs });
+      const close = node("button", { className: "x", type: "button", title: texts.close, onclick: () => leave() }, "✕");
+      close.setAttribute("aria-label", texts.close);
+      box.setAttribute("aria-label", found.item.title);
+      box.append(node("style", {}, MANUAL_CSS + HELPER_CSS), node("header", {}, node("b", {}, found.item.title), close),
+        node("div", { className: "man" }, ...found.item.blocks.map(draw), ...found.under.map((item, i) => Object.assign(entry(item), { open: !i && !found.item.blocks.length }))),
+        node("footer", {}, node("button", { type: "button", onclick: () => leave(() => more(id)) }, texts.more)));
+      box.addEventListener("click", (ev) => { if (ev.target === box) leave(); });
+      box.addEventListener("close", () => box.remove());
+      (host.body || host).append(box);
+      box.showModal();
+    },
+  };
+};

@@ -181,7 +181,7 @@ W **Ustawienia → Czy jesteś bezpieczny?**, tylko dla administratora. Po insta
 
 ### Pomoc
 
-Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsze pasuje do zainstalowanej wersji. Otwiera się na dziale zakładki, w której jesteś, i ma wyszukiwarkę.
+Przycisk **? Pomoc** w prawym górnym rogu widoku. Działa bez internetu i zawsze pasuje do zainstalowanej wersji. Otwiera się na dziale zakładki, w której jesteś, i ma wyszukiwarkę. W Ustawieniach **?** przy dziale pokazuje sam jego opis w okienku.
 
 - **Każdy przycisk i ustawienie** z zakładek Mapa, Historia i Ustawienia: co robi, kto zobaczy skutek i jak to cofnąć.
 - **O integracji, Pierwsze kroki, Co oznaczają poziomy, Karty na dashboard, Coś nie działa?**

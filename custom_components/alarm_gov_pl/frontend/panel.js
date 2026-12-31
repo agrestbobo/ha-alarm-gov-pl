@@ -16,6 +16,7 @@ const BLUEPRINT_NAMES = {
 };
 // Bez tego pliku zakładka Mapa i alarmy muszą działać dalej
 const { sections, SECTIONS_CSS = "" } = await import(new URL(`sekcje.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
+const { onAgain } = await import(new URL(`adres.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
 const { STYLE_CSS = "", paint } = await import(new URL(`styl.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
@@ -37,7 +38,8 @@ const listsOf = (metadata) => {
 const BASE = import.meta.url;
 const areaSize = (teryt) => (teryt === "PL" ? 9 : 8 - (teryt || "").length);
 const BLUEPRINT_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/";
-const HELP_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl#syrena-przy-p1";
+const DOCS_URL = "https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/docs/";
+const TAB_OF = { map: "Mapa", history: "Historia", settings: "Ustawienia" };
 const LEVELS = {
   P1: ["alarm", "#e53935"],
   P2: ["ostrzeżenie", "#fb8c00"],
@@ -176,6 +178,12 @@ class AlarmGovPlPanel extends HTMLElement {
   // Home Assistant tworzy widok, zanim ten plik się wczyta do końca. Dane czekają wtedy obok setterów i bez tego strona byłaby pusta
   connectedCallback() {
     for (const key of ["narrow", "hass"]) if (Object.hasOwn(this, key)) { const value = this[key]; delete this[key]; this[key] = value; }
+    this._quiet ??= onAgain?.(() => this._tabs && this._show("Mapa"));
+  }
+
+  disconnectedCallback() {
+    this._quiet?.();
+    this._quiet = null;
   }
 
   set narrow(value) {
@@ -277,7 +285,7 @@ class AlarmGovPlPanel extends HTMLElement {
             ...list("telefon", "+ Dodaj osobę")),
           group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
             el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
-            el("a", { className: "b", href: HELP_URL, target: "_blank", rel: "noopener" }, "Instrukcja")),
+            el("button", { className: "b", type: "button", onclick: () => this._explain("syrena") }, "Instrukcja")),
           this._acks] },
         { id: "dom", name: "Dom", body: [
           group("Alarm w domu", "Syrena na głośnikach, kolorowe światła i czytanie na głos. Jedna automatyzacja na dom.", this._status.dom,
@@ -303,7 +311,7 @@ class AlarmGovPlPanel extends HTMLElement {
             "Integracja nieoficjalna. Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA. Źródło: ",
             el("a", { href: "https://alarm.gov.pl", target: "_blank", rel: "noopener", style: "color:var(--primary-color)" }, "alarm.gov.pl"))] },
       ];
-      this._sections = sections?.(items, { foot: [
+      this._sections = sections?.(items, { ask: { help: this._askable(), key: "settings", name: "Pomoc" }, foot: [
         el("div", { className: "muted", style: "margin-bottom:8px" }, "Sprawdź działanie. Próbę dostaną telefony i dom, które mają włączone próby."),
         el("div", { className: "btns" }, test("P1"), test("P2"))] });
       this._tabs.Ustawienia = el("div", { className: "tab", style: "--secs-top:112px" }, this._sections?.root || el("section", { className: "card" }, "Nie udało się wczytać ustawień. Odśwież stronę."));
@@ -832,6 +840,22 @@ class AlarmGovPlPanel extends HTMLElement {
     }
   }
 
+  // „?” przy działach: jedno hasło z Pomocy w okienku, bez opuszczania strony
+  _askable() {
+    const load = async () => {
+      const response = await fetch(new URL("pomoc/pomoc.md", BASE), { cache: "no-cache" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return (await this._manual).parse(await response.text());
+    };
+    this._manual = import(new URL(`podrecznik.js${new URL(BASE).search}`, BASE).href);
+    this._helper = this._manual.then(({ helper }) => helper({ load, admin: !!this._hass.user?.is_admin, docs: DOCS_URL, texts: { close: "Zamknij", more: "Więcej w Pomocy" },
+      go: (id) => this._show(TAB_OF[id]), more: (id) => { this._aim = id; if (!this._help) this._toggleHelp(); } }));
+    return this._helper;
+  }
+  async _explain(id) {
+    try { const help = await this._helper; await help.ready; help.open(id, this.shadowRoot); } catch (err) { this._toast(`Nie udało się wczytać pomocy: ${err.message}`); }
+  }
+
   // Wczytywana dopiero po kliknięciu
   async _toggleHelp() {
     if (this._help) {
@@ -853,11 +877,12 @@ class AlarmGovPlPanel extends HTMLElement {
         }
         this._help = await buildHelp({
           el, hass: this._hass, base: BASE, go: (path) => this._go(path), version: new URL(BASE).searchParams.get("v"),
-          open: { Historia: "history", Ustawienia: "settings" }[from] || "map", // dział tej zakładki, z której ktoś przyszedł
-          tab: (id) => this._show({ map: "Mapa", history: "Historia", settings: "Ustawienia" }[id]),
+          open: this._aim || { Historia: "history", Ustawienia: "settings" }[from] || "map", // dział tej zakładki, z której ktoś przyszedł
+          tab: (id) => this._show(TAB_OF[id]),
           // Najpierw najmniejsze obszary. Cały kraj na końcu, bo rzadko o niego chodzi
           areas: Object.values(areas).sort((a, b) => areaSize(a.teryt) - areaSize(b.teryt) || a.name.localeCompare(b.name, "pl")),
         });
+        this._aim = "";
         this._help.prepend(el("style", {}, HELP_CSS));
         this._root.append(this._help);
       } catch (err) {

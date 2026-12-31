@@ -11,8 +11,8 @@ export const STYLE_CSS = `
 .st-box{display:flex;flex-direction:column;gap:10px;min-width:0;margin:0;padding:0 14px 14px;border:1px solid ${shade(18)};border-radius:12px}
 .st-box>.st-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:0 -14px 2px;padding:10px 14px;border:0;border-radius:11px 11px 0 0;font-size:17px;font-weight:700;line-height:1.3;color:var(--primary-text-color);background:${shade(9)}}
 .st-box>.st-bar .muted{font-weight:400}.st-box>.st-bar .b:not(.danger){background:none;border-color:${shade(28)};font-weight:500}
-.secs .in>*+.st-box,.secs .in>.st-box+*,.secs .in>div+div>.st-box:first-child{margin-top:16px}
-.secs .in>.card:not(:only-child)>h2:first-child{margin:-14px -14px 2px;padding:10px 14px;border-radius:11px 11px 0 0;font-size:17px;font-weight:700;line-height:1.3;background:${shade(9)}}`;
+.secs .in>:not(.askrow)+.st-box,.secs .in>.st-box+*,.secs .in>div+div>.st-box:first-child{margin-top:16px}
+.secs .in>.card:not(:only-child):not(.askrow+:last-child)>h2:first-child{margin:-14px -14px 2px;padding:10px 14px;border-radius:11px 11px 0 0;font-size:17px;font-weight:700;line-height:1.3;background:${shade(9)}}`;
 
 // Każdy nagłówek h3 w karcie zaczyna nową część w ramce. first = pierwszy h3 jest tytułem całej karty
 export const boxed = (card, { first = false } = {}) => {

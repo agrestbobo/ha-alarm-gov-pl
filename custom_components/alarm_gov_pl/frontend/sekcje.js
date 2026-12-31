@@ -15,7 +15,7 @@ export const SECTIONS_CSS = `
 .secs>button svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--secondary-text-color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-90deg)}
 .secs>.in{display:none;grid-column:2;grid-row:1/-1;padding:16px}.secs>.in.on{display:block}
 .secs .card{background:none;border:0;border-radius:0;padding:0}
-.secs>.in>.card+.card{margin-top:12px}.secs .in>.card:not(:only-child){border:1px solid var(--divider-color);border-radius:12px;padding:14px}.secs .in>.card.do{background:var(--secondary-background-color)}
+.secs>.in>.card+.card{margin-top:12px}.secs .in>.card:not(:only-child):not(.askrow+:last-child){border:1px solid var(--divider-color);border-radius:12px;padding:14px}.secs .in>.card.do{background:var(--secondary-background-color)}
 .secs>.secs-head{grid-column:1;grid-row:var(--n);z-index:1;margin:14px 24px 2px 18px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--primary-color) 70%,var(--primary-text-color))}.secs.tight>.secs-head{margin:12px 8px 6px}
 .secs-foot{border-top:1px solid var(--divider-color);padding:12px 2px 14px;margin-top:8px!important}
 .secs.tight{display:block;padding:6px;background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--ha-card-border-color,var(--divider-color));border-radius:var(--ha-card-border-radius,12px)}
@@ -23,7 +23,13 @@ export const SECTIONS_CSS = `
 .secs.tight>button svg{transform:none}.secs.tight>button[aria-expanded=true] svg{transform:rotate(180deg)}
 .secs.tight>button.auto{background:color-mix(in srgb,var(--primary-text-color) 6%,transparent);border-color:transparent}.secs.tight>.in.auto{display:none}
 .secs.tight>.in{background:none;border:0;border-left:3px solid var(--primary-color);border-radius:0;padding:4px 6px 12px 12px;margin:2px 0 10px 6px}
-.secs.tight>.secs-foot{margin:4px 6px 0!important}`;
+.secs.tight>.secs-foot{margin:4px 6px 0!important}
+/* „?” z opisem działu: w rogu, przy tytule karty. Dział bez tytułu dostaje własny wiersz */
+.secs>.in{position:relative}.secs .askrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px 10px}.secs .askrow b{font-size:20px;font-weight:700;line-height:1.3}.secs.tight .askrow b{visibility:hidden}
+.secs>.in:has(h2,[data-titled])>.askrow{position:absolute;top:12px;right:14px;padding:0;z-index:1}.secs>.in:has(>.card~.card)>.askrow{top:23px!important;right:27px!important}.secs>.in:has(h2,[data-titled])>.askrow b{display:none}.secs>.in:has(>.askrow) h2{padding-right:56px!important}
+.secs .askhead{display:flex;align-items:center;gap:12px}.secs .askhead>:last-child{margin-left:auto}.secs .askhead>button:nth-last-child(2){margin-left:auto}.secs .askhead>button:nth-last-child(2)+button{margin-left:0}
+.secs :is(.askrow,.askhead)>button:last-child{flex:none;width:32px;height:32px;padding:0;border:1.5px solid var(--primary-color);border-radius:50%;background:var(--ha-card-background,var(--card-background-color));font:inherit;font-size:15px;font-weight:700;color:color-mix(in srgb,var(--primary-color) 75%,var(--primary-text-color));cursor:pointer;position:relative}.secs :is(.askrow,.askhead)>button:last-child::after{content:"";position:absolute;inset:-8px}.secs :is(.askrow,.askhead)>button:last-child:hover{background:color-mix(in srgb,var(--primary-color) 18%,transparent)}
+.secs.tight>.in:has(h2,[data-titled])>.askrow{top:4px;right:10px}.secs.tight>.in:has(>.card~.card)>.askrow{top:11px!important;right:20px!important}`;
 
 const node = (tag, props = {}, ...children) => {
   const made = Object.assign(document.createElement(tag), props);
@@ -32,8 +38,9 @@ const node = (tag, props = {}, ...children) => {
 };
 
 // items = [{ id, name, body: [węzły], group: tytuł grupy albo nic }], foot = to, co ma być zawsze widoczne pod listą.
+// ask = { help: obietnica z helper() z podrecznik.js, key: początek nazw haseł, name: opis przycisku }: „?” przy działach, które mają hasło
 // open i onopen: pamięć otwartej sekcji dla strony, która buduje się od nowa
-export const sections = (items, { foot = [], open: first = "", onopen } = {}) => {
+export const sections = (items, { foot = [], open: first = "", onopen, ask } = {}) => {
   const root = node("div", { className: "secs plain" }), parts = {};
   let open = first, tight = false;
   const shown = () => items.map(({ id }) => id).filter((id) => !parts[id].button.hidden);
@@ -87,6 +94,18 @@ export const sections = (items, { foot = [], open: first = "", onopen } = {}) =>
     draw();
   }).observe(root);
   draw();
+  if (ask) Promise.resolve(ask.help).then(async (help) => {
+    await help?.ready;
+    for (const { id, name } of items) {
+      const word = `${ask.key}.${id}`;
+      if (!help?.has(word)) continue;
+      const button = node("button", { type: "button", textContent: "?", title: `${ask.name}: ${name}`, onclick: () => help.open(word, root.getRootNode()) });
+      button.setAttribute("aria-label", `${ask.name}: ${name}`);
+      // Pierwszy podtytuł bywa taki sam jak nazwa działu. Wtedy „?” stoi przy nim, bez drugiego napisu
+      const { body } = parts[id], head = body.querySelector("h2") ? null : body.querySelector("h3");
+      if (head?.textContent.startsWith(name)) { head.classList.add("askhead"); head.append(button); } else body.prepend(node("div", { className: "askrow" }, node("b", {}, name), button));
+    }
+  }).catch(() => {});
   return {
     root,
     show,

@@ -246,6 +246,32 @@ class PanelTest(unittest.TestCase):
             [["alarm_gov_pl", "potwierdz", {"kto": "Ala", "moje": True}]],
         )
 
+    def test_question_marks(self):
+        """„?” i „Instrukcja” pokazują hasło z Pomocy w okienku, a „Więcej” otwiera Pomoc w tym miejscu."""
+        page = self.open()
+        page.get_by_role("button", name="Ustawienia", exact=True).click()
+        ask = page.locator("button[aria-label^='Pomoc: ']")
+        ask.first.wait_for(state="attached")
+        names = page.locator(".secs>button>span").evaluate_all("l => l.map(e => e.firstChild.textContent)")
+        asks = ask.evaluate_all("l => l.map(e => e.title)")
+        self.assertEqual(asks, [f"Pomoc: {name}" for name in names])
+        page.get_by_role("button", name="Instrukcja").click()
+        box = page.locator("dialog.asked")
+        box.locator("text=Ustaw syrenę w telefonie").wait_for()
+        box.get_by_role("button", name="Zamknij").click()
+        box.wait_for(state="detached")
+        page.locator("button[aria-label^='Pomoc: ']:visible").click()
+        page.locator("dialog.asked").get_by_role("button", name="Więcej w Pomocy").click()
+        page.locator(".man h3", has_text="Telefony").wait_for()
+        self.assertTrue(page.locator(".man").is_visible())
+
+    def test_side_menu_returns_to_the_map(self):
+        """Kliknięcie „Alerty” w menu bocznym, gdy strona jest otwarta na innej zakładce."""
+        page = self.open()
+        page.get_by_role("button", name="Historia", exact=True).click()
+        page.evaluate("dispatchEvent(new CustomEvent('location-changed'))")
+        page.locator("nav button[aria-selected=true]", has_text="Mapa").wait_for()
+
     def test_settings_on_phone(self):
         page = self.open(width=390)
         page.get_by_role("button", name="Ustawienia", exact=True).click()

@@ -66,7 +66,7 @@ W zakładce **Ustawienia**, pod listą, kliknij **Próba P2**. Na telefon powinn
 
 Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, ale na Androidzie czytanie działa mimo wyciszenia. Dlatego **Czytaj głośne na głos** w ustawieniach powiadomienia jest od razu włączone. Telefon czyta całą treść, domyślnie 3 razy, a „Potwierdzam” przerywa. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
 
-## 3. Ustaw syrenę w telefonie (Android)
+## 3. Ustaw syrenę w telefonie (Android) {#syrena}
 
 1. W **Ustawienia → Telefony** kliknij **Pobierz dźwięk** i przenieś plik do folderu `Notifications`.
 2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
@@ -292,7 +292,7 @@ Pod listą po lewej. Wysyłają próbne ostrzeżenie do wszystkich telefonów i 
 :: Kto zobaczy: wszyscy z włączonymi próbami. Na radio próby nie idą
 :: Cofnięcie: „Wycisz alarm w domu” i „Potwierdzam na moim telefonie” na Mapie
 
-## Telefony
+## Telefony {#settings.telefony}
 
 ### Dodaj osobę
 
@@ -310,7 +310,7 @@ Otwiera automatyzację: poziomy, głośność, liczba powtórzeń, czytanie na g
 
 ### Pobierz dźwięk i Instrukcja
 
-Plik syreny na telefon z Androidem. Jak go ustawić, opisują „Pierwsze kroki”, punkt 3. „Instrukcja” otwiera ten sam opis na GitHubie.
+Plik syreny na telefon z Androidem. Jak go ustawić, opisują „Pierwsze kroki”, punkt 3. „Instrukcja” pokazuje ten sam opis w okienku.
 
 ### Ostatnie potwierdzenia
 
@@ -324,7 +324,7 @@ Pojawiają się, gdy nikt nie dostaje powiadomień. „Mam własną automatyzacj
 
 Pojawiają się, gdy jakaś automatyzacja jest wyłączona. „Włącz” włącza wszystkie wymienione, a „To celowe” przestaje o nich przypominać na Twoim koncie. Wtedy przy automatyzacji jest „wyłączona celowo” i **przypominaj znowu**.
 
-## Dom
+## Dom {#settings.dom}
 
 ### Dodaj alarm
 
@@ -342,7 +342,7 @@ Pokazuje ją na minutę na ekranach zaznaczonych kont. Bez syreny i świateł.
 
 Odznaczone konto nie ma przycisku „Wycisz alarm w domu”, np. konto dziecka. „Potwierdzam” w telefonie działa dalej. To ukrycie przycisku, a nie zabezpieczenie.
 
-## Czytanie na głos
+## Czytanie na głos {#settings.czytanie}
 
 ### Co czytać
 
@@ -362,7 +362,7 @@ Czyta dwa razy, żeby sprawdzić, czy powtórki się nie nakładają. „Przerwi
 
 Ręczna poprawka. Większe tempo oznacza, że powtórka zacznie się wcześniej.
 
-## MeshCore
+## MeshCore {#settings.meshcore}
 
 ### Dodaj kanały
 
@@ -375,7 +375,7 @@ W schemacie, w części **Dodatkowo**, są dwa ustawienia radia. **Odstęp międ
 :: Kto zobaczy: wszyscy na kanale
 :: Cofnięcie: nadanej wiadomości nie da się odwołać
 
-## Czy jesteś bezpieczny?
+## Czy jesteś bezpieczny? {#settings.domownicy}
 
 ### „Jestem bezpieczny”
 
@@ -391,7 +391,7 @@ W wybrany dzień jedna osoba dostaje pytanie, czy zacząć. Po zgodzie próba id
 
 **Zrób próbę teraz** robi to samo od razu.
 
-## Integracja
+## Integracja {#settings.integracja}
 
 ### Obszary i opcje: Otwórz
 
