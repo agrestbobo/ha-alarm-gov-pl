@@ -84,6 +84,16 @@ Wymaga Home Assistanta 2025.8 lub nowszego. Do serwera trafia tylko kod TERYT wy
 
 **Aktualizacja:** po nowej wersji uruchom ponownie Home Assistanta. Na otwartych stronach, także na tabletach, pojawi się pasek „Jest nowa wersja” z numerami wersji i przyciskami **Odśwież** i **Później**. Nic nie odświeża się samo. Jeśli widok Alerty pokaże „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Twoje ustawienia zostają.
 
+### Wersje próbne
+
+Nowe funkcje wychodzą najpierw jako wersje próbne, z literą „b” w numerze, na przykład 0.30.0b1. Kto ich nie wybierze, dostaje tylko pełne wydania.
+
+- **Zainstaluj jedną:** zrób kopię zapasową, otwórz „Ostrzeżenia dla Polski” w Marketplace i wybierz **⋮ → Zainstaluj inną wersję** (Install another version). W HACS jest to **⋮ → Pobierz ponownie** (Redownload), a potem wybór innej wersji. Uruchom ponownie Home Assistanta.
+- **Dostawaj powiadomienia o następnych:** włącz przełącznik **Pre-release** na liście encji. Na początku encja jest wyłączona, więc najpierw pokaż wyłączone w filtrach, włącz ją w jej ustawieniach i po chwili włącz sam przełącznik.
+- **Wróć do pełnej wersji:** wyłącz przełącznik i tą samą drogą zainstaluj ostatnie pełne wydanie. Gdy wyjdzie pełna wersja o tym samym numerze, zainstaluje się jak zwykła aktualizacja.
+
+Błędy zgłaszaj w [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues): podaj numer wersji i co się stało.
+
 ### Co obejmuje wybrany obszar
 
 Województwo, powiat i gmina to kolejne kroki jednego wyboru. Powstaje jeden obszar, nazwany tak jak ostatni wybór.
@@ -435,6 +445,8 @@ Pomysły, decyzje i próby w prawdziwym domu są moje, a kod powstaje we współ
 *The pictures above show sample data and the Polish interface: the map, phone alerts, the full-screen board, the household safety check, settings and the MeshCore question. The phone notifications are previews, not real screenshots.*
 
 Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring three times by default, until acknowledged, and read the warning aloud on Android, even on a silenced phone, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
+
+**Test versions.** New features come out first as pre-releases, with a "b" in the number, e.g. 0.30.0b1. Everyone else gets full releases only. To try one, make a backup, open "Ostrzeżenia dla Polski" in Marketplace and choose ⋮ → Install another version (HACS: ⋮ → Redownload). To be told about the next ones, enable the **Pre-release** switch entity, which is disabled at first, and turn it on. To go back, turn it off and install the last full release the same way.
 
 The ideas, decisions and real-home testing are mine; the code is written together with AI (Claude) and tested automatically on every change. There has been no independent security audit. Ideas and bug reports are welcome in [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
 
