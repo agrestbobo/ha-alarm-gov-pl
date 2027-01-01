@@ -415,7 +415,6 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 
 ## Czego jeszcze nie sprawdzono
 
-- nadania prawdziwego ostrzeżenia na publiczny kanał MeshCore (na prywatnym sprawdzone),
 - iPhone’a przy prawdziwym P1 (próbę P1 sprawdził jeden użytkownik, dzwoni mimo wyciszenia),
 - pytania „Jestem bezpieczny” przy prawdziwym alarmie,
 - ostrzeżeń w podróży na prawdziwym wyjeździe (sprawdzone na udawanych),
