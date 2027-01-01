@@ -251,7 +251,7 @@ async def test_summary(hass, world):
 async def test_who_can_change(
     hass, world, hass_ws_client, hass_read_only_access_token, hass_read_only_user
 ):
-    people, _source, _sent, _other, _move = world
+    people, _source, sent, other, _move = world
     admin = await hass_ws_client(hass)
     user = await hass_ws_client(hass, hass_read_only_access_token)
     await hass.async_block_till_done()
@@ -284,6 +284,13 @@ async def test_who_can_change(
     await ask(user, "set_person", person="person.olek", change=change)
     olek = people.person("person.olek")
     assert (olek["travel"], olek["phone"]) == (True, "mobile_app_olek")
+    # Głośna próba idzie tylko na własny telefon i tworzy w nim kanał alarm_stream
+    before = len(sent), len(other)
+    assert (await ask(user, "try_person", person="person.olek", what="alarm"))["result"]
+    assert (len(sent), len(other)) == (before[0], before[1] + 1)
+    data = other[-1].data["data"]
+    assert (data["channel"], data["push"]["sound"]["critical"]) == ("alarm_stream", 1)
+    assert "TEST" in other[-1].data["title"]
     await ask(admin, "set_mine", person="person.olek", change={"areas": ["3064"]})
     assert people.account(hass_read_only_user.id)["areas"] == ["3064"]
 

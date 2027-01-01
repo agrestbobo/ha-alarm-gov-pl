@@ -154,6 +154,66 @@ class PanelTest(unittest.TestCase):
         page.get_by_role("button", name="Zmień nazwę").click()
         page.wait_for_function("calls.some((m) => m.type.endsWith('replace_area'))")
 
+    def test_phone_sound_for_everyone(self):
+        """Zwykłe konto samo pobiera dźwięk, czyta instrukcję i robi głośną próbę na swoim telefonie."""
+        person = {
+            "id": "person.ala",
+            "name": "Ala",
+            "mine": True,
+            "found_phone": "Galaxy",
+            "phone": "",
+            "own_phones": 1,
+            "travel": False,
+            "travel_tell": [],
+            "summary": False,
+            "summary_days": [],
+        }
+        for width in (1200, 390):
+            for people in ([person], []):
+                page = self.open(width=width)
+                page.on("dialog", lambda dialog: dialog.accept())
+                page.evaluate(
+                    """async (people) => {
+                      window.calls = [];
+                      answers["alarm_gov_pl/mine"].people = people;
+                      answers["alarm_gov_pl/try_person"] = true;
+                      const call = panel._hass.callWS;
+                      panel.remove();
+                      const plain = document.createElement("alarm-gov-pl-panel");
+                      plain.narrow = innerWidth < 870;
+                      plain.hass = { ...panel._hass, user: { is_admin: false, name: "Ala" },
+                        callWS: (message) => { window.calls.push(message); return call(message); } };
+                      document.body.append(plain);
+                    }""",
+                    people,
+                )
+                page.get_by_role("button", name="Moja okolica i podróże").click()
+                box = page.locator(".st-box", has_text="Dźwięk alarmu w telefonie").last
+                link = box.get_by_role("link", name="Pobierz dźwięk")
+                self.assertEqual(link.get_attribute("href"), "/alarm_gov_pl/syrena.mp3")
+                box.get_by_role("button", name="Instrukcja").click()
+                page.locator("dialog.asked", has_text="alarm_stream").wait_for()
+                page.locator("dialog.asked").get_by_role(
+                    "button", name="Zamknij"
+                ).click()
+                test = box.get_by_role("button", name="Próba P1 na ten telefon")
+                self.assertEqual(test.count(), len(people))
+                if people:
+                    test.click()
+                    page.wait_for_function(
+                        "calls.some((m) => m.type.endsWith('try_person'))"
+                    )
+                    sent = page.evaluate(
+                        "calls.find((m) => m.type.endsWith('try_person'))"
+                    )
+                    self.assertEqual(
+                        (sent["person"], sent["what"]), ("person.ala", "alarm")
+                    )
+                wide = "document.documentElement.scrollWidth - innerWidth"
+                self.assertLessEqual(page.evaluate(wide), 0)
+                box.scroll_into_view_if_needed()
+                page.close()
+
     def test_changed_lists_ask_first(self):
         """Nowe kanały: schemat zapisuje się dopiero po zgodzie, a odmowa jest pamiętana."""
         page = self.open("mesh")
@@ -252,16 +312,20 @@ class PanelTest(unittest.TestCase):
         page.get_by_role("button", name="Ustawienia", exact=True).click()
         ask = page.locator("button[aria-label^='Pomoc: ']")
         ask.first.wait_for(state="attached")
-        names = page.locator(".secs>button>span").evaluate_all("l => l.map(e => e.firstChild.textContent)")
+        names = page.locator(".secs>button>span").evaluate_all(
+            "l => l.map(e => e.firstChild.textContent)"
+        )
         asks = ask.evaluate_all("l => l.map(e => e.title)")
         self.assertEqual(asks, [f"Pomoc: {name}" for name in names])
         page.get_by_role("button", name="Instrukcja").click()
         box = page.locator("dialog.asked")
-        box.locator("text=Ustaw syrenę w telefonie").wait_for()
+        box.locator("text=Ustaw dźwięk alarmu w telefonie").wait_for()
         box.get_by_role("button", name="Zamknij").click()
         box.wait_for(state="detached")
         page.locator("button[aria-label^='Pomoc: ']:visible").click()
-        page.locator("dialog.asked").get_by_role("button", name="Więcej w Pomocy").click()
+        page.locator("dialog.asked").get_by_role(
+            "button", name="Więcej w Pomocy"
+        ).click()
         page.locator(".man h3", has_text="Telefony").wait_for()
         self.assertTrue(page.locator(".man").is_visible())
 

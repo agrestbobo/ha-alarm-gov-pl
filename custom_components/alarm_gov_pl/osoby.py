@@ -594,6 +594,15 @@ class People:
         """Próba na telefon osoby."""
         if what == "summary":
             return await self.async_summary(state, self.person(state.entity_id), True)
+        if what == "alarm":
+            # Tworzy też w telefonie kanał alarm_stream, w którym wybiera się dźwięk
+            return await self.async_send(
+                state.entity_id,
+                "🔴 P1: TEST alarmu na tym telefonie",
+                "Tak zadzwoni prawdziwy alarm.\nTo próba, nie ma zagrożenia.",
+                tag="alarm_gov_pl_proba",
+                loud=True,
+            )
         county = await self._async_county(state)
         place = self._places.name(county) if county and self._places else None
         return await self.async_send(
@@ -736,7 +745,7 @@ async def _ws_set_person(
     {
         vol.Required("type"): f"{DOMAIN}/try_person",
         vol.Required("person"): str,
-        vol.Required("what"): vol.In(["summary", "travel"]),
+        vol.Required("what"): vol.In(["summary", "travel", "alarm"]),
     }
 )
 @websocket_api.async_response

@@ -66,15 +66,9 @@ W zakładce **Ustawienia**, pod listą, kliknij **Próba P2**. Na telefon powinn
 
 Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, ale na Androidzie czytanie działa mimo wyciszenia. Dlatego **Czytaj głośne na głos** w ustawieniach powiadomienia jest od razu włączone. Telefon czyta całą treść, domyślnie 3 razy, a „Potwierdzam” przerywa. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
 
-## 3. Ustaw syrenę w telefonie (Android) {#syrena}
+## 3. Ustaw dźwięk alarmu w telefonie
 
-1. W **Ustawienia → Telefony** kliknij **Pobierz dźwięk** i przenieś plik do folderu `Notifications`.
-2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
-3. Aplikacja Home Assistant → **Ustawienia → Aplikacja towarzysząca → Kanały powiadomień → alarm_stream**.
-4. Dotknij **Dźwięk** i wybierz syrenę.
-5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu.
-
-Na **iPhonie** najpierw w ustawieniach telefonu włącz **Ustawienia → Powiadomienia → Home Assistant → Alerty krytyczne**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. P1 dzwoni krótkim dźwiękiem, bez czytania na głos. Dłuższy dodasz w aplikacji na iPhonie, a jego nazwę wpiszesz w ustawieniach powiadomienia, w polu **Dźwięk na iPhonie**. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, przypomina o tym napis pod tytułem.
+Każda osoba robi to raz, na swoim telefonie. Opis jest w dziale **Powiadomienie i plansza**, w haśle „Ustaw dźwięk alarmu w telefonie”, a dźwięk i próba na zakładce [Mapa](#map), w **Moja okolica i podróże**. Ty masz je też w **Ustawienia → Telefony**.
 
 ## 4. Dodaj alarm w domu
 
@@ -191,6 +185,16 @@ Aplikacja na telefonie musi udostępniać lokalizację.
 
 Jedno ciche powiadomienie o tym, co obowiązuje w Twojej okolicy. Gdy nic nie obowiązuje, nie przychodzi, chyba że włączysz **Wysyłaj także, gdy nic nie obowiązuje**.
 
+### Dźwięk alarmu w telefonie
+
+- **Pobierz dźwięk:** plik syreny na telefon z Androidem.
+- **Instrukcja:** jak go ustawić i co włączyć na iPhonie.
+- **Próba P1 na ten telefon:** dzwoni głośno, także na wyciszonym telefonie. Najpierw pyta o zgodę. Dom i telefony innych osób milczą.
+
+Próba sprawdza dźwięk. Nie sprawdza czytania na głos ani tego, czy prawdziwe ostrzeżenia są dla tego telefonu włączone, to ustawia administrator.
+
+:: Kto zobaczy: tylko ten telefon
+
 ### Wyślij próbę
 
 Wysyła przykładowe powiadomienie na wybrany telefon, od razu.
@@ -262,6 +266,20 @@ Domyślnie 30 dni i 50 wpisów na obszar. Administrator zmieni to w opcjach obsz
 # Powiadomienie i plansza {#notice}
 > co robią przyciski podczas alarmu
 
+## Ustaw dźwięk alarmu w telefonie {#syrena}
+
+**Android.** Dźwięk wybiera się raz, w telefonie:
+
+1. Otwórz Alerty na tym telefonie: **Mapa → Moja okolica i podróże**. Kliknij **Pobierz dźwięk** i przenieś plik do folderu `Notifications`.
+2. Kliknij **Próba P1 na ten telefon**, żeby telefon utworzył kanał powiadomień.
+3. Aplikacja Home Assistant → **Ustawienia → Aplikacja towarzysząca → Kanały powiadomień → alarm_stream**.
+4. Dotknij **Dźwięk** i wybierz syrenę.
+5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu, i zrób próbę jeszcze raz.
+
+Gdy administrator wybrał w ustawieniach Twojego telefonu głośność **Na maksimum**, kanał nazywa się **alarm_stream_max** i pojawia się po zwykłej próbie P1 z Ustawień.
+
+**iPhone.** Najpierw w ustawieniach telefonu włącz **Ustawienia → Powiadomienia → Home Assistant → Alerty krytyczne**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. P1 dzwoni krótkim dźwiękiem, bez czytania na głos. Dłuższy dodasz w aplikacji na iPhonie, a administrator wpisze jego nazwę w ustawieniach powiadomienia, w polu **Dźwięk na iPhonie**. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, przypomina o tym napis pod tytułem.
+
 ## Potwierdzam na telefonie
 
 Przerywa dzwonienie i czytanie na tym telefonie i ucisza alarm w domu. Pozostałe telefony dzwonią dalej, bo każda osoba potwierdza sama. W widoku zapisze się, kto i kiedy potwierdził.
@@ -308,9 +326,9 @@ Wyłącza powiadomienia tej osoby. **Nie przyjdzie wtedy nawet P1**, dlatego pyt
 
 Otwiera automatyzację: poziomy, głośność, liczba powtórzeń, czytanie na głos i to, czy telefon odbiera próby.
 
-### Pobierz dźwięk i Instrukcja
+### Pobierz dźwięk, Instrukcja i Próba na moim telefonie
 
-Plik syreny na telefon z Androidem. Jak go ustawić, opisują „Pierwsze kroki”, punkt 3. „Instrukcja” pokazuje ten sam opis w okienku.
+Plik syreny na telefon z Androidem i opis, jak go ustawić. „Próba na moim telefonie” wysyła głośną próbę tylko do Ciebie. To samo ma każde konto w **Mapa → Moja okolica i podróże**.
 
 ### Ostatnie potwierdzenia
 
@@ -440,13 +458,14 @@ Np. na „Dom”: **Ustawienia → Urządzenia oraz usługi → Ostrzeżenia dla
 
 ## Telefon milczy
 
-- W **Ustawienia → Telefony** sprawdź, czy przy telefonie jest **włączone**.
-- **Zmień ustawienia** → wybierz telefon → **Dodatkowo** → **Odbieraj próby**. Bez tego próba nie przyjdzie.
 - W telefonie sprawdź, czy aplikacja Home Assistant może wysyłać powiadomienia. Integracja nie wie, że są zablokowane.
+- Zrób próbę: **Mapa → Moja okolica i podróże → Próba P1 na ten telefon**. Gdy nie przychodzi, poproś administratora o sprawdzenie telefonu.
+- Gdy próba przychodzi, a prawdziwe ostrzeżenia nie, administrator sprawdzi w **Ustawienia → Telefony**, czy Twój telefon jest **włączony**, i w **Zmień ustawienia**, jakie ma poziomy i obszary.
+- Zwykłe **Próba P1** i **Próba P2** przychodzą tylko na telefony, które mają w tych ustawieniach włączone **Odbieraj próby**.
 
 ## Telefon tylko pika zamiast zadzwonić
 
-Ustaw syrenę i głośność budzika według „Pierwsze kroki”, punkt 3. Sprawdź też, czy P1 jest wybrane w **Głośne poziomy**.
+Ustaw syrenę i głośność budzika według hasła „Ustaw dźwięk alarmu w telefonie” w dziale **Powiadomienie i plansza**. Gdy to nie pomoże, administrator sprawdzi, czy P1 jest wybrane w **Głośne poziomy**.
 
 ## Czytania nakładają się albo przerwa jest za długa
 

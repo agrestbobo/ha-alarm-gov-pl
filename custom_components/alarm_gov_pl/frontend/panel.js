@@ -285,7 +285,8 @@ class AlarmGovPlPanel extends HTMLElement {
             ...list("telefon", "+ Dodaj osobę")),
           group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
             el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
-            el("button", { className: "b", type: "button", onclick: () => this._explain("syrena") }, "Instrukcja")),
+            el("button", { className: "b", type: "button", onclick: () => this._explain("syrena") }, "Instrukcja"),
+            el("button", { className: "b", type: "button", onclick: () => this._tryOwn() }, "Próba na moim telefonie")),
           this._acks] },
         { id: "dom", name: "Dom", body: [
           group("Alarm w domu", "Syrena na głośnikach, kolorowe światła i czytanie na głos. Jedna automatyzacja na dom.", this._status.dom,
@@ -725,6 +726,11 @@ class AlarmGovPlPanel extends HTMLElement {
       note("Te obszary pokazuje pasek nad mapą, liczba w menu i poranne podsumowanie. Zwykłe powiadomienia na telefon ustawia się osobno."), boxes,
       row("Liczba przy nazwie „Alerty” w menu", toggle(account.badge, (badge) => setAccount({ badge }))),
       row("Licz poziomy", levels(account.level, (level) => setAccount({ level }))))];
+    // Dźwięk wybiera się w telefonie, więc każdy robi to u siebie
+    const siren = (...more) => box("Dźwięk alarmu w telefonie",
+      note("Na Androidzie pobierz syrenę i wybierz ją raz w telefonie. Na iPhonie włącz alerty krytyczne. Pokaże to instrukcja."),
+      el("div", { className: "btns" }, el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
+        el("button", { className: "b", type: "button", onclick: () => this._explain("syrena") }, "Instrukcja"), ...more));
     if (person) {
       const set = (change) => this._saveMine({ type: "alarm_gov_pl/set_person", person: person.id, change });
       const test = (what) => el("button", { className: "b", onclick: async () => {
@@ -763,13 +769,14 @@ class AlarmGovPlPanel extends HTMLElement {
           ...(person.summary ? [row("Godzina", el("input", { type: "time", value: person.summary_time, onchange: (ev) => ev.target.value && set({ summary_time: ev.target.value }) })), days,
             row("Poziomy", levels(person.summary_level, (summary_level) => set({ summary_level }))),
             row("Wysyłaj także, gdy nic nie obowiązuje", toggle(person.summary_empty, (summary_empty) => set({ summary_empty }))), test("summary")] : [])));
+      parts.push(siren(el("button", { className: "b", type: "button", onclick: () => this._tryOwn(person) }, "Próba P1 na ten telefon")));
       if (me.people.length > 1 || phones.length) {
         const who = me.people.length > 1 && el("label", { className: "set tall" }, el("span", {}, "Dla kogo"), el("select", { onchange: (ev) => { this._who = ev.target.value; this._renderMine(); } }, ...me.people.map((item) => el("option", { value: item.id, selected: item === person }, item.name))));
         this._mineBox.replaceChildren(el("h2", {}, "Moja okolica i podróże"), el("div", { className: "forms" }, who || "", phone), el("div", { className: "forms" }, ...parts));
         return;
       }
       parts.splice(1, 0, phone);
-    }
+    } else parts.push(siren());
     this._mineBox.replaceChildren(el("h2", {}, "Moja okolica i podróże"), el("div", { className: "forms" }, ...parts));
   }
 
@@ -854,7 +861,17 @@ class AlarmGovPlPanel extends HTMLElement {
     return this._helper;
   }
   async _explain(id) {
-    try { const help = await this._helper; await help.ready; help.open(id, this.shadowRoot); } catch (err) { this._toast(`Nie udało się wczytać pomocy: ${err.message}`); }
+    try { const help = await (this._helper || this._askable()); await help.ready; help.open(id, this.shadowRoot); } catch (err) { this._toast(`Nie udało się wczytać pomocy: ${err.message}`); }
+  }
+
+  // Głośna próba tylko na jednym telefonie, bez domu i innych osób
+  async _tryOwn(person = this._me?.people.find((item) => item.mine)) {
+    if (!person?.found_phone) { this._toast("Nie ma telefonu do próby. Administrator wybierze go w „Moja okolica i podróże”."); return; }
+    if (!confirm(`Telefon (${person.name}) zadzwoni głośno, także wyciszony. Zacząć?`)) return;
+    try {
+      const sent = await this._hass.callWS({ type: "alarm_gov_pl/try_person", person: person.id, what: "alarm" });
+      this._toast(sent ? "Wysłane na telefon" : "Nie wysłano. Sprawdź telefon tej osoby");
+    } catch (err) { this._toast(`Nie udało się: ${err.message}`); }
   }
 
   // Wczytywana dopiero po kliknięciu

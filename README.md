@@ -256,8 +256,8 @@ Każdy głos czyta trochę szybciej lub wolniej. Tam też kliknij **Zmierz tempo
 
 **Android.** Home Assistant nie może wskazać dźwięku, wybiera się go raz w telefonie:
 
-1. Pobierz na telefon dźwięk z widoku Alerty → **Ustawienia → Telefony** („Pobierz dźwięk”) albo użyj własnego pliku MP3 lub OGG. Przenieś go do folderu `Notifications`.
-2. Wyślij próbę P1, żeby telefon utworzył kanał powiadomień.
+1. Na telefonie otwórz Alerty → **Mapa → Moja okolica i podróże** i kliknij **Pobierz dźwięk** (ma to każde konto, administrator także w **Ustawienia → Telefony**) albo użyj własnego pliku MP3 lub OGG. Przenieś go do folderu `Notifications`.
+2. W tym samym miejscu kliknij **Próba P1 na ten telefon**, żeby telefon utworzył kanał powiadomień. Dzwoni tylko ten telefon.
 3. Aplikacja Home Assistant → **Ustawienia** → **Aplikacja towarzysząca** → **Kanały powiadomień** → `alarm_stream`.
 4. Dotknij **Dźwięk** i wybierz syrenę.
 5. Ustaw **głośność budzika**, bo to ona decyduje o głośności alarmu, i wyślij próbę jeszcze raz.

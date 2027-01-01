@@ -19,7 +19,7 @@ for (const part of help) assert.ok(part.sub, `dział bez podpisu: ${part.title}`
 // Zwykłe konto nie widzi opisów dla administratora
 const seen = JSON.stringify(allowed(help, false));
 for (const text of ["Dodaj osobę", "Zakończ pytanie", "Marketplace"]) assert.ok(!seen.includes(text) && JSON.stringify(help).includes(text), text);
-assert.ok(seen.includes("Jestem bezpieczny") && seen.includes("Wycisz alarm w domu"));
+assert.ok(seen.includes("alarm_stream") && seen.includes("Alerty krytyczne") && seen.includes("Jestem bezpieczny") && seen.includes("Wycisz alarm w domu"));
 
 // Każdy przycisk ma opis. Nowy bez opisu zatrzymuje wydanie
 const OBVIOUS = ["Anuluj", "Kopiuj", "Dodaj obszar", "Menu", "Zamknij ustawienia"];
