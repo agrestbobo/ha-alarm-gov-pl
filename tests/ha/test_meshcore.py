@@ -272,6 +272,7 @@ async def test_silence_is_sent_once_more(hass, tmp_path):
     result = phones[-1].data["message"]
     assert "Rodzina: wysłano dwa razy, ale nie słychać powtórzeń" in result
     assert "Dom: usłyszały 2 przekaźniki" in result
+    assert "Nadane prosto, bez kolejki czatu." in result
     # Mniej pilnego nie powtarzamy
     assert await report(9, type="new", priority="P3", identifier="B-2") == [1, 3]
     # Odwołanie jest równie ważne, a za drugim razem ktoś je powtarza
@@ -345,6 +346,7 @@ async def test_through_the_chat_and_meshtastic(hass, tmp_path):
     assert hass.states.get(memory).state.startswith("A1x:1,101:")
     texts = [call.data["message"] for call in phones]
     assert any("Dom · Meshtastic: usłyszał" in text for text in texts)
+    assert any("Przez kolejkę czatu." in text for text in texts)
     # Na kanał, który czyta każdy, jest pytanie
     titles = [
         action["title"]

@@ -109,6 +109,7 @@ class Sender:
         self._name = name
         self._kinds = kinds
         self._known = False
+        self._deaf: float | None = None  # od kiedy czat nie odpowiada
         self._later: CALLBACK_TYPE | None = None
 
     # ---- czat ----
@@ -170,14 +171,28 @@ class Sender:
         self._known = answer is not None
         return self._known
 
+    async def async_state(self) -> dict[str, Any]:
+        """Do panelu: ok, silent (czat jest, ale nie odpowiada) albo none (nie ma go, więc nadajemy sami)."""
+        entries = self._hass.config_entries.async_entries(CHAT)
+        # Akcje zostają po usunięciu czatu aż do ponownego uruchomienia, więc liczy się wpis
+        if not any(not entry.disabled_by for entry in entries):
+            return {"state": "none", "since": None}
+        if await self.async_register():
+            return {"state": "ok", "since": None}
+        self._deaf = self._deaf or time.time()
+        return {"state": "silent", "since": round(self._deaf)}
+
     async def _chat(self, action: str, data: dict[str, Any]) -> dict[str, Any] | None:
         """Odpowiedź czatu albo None, gdy go nie ma lub nie odpowiada."""
         if not self._hass.services.has_service(CHAT, action):
             return None
         try:
             async with asyncio.timeout(_ANSWER):
-                return await self._hass.services.async_call(CHAT, action, data, blocking=True, return_response=True) or {}
+                answer = await self._hass.services.async_call(CHAT, action, data, blocking=True, return_response=True)
+            self._deaf = None
+            return answer or {}
         except Exception as err:  # noqa: BLE001 - bez czatu nadajemy sami
+            self._deaf = self._deaf or time.time()
             _LOGGER.debug("Czat, %s: %s", action, err)
             return None
 

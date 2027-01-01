@@ -20,6 +20,7 @@ from .logic import LEVELS
 from .nadawanie import NETS, Place, Sender, async_meshtastic_channels
 from .radio import async_get_radio
 
+_SENDER = f"{DOMAIN}_nadawanie"
 MESH = " · Meshtastic"  # tym kończy się w schemacie nazwa kanału z tej sieci
 _FIRST = 100  # numery kanałów MeshCore są mniejsze, więc się nie pomylą
 # Bezpośrednie zagrożenie i ostrzeżenia nad rozmowami, informacje na końcu
@@ -124,7 +125,9 @@ def async_setup_sending(hass: HomeAssistant) -> None:
                     result.done,
                     "" if result.sent else result.reason,
                 ]
-        return {"wyniki": results}
+        ways = {result.queued for result in done}
+        way = "" if not ways else "obie" if len(ways) > 1 else "kolejka" if ways.pop() else "prosto"
+        return {"wyniki": results, "droga": way}
 
     hass.services.async_register(
         DOMAIN, SERVICE_CHANNELS, channels, supports_response=SupportsResponse.ONLY
@@ -136,6 +139,7 @@ def async_setup_sending(hass: HomeAssistant) -> None:
         schema=SEND_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
+    hass.data[_SENDER] = sender
     websocket_api.async_register_command(hass, _ws_mesh)
     websocket_api.async_register_command(hass, _ws_rows)
     sender.async_start()
@@ -190,5 +194,6 @@ async def _ws_rows(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Podgląd wierszy w Ustawieniach."""
-    connection.send_result(msg["id"], radio_rows(hass))
+    """Podgląd wierszy w Ustawieniach i stan kolejki czatu."""
+    queue = await hass.data[_SENDER].async_state()
+    connection.send_result(msg["id"], {"rows": radio_rows(hass), "queue": queue})

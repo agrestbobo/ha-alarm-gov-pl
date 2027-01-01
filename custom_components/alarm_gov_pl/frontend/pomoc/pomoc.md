@@ -397,6 +397,10 @@ Z czatem „Mesh Radio Chat + Bot” ostrzeżenia czekają w jego kolejce. P1 i 
 :: Kto zobaczy: wszyscy na kanale
 :: Cofnięcie: nadanej wiadomości nie da się odwołać
 
+### Otwórz kolejkę i stan kolejki czatu
+
+Wiersz na górze działu mówi, którędy idą ostrzeżenia. Zielona kropka: kolejka czatu połączona, a **Otwórz kolejkę** prowadzi do kolejności w czacie. Pomarańczowa: czat jest zainstalowany, ale nie odpowiada, więc ostrzeżenia nadają się same. Szara: nie ma czatu i to nie jest błąd. Którędy poszło konkretne ostrzeżenie, widać w powiadomieniu o wyniku.
+
 ### Co na jaki kanał
 
 Podgląd wierszy ze wszystkich automatyzacji: obszar, sieć, kanał, poziomy i sposób wysyłania. Kliknięcie otwiera automatyzację, w której to zmienisz.

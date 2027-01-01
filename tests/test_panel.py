@@ -342,15 +342,26 @@ class PanelTest(unittest.TestCase):
         for width in (1280, 390):
             page = self.open("mesh", width)
             page.evaluate("""() => {
-              answers["alarm_gov_pl/radio_rows"] = [
+              answers["alarm_gov_pl/radio_rows"] = { queue: { state: "ok", since: null }, rows: [
                 { id: "7", area: "powiat słupecki (3023)", net: "meshcore", channel: "#slupca", levels: ["P1", "P2"], how: "pytaj" },
-                { id: "7", area: "Poznań (3064)", net: "meshtastic", channel: "Dom", levels: ["P1"], how: "od razu" }];
+                { id: "7", area: "Poznań (3064)", net: "meshtastic", channel: "Dom", levels: ["P1"], how: "od razu" }] };
               panel._checkSetup = async () => {};
               panel._used = { telefon: [], dom: [], meshcore: ["automation.radio"] };
               return panel._loadRadio();
             }""")
             page.get_by_role("button", name="Ustawienia", exact=True).click()
             page.locator(".secs>button", has_text="Radio").click()
+            link = page.locator(".link")
+            self.assertIn("Kolejka czatu połączona", link.text_content())
+            link.get_by_role("button", name="Otwórz kolejkę").click()
+            self.assertEqual(page.evaluate("location.pathname + location.hash"), "/mesh-radio-chat#settings.queue")
+            for state, text in (("silent", "Czat nie odpowiada"), ("none", "Bez czatu")):
+                page.evaluate(
+                    "(state) => { answers['alarm_gov_pl/radio_rows'].queue = { state, since: state === 'silent' ? 1 : null }; return panel._loadRadio(); }",
+                    state,
+                )
+                self.assertIn(text, link.text_content())
+                self.assertEqual(link.locator("button").count(), 0)
             lines = page.locator(".line:visible")
             self.assertEqual(lines.locator(".net").all_text_contents(), ["MeshCore", "Meshtastic"])
             self.assertIn("Poznań", lines.nth(1).text_content())

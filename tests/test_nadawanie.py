@@ -224,6 +224,21 @@ class SenderTest(unittest.IsolatedAsyncioTestCase):
         close()
         self.assertTrue(all(not actions for actions in self.hass.heard.values()))
 
+    async def test_state_for_the_page(self):
+        self.assertEqual(await self.sender.async_state(), {"state": "none", "since": None})
+        entry = types.SimpleNamespace(disabled_by=None)
+        self.hass.entries["mesh_radio_chat"] = [entry]
+        # Wyłączony albo jeszcze niewczytany: chwila, od której nie odpowiada, się nie przesuwa
+        first = await self.sender.async_state()
+        self.assertEqual((first["state"], first["since"] > 0), ("silent", True))
+        self.sender._deaf = 5.0
+        self.assertEqual(await self.sender.async_state(), {"state": "silent", "since": 5})
+        self.chat()
+        self.assertEqual(await self.sender.async_state(), {"state": "ok", "since": None})
+        self.assertIsNone(self.sender._deaf)
+        entry.disabled_by = "user"
+        self.assertEqual((await self.sender.async_state())["state"], "none")
+
     async def test_channels_to_choose(self):
         own = base64.b64encode(b"k" * 32).decode()
         rows = [

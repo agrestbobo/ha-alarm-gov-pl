@@ -101,6 +101,7 @@ h2{font-size:20px;font-weight:700;line-height:1.3;margin:0 0 12px}
 .muted{color:var(--secondary-text-color);font-size:14px}
 .item b{font-weight:500}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.link{display:flex;align-items:center;gap:10px;margin:12px 0;padding:10px 14px;border:1px solid var(--divider-color);border-radius:12px}.link>.dot{align-self:center;margin:0}.link>.dot+span{flex:1;min-width:0}.link b,.link .muted{display:block}
 .lines{display:grid;margin-bottom:10px}.line{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 0;font:inherit;text-align:left;color:inherit;background:none;border:0;border-bottom:1px solid var(--divider-color);cursor:pointer}.line>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.line .muted{display:block}
 .net{display:inline-block;margin-left:6px;border:1px solid;border-radius:7px;padding:0 6px;font-size:11.5px;line-height:17px;font-weight:600;white-space:nowrap}.net.meshcore{color:color-mix(in srgb,#2196f3 55%,var(--primary-text-color))}.net.meshtastic{color:color-mix(in srgb,#2eaf57 55%,var(--primary-text-color))}
 button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
@@ -299,7 +300,7 @@ class AlarmGovPlPanel extends HTMLElement {
             this._silencers)] },
         { id: "czytanie", name: "Czytanie na głos", body: [this._pace = el("div")] },
         { id: "meshcore", name: "Radio", body: [
-          group("Radio", "Ostrzeżenia na kanały MeshCore i Meshtastic. Na publiczne po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
+          group("Radio", "Ostrzeżenia na kanały MeshCore i Meshtastic. Na publiczne po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", el("div", {}, this._link = el("div", { className: "link", hidden: true }), this._status.meshcore),
             ...list("meshcore", "+ Dodaj kanały")),
           this._radio = el("div")] },
         { id: "domownicy", name: "Czy jesteś bezpieczny?", body: [this._safety, this._drill, this._persons] },
@@ -379,7 +380,7 @@ class AlarmGovPlPanel extends HTMLElement {
       const boards = this._screens.querySelectorAll("input:checked").length;
       const alarm = !home.all ? "bez alarmu" : home.broken ? "alarm nie działa" : home.on ? "alarm włączony" : "alarm wyłączony";
       say("dom", `${alarm}${home.old ? ", jest nowszy schemat" : ""}${boards ? `, plansza na ${boards} ${boards === 1 ? "koncie" : "kontach"}` : ""}`, kind(home));
-      say("meshcore", radio.all ? `${radio.broken ? "nie działa" : radio.on ? "włączone" : "wyłączone"}${radio.old ? ", jest nowszy schemat" : ""}` : "nieustawione", kind(radio));
+      say("meshcore", radio.all ? `${radio.broken ? "nie działa" : radio.on ? "włączone" : "wyłączone"}${radio.old ? ", jest nowszy schemat" : ""}${{ ok: ", kolejka czatu połączona", silent: ", czat nie odpowiada" }[this._queue?.state] || ""}` : "nieustawione", kind(radio) === "ok" && this._queue?.state === "silent" ? "warn" : kind(radio));
     }
     const { safety, drill, people = [] } = this._house || {};
     if (safety) say("domownicy", [count(people.length, "osoba", "osoby", "osób"), safety.on && "pytanie o bezpieczeństwo", drill.on && "próba co miesiąc"].filter(Boolean).join(", "), safety.on || drill.on ? "ok" : "");
@@ -1012,14 +1013,21 @@ class AlarmGovPlPanel extends HTMLElement {
 
   // Co na jaki kanał, ze wszystkich automatyzacji. Zmienia się to w automatyzacji, tu jest podgląd
   async _loadRadio() {
-    if (!this._radio) return;
-    const rows = this._used?.meshcore.length ? await this._hass.callWS({ type: "alarm_gov_pl/radio_rows" }).catch(() => []) : [];
+    if (!this._radio || !this._hass.services?.meshcore && !this._hass.services?.meshtastic) return;
+    const { rows = [], queue } = await this._hass.callWS({ type: "alarm_gov_pl/radio_rows" }).catch(() => ({}));
     const how = { pytaj: "po pytaniu", samo: "po pytaniu, P1 także bez odpowiedzi", "od razu": "od razu" };
+    this._queue = queue;
+    // Brak czatu to nie błąd, więc kropka jest wtedy szara
+    const [dot, name, about] = { ok: ["#43a047", "Kolejka czatu połączona", "Ostrzeżenia czekają na swoją kolej w czacie."], silent: ["#fb8c00", "Czat nie odpowiada", `Zauważone ${queue?.since ? when(new Date(queue.since * 1000).toISOString()) : "teraz"}. Na razie ostrzeżenia nadają się same.`], none: ["#8a8f98", "Bez czatu", "Ostrzeżenia nadają się same, po kolei."] }[queue?.state] || [];
+    this._link.replaceChildren(...(name ? [el("span", { className: "dot", style: `background:${dot}` }), el("span", {}, el("b", {}, name), el("span", { className: "muted" }, about)),
+      ...(queue.state === "ok" ? [el("button", { className: "b", type: "button", ariaLabel: "Otwórz kolejkę", onclick: () => this._go("/mesh-radio-chat#settings.queue") }, "Otwórz")] : [])] : []));
+    this._link.hidden = !name;
     this._radio.replaceChildren(...(rows.length ? [box("Co na jaki kanał", el("div", { className: "lines" }, ...rows.map((row) =>
       el("button", { className: "line", type: "button", onclick: () => this._go(`/config/automation/edit/${row.id}`) },
         el("span", {}, el("b", {}, row.area.replace(/ \((PL|\d+)\)$/, "")), el("span", { className: `net ${row.net}` }, row.net === "meshtastic" ? "Meshtastic" : "MeshCore"),
           el("span", { className: "muted" }, [row.channel, row.levels.join(", "), how[row.how] || row.how].join(" · "))), el("span", { "aria-hidden": "true" }, "›")))),
-      el("div", { className: "muted" }, "Kliknij wiersz, żeby zmienić go w automatyzacji. Z czatem „Mesh Radio Chat + Bot” kolejność nadawania ustawiasz w czacie: Ustawienia → Kolejka nadawania."))] : []));
+      el("div", { className: "muted" }, "Kliknij wiersz, żeby zmienić go w automatyzacji."))] : []));
+    this._sectionStates();
   }
 
   _setupState() {

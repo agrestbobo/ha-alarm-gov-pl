@@ -665,6 +665,7 @@ actions:
       runda: 0
       runda_numery: "{{ numery }}"
       ponowione: "{{ [] }}"
+      droga: ""
   # Druga runda tylko tam, gdzie po pierwszej było cicho
   - repeat:
       while:
@@ -687,6 +688,7 @@ actions:
           response_variable: nadanie
         # Nieudane ponowienie nie zmienia tego, że za pierwszym razem wyszło
         - variables:
+            droga: "{{ nadanie.droga if nadanie is defined and nadanie and nadanie.droga else droga }}"
             wyniki: >-
               {% set ns = namespace(w=wyniki) %}{% for a, x in (nadanie.wyniki if nadanie is defined and nadanie else {}).items() if runda == 1 or x[0] %}{% set ns.w = dict(ns.w, **{a: x}) %}{% endfor %}{{ ns.w }}
         # Kanał, na którym wyszło, ale nikt nie powtórzył. Odwołane w tym czasie już nie wraca
@@ -703,7 +705,7 @@ actions:
       opis_wyniku: >-
         {% set powody = {'not_connected': 'brak połączenia z węzłem', 'too_long': 'wiadomość za długa', 'traffic_policy': 'limit ruchu w integracji', 'rejected': 'węzeł odrzucił', 'send_failed': 'błąd wysyłania', 'failed': 'błąd wysyłania', 'expired': 'węzeł nie działał', 'limit': 'limit w kolejce czatu', 'not_open': 'czat nie pozwala tam nadawać', 'queue_full': 'kolejka czatu jest pełna', 'cancelled': 'wycofano w kolejce czatu'} %}
         {% set ns = namespace(l=[]) %}{% for i in numery %}{% set x = wyniki.get('k' ~ i) %}{% set n = x[1] if x else 0 %}
-        {% set ns.l = ns.l + [kanaly[loop.index0] ~ ': ' ~ ('brak potwierdzenia z węzła' if not x else 'nie wysłano, ' ~ powody.get(x[3], x[3]) if x[3] else ('wysłano dwa razy' if i in ponowione else 'wysłano') ~ ', ale nie słychać powtórzeń' if n == 0 else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszał 1 przekaźnik' if n == 1 else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszały ' ~ n ~ ' przekaźniki' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszało ' ~ n ~ ' przekaźników')] %}{% endfor %}{{ ns.l | join('\n') }}
+        {% set ns.l = ns.l + [kanaly[loop.index0] ~ ': ' ~ ('brak potwierdzenia z węzła' if not x else 'nie wysłano, ' ~ powody.get(x[3], x[3]) if x[3] else ('wysłano dwa razy' if i in ponowione else 'wysłano') ~ ', ale nie słychać powtórzeń' if n == 0 else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszał 1 przekaźnik' if n == 1 else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszały ' ~ n ~ ' przekaźniki' if n % 10 in [2, 3, 4] and n % 100 not in [12, 13, 14] else ('wysłano dwa razy, ' if i in ponowione else '') ~ 'usłyszało ' ~ n ~ ' przekaźników')] %}{% endfor %}{{ (ns.l + ([{'kolejka': 'Przez kolejkę czatu.', 'prosto': 'Nadane prosto, bez kolejki czatu.', 'obie': 'Część przez kolejkę czatu, część prosto.'}[droga]] if droga in ['kolejka', 'prosto', 'obie'] else [])) | join('\n') }}
   # Tam, gdzie nic nie poszło, nie wysyłamy potem odwołania
   - if:
       - condition: template
