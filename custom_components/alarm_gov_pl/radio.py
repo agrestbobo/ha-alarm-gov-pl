@@ -1,4 +1,4 @@
-"""Czy ktoś inny nadał już to samo ostrzeżenie na kanale MeshCore."""
+"""Czy ktoś inny nadał już to samo ostrzeżenie na kanale MeshCore albo Meshtastic."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from .logic import same_warning
 
 _DATA = f"{DOMAIN}_radio"
 _EVENT = "meshcore_message"
+_MESH_EVENT = "meshtastic_api_text_message"
 _KEEP = 30 * 60
 
 
@@ -18,22 +19,35 @@ class Radio:
     """Pamięta cudze wiadomości z kanałów z ostatnich 30 minut."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        """Zacznij słuchać. Bez integracji MeshCore zdarzeń po prostu nie ma."""
+        """Zacznij słuchać. Bez integracji sieci zdarzeń po prostu nie ma."""
         self._hass = hass
         self._heard: deque[tuple[float, str, str, str]] = deque(maxlen=300)
+        # Numer kanału Meshtastic w danym węźle i nazwa, pod którą zna go schemat
+        self.mesh: dict[tuple[str, int | None], str] = {}
         hass.bus.async_listen(_EVENT, self._async_heard)
+        hass.bus.async_listen(_MESH_EVENT, self._async_mesh)
 
     @callback
     def _async_heard(self, event: Event) -> None:
         data = event.data
         if data.get("message_type") != "channel" or data.get("outgoing"):
             return
+        self._add(data.get("channel"), data.get("sender_name"), data.get("message"))
+
+    @callback
+    def _async_mesh(self, event: Event) -> None:
+        data = event.data.get("data") or {}
+        where = (event.data.get("config_entry_id"), (data.get("to") or {}).get("channel"))
+        if channel := self.mesh.get(where):
+            self._add(channel, data.get("from_long_name"), data.get("message"))
+
+    def _add(self, channel: str | None, sender: str | None, message: str | None) -> None:
         self._heard.append(
             (
                 self._hass.loop.time(),
-                str(data.get("channel") or "").lower(),
-                str(data.get("sender_name") or "?"),
-                str(data.get("message") or ""),
+                str(channel or "").lower(),
+                str(sender or "?"),
+                str(message or ""),
             )
         )
 

@@ -65,6 +65,36 @@ sprawdz_meshcore:
       selector:
         text:
           multiple: true
+kanaly_radia:
+nadaj:
+  fields:
+    tresc:
+      required: true
+      selector:
+        text:
+    kanaly:
+      required: true
+      selector:
+        object:
+    poziom:
+      default: P4
+      selector:
+        select:
+          options:
+            - P1
+            - P2
+            - P3
+            - P4
+    odstep:
+      default: 20
+      selector:
+        number:
+          min: 0
+          max: 60
+          unit_of_measurement: s
+    wezel:
+      selector:
+        text:
 stan_alarmu:
   fields:
     identyfikator:

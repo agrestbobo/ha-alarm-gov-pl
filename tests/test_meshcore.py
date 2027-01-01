@@ -65,8 +65,9 @@ class Hass:
         self.loop = types.SimpleNamespace(time=lambda: self.now)
         self.bus = types.SimpleNamespace(async_listen=self.listen)
 
-    def listen(self, _event, action):
-        self.hear = lambda **data: action(types.SimpleNamespace(data=data))
+    def listen(self, name, action):
+        run = lambda **data: action(types.SimpleNamespace(data=data))  # noqa: E731
+        setattr(self, "hear" if name == "meshcore_message" else "mesh", run)
 
     async def async_add_executor_job(self, job):
         return job()
@@ -95,6 +96,22 @@ class RadioTest(unittest.TestCase):
         self.assertEqual(find("#krakow"), "")
         hass.now += 31 * 60
         self.assertEqual(find("#polska"), "")
+
+    def test_meshtastic(self):
+        hass = Hass()
+        listener = radio.async_get_radio(hass)
+        title = "Zagrożenie atakiem z powietrza"
+        listener.mesh = {("m", 1): "Dom · Meshtastic"}
+        for channel, sender in ((1, "Ala"), (2, "Ola"), (None, "Ela")):
+            data = {
+                "to": {"channel": channel},
+                "message": "P1: Zagrozenie atakiem z powietrza",
+                "from_long_name": sender,
+            }
+            hass.mesh(config_entry_id="m", data=data)
+        # Kanał o numerze, którego nie znamy, i prywatna się nie liczą
+        self.assertEqual(listener.async_find(title, ["Dom · Meshtastic"])["kto"], "Ala")
+        self.assertEqual(listener.async_find(title, ["Dom"])["kto"], "")
 
     def test_the_same_title_elsewhere(self):
         """Obszar bierze się z ostrzeżenia, które właśnie zgłoszono."""

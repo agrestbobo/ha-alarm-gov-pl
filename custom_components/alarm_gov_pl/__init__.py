@@ -50,6 +50,7 @@ from .panel import (
     async_update_panel,
 )
 from .radio import async_get_radio
+from .radiowe import async_setup_sending
 from .stan import METER
 from .wykaz import async_setup_register
 from .zasob import async_add_resource, async_remove_resource
@@ -250,6 +251,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         schema=RADIO_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
+
+    async_setup_sending(hass)
 
     async def queue(call: ServiceCall) -> ServiceResponse:
         reading, data = async_get_reading(hass), call.data

@@ -181,6 +181,36 @@
         }
       }
     },
+    "kanaly_radia": {
+      "name": "Kanały radiowe",
+      "description": "Kanały Meshtastic dla schematu radiowego. Bez integracji Meshtastic lista jest pusta."
+    },
+    "nadaj": {
+      "name": "Nadaj na kanały radiowe",
+      "description": "Używa tego schemat radiowy. Nadaje przez kolejkę czatu „Mesh Radio Chat + Bot”, a bez niego prosto, i odpowiada, gdy wiadomo, kto to usłyszał.",
+      "fields": {
+        "tresc": {
+          "name": "Treść",
+          "description": "Tekst wiadomości."
+        },
+        "kanaly": {
+          "name": "Kanały",
+          "description": "Lista kanałów: numer, nazwa i region."
+        },
+        "poziom": {
+          "name": "Poziom",
+          "description": "Poziom ostrzeżenia. Od niego zależy miejsce w kolejce."
+        },
+        "odstep": {
+          "name": "Odstęp",
+          "description": "Sekundy między wiadomościami nadawanymi prosto."
+        },
+        "wezel": {
+          "name": "Węzeł",
+          "description": "Identyfikator wpisu węzła MeshCore, tylko przy nadawaniu prosto."
+        }
+      }
+    },
     "stan_alarmu": {
       "name": "Stan alarmu w domu",
       "description": "Dla schematu „Alarm w domu”: czy alarm nadal trwa, czy przejęło go nowsze ostrzeżenie.",

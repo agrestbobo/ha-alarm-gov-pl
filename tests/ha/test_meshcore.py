@@ -1,8 +1,10 @@
 """Schemat MeshCore: na jakie kanały i co idzie po zmianie i odwołaniu. Radio jest na niby."""
 
 import asyncio
+import base64
 from pathlib import Path
 import shutil
+from types import SimpleNamespace
 
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -17,6 +19,8 @@ from kolejka import register_queue
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import Template
+from custom_components.alarm_gov_pl.radiowe import async_setup_sending, radio_rows
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.setup import async_setup_component
 
 ROOT = Path(__file__).parents[2]
@@ -43,6 +47,7 @@ async def _start(hass, tmp_path, answer=None, **more):
     )
     phones = async_mock_service(hass, "notify", "mobile_app_telefon")
     register_queue(hass)
+    async_setup_sending(hass)  # prawdziwe nadawanie, radio jest na niby
     radio, times = [], []
 
     async def transmit(call):
@@ -274,6 +279,92 @@ async def test_silence_is_sent_once_more(hass, tmp_path):
     heard[1] = 0
     over = {"type": "cancelled", "priority": "P1", "original_identifier": "A-1"}
     assert await report(9, **over, identifier="C-3") == [1, 1]
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
+
+
+async def test_through_the_chat_and_meshtastic(hass, tmp_path):
+    """Z czatem wszystko idzie przez jego kolejkę. „Od razu” w Meshtastic tylko na kanał z własnym kluczem."""
+    taken, kinds = [], []
+
+    async def register(call):
+        kinds.append(call.data["kinds"])
+        return {"allowed": []}
+
+    async def send(call):
+        taken.append(dict(call.data))
+        ident = f"c{len(taken)}"
+        result = {"id": ident, "count": len(taken), "state": "delivered", "final": True}
+        hass.loop.call_later(0.1, hass.bus.async_fire, "mesh_radio_chat_delivery", result)
+        return {"id": ident, "state": "waiting"}
+
+    for name, run in (("register_messages", register), ("send_message", send)):
+        hass.services.async_register(
+            "mesh_radio_chat", name, run, supports_response="optional"
+        )
+
+    class Client:
+        async def async_get_channels(self):
+            own = base64.b64encode(b"k" * 32).decode()
+            return [
+                {"index": 0, "role": "PRIMARY", "settings": {"psk": "AQ=="}},
+                {"index": 1, "role": "SECONDARY", "settings": {"name": "Dom", "psk": own}},
+            ]
+
+        async def async_get_channel_ids(self):
+            return {0: "LongFast"}
+
+    node = MockConfigEntry(domain="meshtastic", state=ConfigEntryState.LOADED)
+    node.add_to_hass(hass)
+    node.runtime_data = SimpleNamespace(client=Client())
+    row = {"obszar": "Kraków (1261)", "poziomy": ["P1"], "wysylanie": "od razu"}
+    rows = [
+        {**row, "kanal": "Rodzina"},
+        {**row, "siec": "meshtastic", "kanal": "Dom"},
+        {**row, "siec": "meshtastic", "kanal": "LongFast"},
+    ]
+    regions = [{"kanal": "Rodzina", "region": "pl"}]
+    radio, _, phones, memory, _, base = await _start(
+        hass, tmp_path, pary=rows, regiony=regions
+    )
+    assert [item["net"] for item in radio_rows(hass)] == [
+        "meshcore",
+        "meshtastic",
+        "meshtastic",
+    ]
+    hass.bus.async_fire(
+        "alarm_gov_pl_alert", {**base, "type": "new", "priority": "P1", "identifier": "A-1"}
+    )
+    await asyncio.sleep(2)
+    assert radio == []
+    found = {(item["network"], item["channel"], item.get("region")) for item in taken}
+    assert found == {("meshcore", "Rodzina", "pl"), ("meshtastic", "Dom", None)}
+    assert {item["kind"] for item in taken} == {"p1"}
+    assert kinds[0]["p1"]["place"] == "urgent"
+    assert hass.states.get(memory).state.startswith("A1x:1,101:")
+    texts = [call.data["message"] for call in phones]
+    assert any("Dom · Meshtastic: usłyszał" in text for text in texts)
+    # Na kanał, który czyta każdy, jest pytanie
+    titles = [
+        action["title"]
+        for call in phones
+        for action in call.data.get("data", {}).get("actions", [])
+    ]
+    assert "Wyślij na LongFast · Meshtastic" in titles
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
+
+
+async def test_only_meshtastic(hass, tmp_path):
+    """Bez MeshCore pole z listą kanałów zostaje puste, a automatyzacja i tak się wczytuje."""
+    *_, base = await _start(hass, tmp_path, lista_kanalow=[])
+    assert hass.states.get("automation.radio").state == "on"
+    hass.bus.async_fire(
+        "alarm_gov_pl_alert", {**base, "type": "new", "priority": "P1", "identifier": "A-1"}
+    )
+    await asyncio.sleep(1)
     await hass.services.async_call(
         "automation", "turn_off", {"entity_id": "all"}, blocking=True
     )

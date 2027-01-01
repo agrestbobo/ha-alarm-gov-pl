@@ -33,6 +33,12 @@
     "sprawdz_meshcore": {
       "service": "mdi:radio-handheld"
     },
+    "kanaly_radia": {
+      "service": "mdi:format-list-bulleted"
+    },
+    "nadaj": {
+      "service": "mdi:radio-tower"
+    },
     "stan_alarmu": {
       "service": "mdi:home-alert"
     },

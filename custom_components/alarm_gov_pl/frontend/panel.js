@@ -12,7 +12,7 @@ const OFF_WARNINGS = {
 const BLUEPRINT_NAMES = {
   telefon: "Ostrzeżenia dla Polski – na telefon",
   dom: "Ostrzeżenia dla Polski – alarm w domu",
-  meshcore: "Ostrzeżenia dla Polski – na kanały MeshCore",
+  meshcore: "Ostrzeżenia dla Polski – na kanały radiowe",
 };
 // Bez tego pliku zakładka Mapa i alarmy muszą działać dalej
 const { sections, SECTIONS_CSS = "" } = await import(new URL(`sekcje.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
@@ -101,6 +101,8 @@ h2{font-size:20px;font-weight:700;line-height:1.3;margin:0 0 12px}
 .muted{color:var(--secondary-text-color);font-size:14px}
 .item b{font-weight:500}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lines{display:grid;margin-bottom:10px}.line{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 0;font:inherit;text-align:left;color:inherit;background:none;border:0;border-bottom:1px solid var(--divider-color);cursor:pointer}.line>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.line .muted{display:block}
+.net{display:inline-block;margin-left:6px;border:1px solid;border-radius:7px;padding:0 6px;font-size:11.5px;line-height:17px;font-weight:600;white-space:nowrap}.net.meshcore{color:color-mix(in srgb,#2196f3 55%,var(--primary-text-color))}.net.meshtastic{color:color-mix(in srgb,#2eaf57 55%,var(--primary-text-color))}
 button.b,a.b{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:10px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
 button.b:hover,a.b:hover{border-color:var(--primary-color)}
 .wide{grid-column:1/-1}
@@ -296,16 +298,17 @@ class AlarmGovPlPanel extends HTMLElement {
           part("Kto może wyciszyć alarm", "Zaznaczone konta mają przycisk „Wycisz alarm w domu” na zakładce Mapa, a podczas alarmu także na karcie z mapą. Nowe konta mają go od razu, administrator zawsze. „Potwierdzam” na własnym telefonie działa zawsze.",
             this._silencers)] },
         { id: "czytanie", name: "Czytanie na głos", body: [this._pace = el("div")] },
-        { id: "meshcore", name: "MeshCore", body: [
-          group("MeshCore", "Ostrzeżenia na kanały radiowe. Na publiczne po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
-            ...list("meshcore", "+ Dodaj kanały"))] },
+        { id: "meshcore", name: "Radio", body: [
+          group("Radio", "Ostrzeżenia na kanały MeshCore i Meshtastic. Na publiczne po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", this._status.meshcore,
+            ...list("meshcore", "+ Dodaj kanały")),
+          this._radio = el("div")] },
         { id: "domownicy", name: "Czy jesteś bezpieczny?", body: [this._safety, this._drill, this._persons] },
         { id: "integracja", name: "Integracja", body: [
           part("Obszary i opcje", "Które powiaty i województwa obserwować, jak często sprawdzać, ćwiczenia i historia.",
             wide("Otwórz", () => this._go("/config/integrations/integration/alarm_gov_pl"))),
           part("Kolory poziomów", "Dla tego widoku, karty na dashboardzie i powiadomień na telefon. Światła też je przejmują, chyba że w ustawieniach alarmu w domu wybierzesz własne.",
             this._colors, wide("Przywróć domyślne", () => this._saveColors({}))),
-          part("Kopia ustawień", "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Czy jesteś bezpieczny?”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i MeshCore są w automatyzacjach, aktualizacja ich nie zmienia.",
+          part("Kopia ustawień", "Przed każdą nową wersją integracja sama zachowuje opcje obszarów, kolory, wybrane konta, czytanie na głos, „Moją okolicę i podróże” i „Czy jesteś bezpieczny?”. Trzyma dwie ostatnie kopie. Ustawienia telefonów, alarmu w domu i radia są w automatyzacjach, aktualizacja ich nie zmienia.",
             this._copies),
           this._usage = el("div"),
           el("div", { className: "group muted" },
@@ -354,7 +357,7 @@ class AlarmGovPlPanel extends HTMLElement {
 
   // Po restarcie MeshCore może wstać później niż ten widok
   _showMeshcore() {
-    this._sections?.hide("meshcore", !this._hass.services?.meshcore);
+    this._sections?.hide("meshcore", !this._hass.services?.meshcore && !this._hass.services?.meshtastic);
   }
 
   // Krótki stan pod nazwą sekcji, żeby większość rzeczy sprawdzić bez otwierania
@@ -952,7 +955,8 @@ class AlarmGovPlPanel extends HTMLElement {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const yaml = await response.text();
     if (kind !== "meshcore") return yaml;
-    this._lists = [await this._hass.callWS({ type: "alarm_gov_pl/areas" }), nodeChannels(this._hass.states)];
+    const mesh = this._hass.services?.meshtastic ? await this._hass.callWS({ type: "alarm_gov_pl/mesh_channels" }).catch(() => []) : [];
+    this._lists = [await this._hass.callWS({ type: "alarm_gov_pl/areas" }), [...new Set([...nodeChannels(this._hass.states), ...mesh])]];
     // Węzeł offline nie podaje kanałów, wtedy zostają te z pliku
     if (!this._lists[1].length) return fillList(yaml, "obszary", this._lists[0]);
     return fillList(fillList(yaml, "obszary", this._lists[0]), "kanaly", this._lists[1]);
@@ -999,10 +1003,23 @@ class AlarmGovPlPanel extends HTMLElement {
       this._newLists = lists;
       this._used = used;
       this._renderSetup();
+      this._loadRadio();
     } catch (err) {
       this._setup.hidden = true; // same podpowiedzi, reszta widoku działa bez nich
       if (this.isConnected) setTimeout(() => this._checkSetup(), 30000); // np. HA dopiero się uruchamia
     }
+  }
+
+  // Co na jaki kanał, ze wszystkich automatyzacji. Zmienia się to w automatyzacji, tu jest podgląd
+  async _loadRadio() {
+    if (!this._radio) return;
+    const rows = this._used?.meshcore.length ? await this._hass.callWS({ type: "alarm_gov_pl/radio_rows" }).catch(() => []) : [];
+    const how = { pytaj: "po pytaniu", samo: "po pytaniu, P1 także bez odpowiedzi", "od razu": "od razu" };
+    this._radio.replaceChildren(...(rows.length ? [box("Co na jaki kanał", el("div", { className: "lines" }, ...rows.map((row) =>
+      el("button", { className: "line", type: "button", onclick: () => this._go(`/config/automation/edit/${row.id}`) },
+        el("span", {}, el("b", {}, row.area.replace(/ \((PL|\d+)\)$/, "")), el("span", { className: `net ${row.net}` }, row.net === "meshtastic" ? "Meshtastic" : "MeshCore"),
+          el("span", { className: "muted" }, [row.channel, row.levels.join(", "), how[row.how] || row.how].join(" · "))), el("span", { "aria-hidden": "true" }, "›")))),
+      el("div", { className: "muted" }, "Kliknij wiersz, żeby zmienić go w automatyzacji. Z czatem „Mesh Radio Chat + Bot” kolejność nadawania ustawiasz w czacie: Ustawienia → Kolejka nadawania."))] : []));
   }
 
   _setupState() {
@@ -1045,7 +1062,7 @@ class AlarmGovPlPanel extends HTMLElement {
     });
     if (rows.length) {
       const names = rows.map((row) => `„${row.area}”`).join(", ");
-      cards.push(notice("Kanał MeshCore ma obszar, którego nie ma już w wykazie", `Dotyczy: ${names}. Ostrzeżenia wysłane tylko dla niego tam nie trafią. ${admin ? "Popraw wiersz w automatyzacji." : tell}`,
+      cards.push(notice("Kanał radiowy ma obszar, którego nie ma już w wykazie", `Dotyczy: ${names}. Ostrzeżenia wysłane tylko dla niego tam nie trafią. ${admin ? "Popraw wiersz w automatyzacji." : tell}`,
         ...(admin ? [el("div", { className: "btns", style: "margin-top:12px" }, el("button", { className: "b", onclick: () => this._go(`/config/automation/edit/${rows[0].id}`) }, "Popraw wiersz"))] : [])));
     }
     if (admin) for (const area of found.filter((item) => !item.brak)) {

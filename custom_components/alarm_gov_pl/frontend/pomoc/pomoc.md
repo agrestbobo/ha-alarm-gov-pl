@@ -22,16 +22,16 @@ Zainstaluj nową wersję i uruchom ponownie Home Assistanta. Ustawienia zostają
 
 Gdy w Ustawieniach pojawi się „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Wybrane przez Ciebie ustawienia zostaną. Przepadną tylko zmiany, które ktoś wpisał ręcznie w plik schematu.
 
-Gdy pojawi się „Zmieniła się lista obszarów lub kanałów”, kliknij **Zaktualizuj listy**, żeby nowe kanały i obszary były do wyboru w schemacie MeshCore. **Zostaw bez zmian** chowa tę informację na Twoim koncie do następnej zmiany.
+Gdy pojawi się „Zmieniła się lista obszarów lub kanałów”, kliknij **Zaktualizuj listy**, żeby nowe kanały i obszary były do wyboru w schemacie radiowym. **Zostaw bez zmian** chowa tę informację na Twoim koncie do następnej zmiany.
 
 ## Obszaru nie ma już w wykazie
 
-Gminy i powiaty czasem się łączą, zwykle 1 stycznia. Integracja raz w tygodniu porównuje Twoje obszary i wiersze MeshCore z wykazem alarm.gov.pl. Gdy któregoś zabraknie w dwóch sprawdzeniach z rzędu, napis zobaczą wszyscy, a administrator dostanie też jedno powiadomienie na telefon.
+Gminy i powiaty czasem się łączą, zwykle 1 stycznia. Integracja raz w tygodniu porównuje Twoje obszary i wiersze radiowe z wykazem alarm.gov.pl. Gdy któregoś zabraknie w dwóch sprawdzeniach z rzędu, napis zobaczą wszyscy, a administrator dostanie też jedno powiadomienie na telefon.
 
-Do czasu zmiany przychodzą ostrzeżenia dla szerszego obszaru, np. całego powiatu zamiast gminy, więc nic nie przepada. W automatyzacji MeshCore wiersz trzeba poprawić, bo tam szerszy obszar nie działa sam.
+Do czasu zmiany przychodzą ostrzeżenia dla szerszego obszaru, np. całego powiatu zamiast gminy, więc nic nie przepada. W automatyzacji radiowej wiersz trzeba poprawić, bo tam szerszy obszar nie działa sam.
 
 - **Zmień obszar:** wybierasz nowy z listy. Encje, historia i automatyzacje zostają te same.
-- **Popraw wiersz:** otwiera automatyzację MeshCore, w której trzeba wybrać obszar od nowa.
+- **Popraw wiersz:** otwiera automatyzację radiową, w której trzeba wybrać obszar od nowa.
 - **Zmień nazwę:** gdy zmieniła się tylko nazwa albo rodzaj gminy. Ostrzeżenia przychodzą cały czas.
 
 ## Dodanie kolejnego obszaru {admin}
@@ -380,18 +380,26 @@ Czyta dwa razy, żeby sprawdzić, czy powtórki się nie nakładają. „Przerwi
 
 Ręczna poprawka. Większe tempo oznacza, że powtórka zacznie się wcześniej.
 
-## MeshCore {#settings.meshcore}
+## Radio {#settings.meshcore}
 
 ### Dodaj kanały
 
-Wysyła ostrzeżenia przez radio na wybrane kanały. Na publiczne zawsze po pytaniu na telefonie, na prywatne może od razu. Widać to tylko z integracją MeshCore.
+Wysyła ostrzeżenia przez radio na wybrane kanały. Na publiczne zawsze po pytaniu na telefonie, na prywatne może od razu. Widać to tylko z integracją MeshCore albo Meshtastic.
+
+Sieć wybierasz w każdym wierszu automatyzacji. Bez wyboru jest to MeshCore. Kanał Meshtastic jest prywatny, gdy ma własny klucz, a na każdy inny schemat najpierw pyta.
 
 Na jednym kanale publicznym powinna nadawać jedna osoba. Najpierw zapytaj na nim, czy ktoś już tego nie robi.
 
 W schemacie, w części **Dodatkowo**, są dwa ustawienia radia. **Odstęp między wiadomościami** (zwykle 20 s) daje przekaźnikom czas na powtórzenie poprzedniej, inaczej obie się zagłuszą. **Powtórz raz, gdy nikt nie powtórzył** wysyła P1, P2 i odwołania drugi raz, gdy nie słychać żadnego przekaźnika. Wynik jest w powiadomieniu.
 
+Z czatem „Mesh Radio Chat + Bot” ostrzeżenia czekają w jego kolejce. P1 i P2 stają nad rozmowami, P3 pod nimi, P4 na końcu, a kolejność zmienisz w czacie: **Ustawienia → Kolejka nadawania**. Odstępu pilnuje wtedy czat. Gdy czatu nie ma albo nie odpowiada, ostrzeżenia idą prosto przez integrację sieci.
+
 :: Kto zobaczy: wszyscy na kanale
 :: Cofnięcie: nadanej wiadomości nie da się odwołać
+
+### Co na jaki kanał
+
+Podgląd wierszy ze wszystkich automatyzacji: obszar, sieć, kanał, poziomy i sposób wysyłania. Kliknięcie otwiera automatyzację, w której to zmienisz.
 
 ## Czy jesteś bezpieczny? {#settings.domownicy}
 

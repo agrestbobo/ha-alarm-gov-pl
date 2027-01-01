@@ -2,6 +2,7 @@
 
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
 from pathlib import Path
 import threading
 import unittest
@@ -335,6 +336,28 @@ class PanelTest(unittest.TestCase):
         page.get_by_role("button", name="Historia", exact=True).click()
         page.evaluate("dispatchEvent(new CustomEvent('location-changed'))")
         page.locator("nav button[aria-selected=true]", has_text="Mapa").wait_for()
+
+    def test_radio_rows(self):
+        """Podgląd wierszy radiowych z oznaczeniem sieci."""
+        for width in (1280, 390):
+            page = self.open("mesh", width)
+            page.evaluate("""() => {
+              answers["alarm_gov_pl/radio_rows"] = [
+                { id: "7", area: "powiat słupecki (3023)", net: "meshcore", channel: "#slupca", levels: ["P1", "P2"], how: "pytaj" },
+                { id: "7", area: "Poznań (3064)", net: "meshtastic", channel: "Dom", levels: ["P1"], how: "od razu" }];
+              panel._checkSetup = async () => {};
+              panel._used = { telefon: [], dom: [], meshcore: ["automation.radio"] };
+              return panel._loadRadio();
+            }""")
+            page.get_by_role("button", name="Ustawienia", exact=True).click()
+            page.locator(".secs>button", has_text="Radio").click()
+            lines = page.locator(".line:visible")
+            self.assertEqual(lines.locator(".net").all_text_contents(), ["MeshCore", "Meshtastic"])
+            self.assertIn("Poznań", lines.nth(1).text_content())
+            self.assertIn("Dom · P1 · od razu", lines.nth(1).text_content())
+            self.assertNotIn("3064", lines.nth(1).text_content())
+            if os.environ.get("SHOTS"):
+                page.screenshot(path=f"{os.environ['SHOTS']}/alerty_radio_{width}.png")
 
     def test_settings_on_phone(self):
         page = self.open(width=390)

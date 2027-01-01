@@ -181,6 +181,36 @@
         }
       }
     },
+    "kanaly_radia": {
+      "name": "Radio channels",
+      "description": "Meshtastic channels for the radio blueprint. Empty without the Meshtastic integration."
+    },
+    "nadaj": {
+      "name": "Transmit on radio channels",
+      "description": "Used by the radio blueprint. Sends through the queue of Mesh Radio Chat + Bot or, without it, directly, and answers when it is known who heard it.",
+      "fields": {
+        "tresc": {
+          "name": "Text",
+          "description": "Message text."
+        },
+        "kanaly": {
+          "name": "Channels",
+          "description": "List of channels: number, name and region."
+        },
+        "poziom": {
+          "name": "Level",
+          "description": "Warning level. It decides the place in the queue."
+        },
+        "odstep": {
+          "name": "Gap",
+          "description": "Seconds between messages sent directly."
+        },
+        "wezel": {
+          "name": "Node",
+          "description": "Config entry ID of the MeshCore node, used only when sending directly."
+        }
+      }
+    },
     "stan_alarmu": {
       "name": "House alarm state",
       "description": "Used by the “Alarm w domu” blueprint: is the alarm still on, or has a newer warning taken over.",
