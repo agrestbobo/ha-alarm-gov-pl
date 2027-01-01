@@ -322,7 +322,7 @@ Zasłania cały ekran treścią ostrzeżenia, z przyciskami „Potwierdzam” i 
 
 > **Na jednym kanale publicznym powinna nadawać jedna osoba.** Najpierw zapytaj na kanale albo poobserwuj go przez jakiś czas, czy ktoś już to robi. Jeśli tak, nie uruchamiaj tego schematu.
 
-**Funkcja próbna.** Działa tylko, gdy sam dodasz tę automatyzację. Sprawdzona na udawanych ostrzeżeniach, prawdziwego jeszcze nie nadała.
+Działa tylko, gdy sam dodasz tę automatyzację. Sprawdzona 30 grudnia 2026 na prawdziwych ostrzeżeniach P2, wysłanych na kanał prywatny. Radio nie daje pewności, że wiadomość dotrze do każdego, więc traktuj ją jako dodatek do powiadomień w telefonie.
 
 Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajesz na telefon pytanie z gotową, krótką treścią i dopiero przycisk „Wyślij” nadaje ją w eter. Bez kliknięcia nic nie idzie, chyba że wybierzesz inaczej. Na kanał prywatny, np. rodzinny, ostrzeżenia mogą iść od razu.
 
@@ -415,7 +415,7 @@ Przy odwołaniu `priority` to poziom odwoływanego ostrzeżenia. Gdy obserwujesz
 
 ## Czego jeszcze nie sprawdzono
 
-- nadania prawdziwego ostrzeżenia na MeshCore (sprawdzone na udawanych),
+- nadania prawdziwego ostrzeżenia na publiczny kanał MeshCore (na prywatnym sprawdzone),
 - iPhone’a przy prawdziwym P1 (próbę P1 sprawdził jeden użytkownik, dzwoni mimo wyciszenia),
 - pytania „Jestem bezpieczny” przy prawdziwym alarmie,
 - ostrzeżeń w podróży na prawdziwym wyjeździe (sprawdzone na udawanych),
