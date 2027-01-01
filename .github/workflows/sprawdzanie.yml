@@ -2,7 +2,7 @@ name: Sprawdzanie
 
 on:
   push:
-    branches: [dalej] # main dostaje ten sam, już sprawdzony kod
+    branches: [dalej, main] # na main nie czekamy, to ten sam kod
   pull_request:
   schedule:
     - cron: "17 4 * * 1"
