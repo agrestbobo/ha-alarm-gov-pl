@@ -26,8 +26,8 @@ stub(
     async_get=lambda _: registry,
     async_entries_for_config_entry=lambda reg, entry: [i for i in reg.entities.values() if i.config_entry_id == entry],
 )
-stub("homeassistant.helpers.event", async_call_later=lambda hass, seconds, action: hass.later.append((seconds, action)))
-stub("homeassistant.helpers.start", async_at_started=lambda hass, action: hass.later.append((0, action)))
+stub("homeassistant.helpers.event", async_call_later=lambda hass, seconds, action: [hass.later.append((seconds, action)), lambda: None][1])
+stub("homeassistant.helpers.start", async_at_started=lambda hass, action: [hass.later.append((0, action)), lambda: None][1])
 for name in ("device_registry", "entity_registry"):
     setattr(sys.modules["homeassistant.helpers"], name, sys.modules[f"homeassistant.helpers.{name}"])
 spec = importlib.util.spec_from_file_location("nadawanie", FILE)
@@ -112,6 +112,9 @@ class SenderTest(unittest.IsolatedAsyncioTestCase):
         expected = {"message": "hej", "source": "moja", "kind": "p1", "network": "meshcore", "expires": 300, "channel": "Rodzina", "region": "pl"}
         self.assertEqual(self.sent("mesh_radio_chat"), [expected])
         self.assertEqual(self.sent("meshcore"), [])
+        for person, expected in ((Place("meshcore", "Ala", True, key="abcdef"), "abcdef"), (Place("meshtastic", "Ala", True, key="urządzenie"), "Ala")):
+            await self.sender.async_send([person], "hej", "p1")
+            self.assertEqual(self.sent("mesh_radio_chat")[-1]["person"], expected)
 
     async def test_chat_says_no(self):
         """Limit i zakaz administratora obowiązują. Gdy czat nie zna kanału albo milczy, nadajemy sami."""
@@ -200,15 +203,26 @@ class SenderTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_introduces_itself_again(self):
         """Czat może wstać później niż ta integracja."""
-        self.sender.async_start()
+        close = self.sender.async_start()
         _, started = self.hass.later.pop()
         await started(self.hass)
-        seconds, again = self.hass.later.pop()
-        self.assertEqual(seconds, 30)
-        self.chat()
-        await again(None)
+        self.assertEqual(self.hass.later, [])  # bez czatu nie ma na co czekać
+
+        def asleep(_data):
+            raise RuntimeError("czat nie jest uruchomiony")
+
+        self.hass.actions["mesh_radio_chat", "register_messages"] = asleep
+        self.hass.fire("service_registered", domain="mesh_radio_chat", service="register_messages")
+        for expected in (10, 30):
+            seconds, again = self.hass.later.pop()
+            self.assertEqual(seconds, expected)
+            if expected == 30:
+                self.chat()
+            await again(None)
         self.assertEqual(self.hass.later, [])
-        self.assertEqual(self.hass.calls, [("mesh_radio_chat", "register_messages", {"source": "moja", "name": "Moja", "kinds": KINDS})])
+        self.assertEqual(self.hass.calls[-1], ("mesh_radio_chat", "register_messages", {"source": "moja", "name": "Moja", "kinds": KINDS}))
+        close()
+        self.assertTrue(all(not actions for actions in self.hass.heard.values()))
 
     async def test_channels_to_choose(self):
         own = base64.b64encode(b"k" * 32).decode()

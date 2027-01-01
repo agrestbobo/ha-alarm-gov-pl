@@ -29,7 +29,7 @@ NETS = {"meshcore": "MeshCore", "meshtastic": "Meshtastic"}
 _ANSWER = 5  # sekund na odpowiedź czatu
 _RESULT = 40  # sekund na powtórzenia po nadaniu bez czatu
 _GAP = "agrestbobo_radio"  # wspólny odstęp obu integracji, gdy nadają same
-_AGAIN = (0, 30, 60, 120, 300)  # po tylu sekundach zgłaszamy się jeszcze raz, bo czat może wstać później
+_AGAIN = (0, 10, 30, 60, 120, 300)  # po tylu sekundach zgłaszamy się jeszcze raz, gdy czat dopiero wstaje
 _MC_OPTION = re.compile(r"^(.*) \((\d+)\)$")
 _MT_KEY = bytes.fromhex("d4f1bb3a20290759f0bcffabcf4e6901")
 
@@ -114,23 +114,53 @@ class Sender:
     # ---- czat ----
 
     @callback
-    def async_start(self) -> None:
+    def async_start(self) -> CALLBACK_TYPE:
         """Zgłoś się do czatu, żeby administrator widział wiersze, zanim cokolwiek wyjdzie."""
+
+        @callback
+        def appeared(event: Event) -> None:
+            # Czat zainstalowany albo włączony później niż ta integracja
+            if (event.data.get("domain"), event.data.get("service")) == (CHAT, "register_messages"):
+                self._try_later(1)
 
         async def started(_hass: HomeAssistant) -> None:
             await self._introduce(0)
 
-        async_at_started(self._hass, started)
+        stop = [
+            async_at_started(self._hass, started),
+            self._hass.bus.async_listen("service_registered", appeared),
+            self._hass.bus.async_listen("homeassistant_stop", lambda _event: self._cancel()),
+        ]
+
+        @callback
+        def close() -> None:
+            self._cancel()
+            for off in stop:
+                off()
+
+        return close
+
+    @callback
+    def _cancel(self) -> None:
+        if self._later:
+            self._later()
+            self._later = None
+
+    @callback
+    def _try_later(self, attempt: int) -> None:
+        async def again(_now: Any) -> None:
+            self._later = None
+            await self._introduce(attempt)
+
+        self._cancel()
+        self._later = async_call_later(self._hass, _AGAIN[attempt], again)
 
     async def _introduce(self, attempt: int) -> None:
-        self._later = None
-        if await self.async_register() or attempt + 1 >= len(_AGAIN):
+        # Akcje czatu są od razu, a sam czat wstaje dopiero po połączeniu z węzłem
+        if not self._hass.services.has_service(CHAT, "register_messages") or await self.async_register():
             return
-
-        async def again(_now: Any) -> None:
-            await self._introduce(attempt + 1)
-
-        self._later = async_call_later(self._hass, _AGAIN[attempt + 1], again)
+        if attempt + 1 < len(_AGAIN):
+            self._try_later(attempt + 1)
 
     async def async_register(self) -> bool:
         """Zgłoś rodzaje wiadomości. Fałsz = czatu nie ma albo jeszcze nie wstał."""
@@ -174,7 +204,11 @@ class Sender:
         stop = self._hass.bus.async_listen(f"{CHAT}_delivery", moved)
         try:
             data = {"message": text, "source": self._source, "kind": kind, "network": place.net, "expires": expires}
-            data["person" if place.person else "channel"] = place.name
+            if place.person:
+                # Klucz jest pewniejszy niż nazwa, ale w Meshtastic czat zna tylko numer węzła
+                data["person"] = place.key if place.net == "meshcore" and place.key else place.name
+            else:
+                data["channel"] = place.name
             if place.region:
                 data["region"] = place.region
             answer = await self._chat("send_message", data)
