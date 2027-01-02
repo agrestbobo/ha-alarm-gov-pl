@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import logging
 import re
 import time
@@ -292,7 +292,44 @@ class Sender:
 
         stop.append(self._hass.bus.async_listen(name, heard))
 
+    async def _slot_name(self, place: Place, number: int) -> str | None:
+        """Nazwa kanału prosto z węzła. None = nie odpowiedział albo nie umie."""
+        if not self._hass.services.has_service("meshcore", "execute_command"):
+            return None
+        data = {"command": f"get_channel {number}", **({"entry_id": place.entry} if place.entry else {})}
+        try:
+            answer = await self._hass.services.async_call(
+                "meshcore", "execute_command", data, blocking=True, return_response=True
+            )
+        except Exception as err:  # noqa: BLE001 - bez odpowiedzi nadajemy jak dotąd
+            _LOGGER.debug("Kanał %s: %s", number, type(err).__name__)
+            return None
+        name = answer.get("channel_name") if isinstance(answer, dict) else None
+        return None if name is None else str(name).strip("\x00 ").lower()
+
+    async def _checked(self, place: Place) -> Place | None:
+        """Ten sam kanał pod numerem, pod którym naprawdę jest. None = węzeł już go nie ma.
+
+        Integracja MeshCore czyta kanały raz, przy połączeniu, a aplikacja w telefonie może je potem zmienić.
+        """
+        wanted = place.name.strip().lower()
+        if await self._slot_name(place, place.number or 0) in (None, wanted):
+            return place
+        for number in range(40):
+            name = await self._slot_name(place, number)
+            if name is None:
+                break
+            if name == wanted:
+                return replace(place, number=number)
+        return None
+
     async def _meshcore(self, place: Place, text: str, result: Result, stop: list[CALLBACK_TYPE]) -> None:
+        if not place.person:
+            found = await self._checked(place)
+            if found is None:
+                result.set(reason="no_channel", done=True)
+                return
+            place = found
         wanted = "direct" if place.person else "channel"
 
         def mine(data: dict[str, Any]) -> bool:

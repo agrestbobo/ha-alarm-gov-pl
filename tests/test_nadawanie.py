@@ -225,6 +225,25 @@ class SenderTest(unittest.IsolatedAsyncioTestCase):
         close()
         self.assertTrue(all(not actions for actions in self.hass.heard.values()))
 
+    async def test_channel_moved_on_the_node(self):
+        """Ktoś zmienił kanały w aplikacji: nadajemy pod właściwym numerem albo wcale."""
+        self.mesh()
+        slots = ["Public", "Rodzina", "#test"]
+        command = lambda data: {"channel_name": slots[i]} if (i := int(data["command"].split()[1])) < len(slots) else {"error": "x"}  # noqa: E731
+        self.hass.actions["meshcore", "execute_command"] = command
+        place = Place("meshcore", "Rodzina", number=1, entry="w")
+        send = lambda: self.sender.async_send([place], "hej", "p1", gap=0)  # noqa: E731
+        self.assertTrue((await send())[0].sent)
+        slots[1], slots[2] = "#test", "Rodzina"
+        self.assertTrue((await send())[0].sent)
+        self.assertEqual([data["channel_idx"] for data in self.sent("meshcore")], [1, 2])
+        slots[2] = ""
+        self.assertEqual((await send())[0].reason, "no_channel")
+        # Węzeł nie odpowiada na pytanie: jak dotąd
+        self.hass.actions["meshcore", "execute_command"] = lambda _data: {"error": "no_response"}
+        self.assertTrue((await send())[0].sent)
+        self.assertEqual([data["channel_idx"] for data in self.sent("meshcore")], [1, 2, 1])
+
     async def test_state_for_the_page(self):
         self.assertEqual(await self.sender.async_state(), {"state": "none", "since": None})
         entry = types.SimpleNamespace(disabled_by=None)
