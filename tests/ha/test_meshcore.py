@@ -19,7 +19,11 @@ from kolejka import register_queue
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import Template
-from custom_components.alarm_gov_pl.radiowe import async_setup_sending, radio_rows
+from custom_components.alarm_gov_pl.radiowe import (
+    async_setup_sending,
+    changed_by_hand,
+    radio_rows,
+)
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.setup import async_setup_component
 
@@ -431,3 +435,27 @@ async def test_official_short_text(hass):
     assert found == "✅ODWOLANIE: Pozar skladowiska. pow. debicki. alarm.gov.pl"
     long = render(short_message="", headline="Bardzo długi tytuł " * 9)
     assert long.endswith("..")
+
+
+async def test_changed_by_hand(hass):
+    """Automatyzacja odłączona od schematu jest na stronie, a cudza nie."""
+    event = {"trigger": "event", "event_type": "alarm_gov_pl_alert"}
+    own = {"triggers": [event], "actions": []}
+    alert = "{{ dict(trigger.event.data) }}"
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {"id": "1", "alias": "odłączona", **own, "variables": {"alert": alert, "dzwiek_iphone": "default"}},
+                {"id": "2", "alias": "dom", **own, "variables": {"alert": alert, "plansza_czas": 30}},
+                {"id": "3", "alias": "cudza", **own, "variables": {"alert": alert}},
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+    assert sorted(changed_by_hand(hass), key=lambda item: item["kind"]) == [
+        {"entity_id": "automation.dom", "kind": "dom"},
+        {"entity_id": "automation.odlaczona", "kind": "telefon"},
+    ]
+    assert radio_rows(hass) == []
