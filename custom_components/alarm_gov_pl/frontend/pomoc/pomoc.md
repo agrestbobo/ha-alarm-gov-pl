@@ -386,7 +386,7 @@ Ręczna poprawka. Większe tempo oznacza, że powtórka zacznie się wcześniej.
 
 Wysyła ostrzeżenia przez radio na wybrane kanały. Na publiczne zawsze po pytaniu na telefonie, na prywatne może od razu. Widać to tylko z integracją MeshCore albo Meshtastic.
 
-Sieć wybierasz w każdym wierszu automatyzacji. Bez wyboru jest to MeshCore. Kanał Meshtastic jest prywatny, gdy ma własny klucz, a na każdy inny schemat najpierw pyta.
+Pierwszy raz otwiera się automatyzacja ze schematu. Gdy już jest, wiersze dodajesz i zmieniasz na stronie, w **Co na jaki kanał**. Kanał Meshtastic jest prywatny, gdy ma własny klucz, a na każdy inny schemat najpierw pyta.
 
 Na jednym kanale publicznym powinna nadawać jedna osoba. Najpierw zapytaj na nim, czy ktoś już tego nie robi.
 
@@ -403,7 +403,18 @@ Wiersz na górze działu mówi, którędy idą ostrzeżenia. Zielona kropka: kol
 
 ### Co na jaki kanał
 
-Podgląd wierszy ze wszystkich automatyzacji: obszar, sieć, kanał, poziomy i sposób wysyłania. Kliknięcie otwiera automatyzację, w której to zmienisz.
+Jeden wiersz to jedna reguła: ostrzeżenia dla obszaru, o wybranych poziomach, idą na podany kanał. Kliknij wiersz, żeby go zmienić, albo **+ Dodaj**.
+
+- **Obszar:** kraj, województwo, powiat albo miasto z listy. Dla gminy wybierz **gmina, wpiszę kod…** i podaj jej kod TERYT.
+- **Kanał:** lista kanałów z Twoich węzłów. Sieć wynika z kanału.
+- **Wysyłanie:** „Zapytaj na telefonie” czeka na Twój przycisk. Druga możliwość wysyła P1 samo, gdy nie odpowiesz w ustawionym czasie. „Od razu” działa tylko na kanałach prywatnych.
+- **Region:** jak daleko niesie się wiadomość w MeshCore. Jest jeden dla kanału, więc zmiana dotyczy wszystkich wierszy z tym kanałem. Ustaw taki, jakiego używają inni na tym kanale.
+- **Usuń wiersz:** pyta drugi raz. Automatyzacja zostaje.
+
+**Zapisz** zmienia tylko wiersze i regiony w automatyzacji. Telefony, limity i odstępy ustawisz w niej, przez **Zmień ustawienia**. Gdy ktoś zmienił automatyzację, zanim kliknąłeś Zapisz, strona niczego nie nadpisze i poprosi o ponowne otwarcie wiersza.
+
+:: Kto zobaczy: tylko administrator
+:: Cofnięcie: zmień wiersz jeszcze raz
 
 ## Czy jesteś bezpieczny? {#settings.domownicy}
 

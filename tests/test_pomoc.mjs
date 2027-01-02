@@ -22,7 +22,7 @@ for (const text of ["Dodaj osobę", "Zakończ pytanie", "Marketplace"]) assert.o
 assert.ok(seen.includes("alarm_stream") && seen.includes("Alerty krytyczne") && seen.includes("Jestem bezpieczny") && seen.includes("Wycisz alarm w domu"));
 
 // Każdy przycisk ma opis. Nowy bez opisu zatrzymuje wydanie
-const OBVIOUS = ["Anuluj", "Kopiuj", "Dodaj obszar", "Menu", "Zamknij ustawienia"];
+const OBVIOUS = ["Anuluj", "Kopiuj", "Dodaj obszar", "Menu", "Zamknij ustawienia", "Na pewno? To ostatni wiersz", "Na pewno usunąć?", "Dodaj wiersz"];
 const clean = (text) => plain(text.replace(/[*`„”+]/g, ""));
 const everything = clean(readFileSync(new URL("pomoc/pomoc.md", base), "utf8"));
 for (const file of readdirSync(base).filter((name) => name.endsWith(".js") && !["podrecznik.js", "sekcje.js"].includes(name))) {

@@ -153,9 +153,11 @@ async def _ws_mesh(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Nazwy kanałów Meshtastic do listy wyboru w schemacie."""
+    """Kanały Meshtastic do list wyboru. Z własnym kluczem są prywatne."""
     found = await async_mesh(hass)
-    connection.send_result(msg["id"], [item.name for item in found.values()])
+    connection.send_result(
+        msg["id"], [{"name": item.name, "open": item.open} for item in found.values()]
+    )
 
 
 def radio_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
@@ -169,13 +171,14 @@ def radio_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
         config = getattr(entity, "raw_config", None) or {}
         inputs = config.get("use_blueprint", {}).get("input", {})
         rows = inputs.get("pary") or config.get("variables", {}).get("pary")
-        for row in rows if isinstance(rows, list) else ():
+        for at, row in enumerate(rows if isinstance(rows, list) else ()):
             if not isinstance(row, dict) or not row.get("obszar") or not row.get("kanal"):
                 continue
             net = row.get("siec") if row.get("siec") in NETS else "meshcore"
             found.append(
                 {
                     "id": str(entity.unique_id or ""),
+                    "at": at,
                     "area": str(row["obszar"]),
                     "net": net,
                     "channel": str(row["kanal"]),

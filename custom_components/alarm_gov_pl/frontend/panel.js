@@ -261,7 +261,7 @@ class AlarmGovPlPanel extends HTMLElement {
       el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
     const list = (kind, add) => [
       el("button", { className: "b", onclick: async () => { if (kind === "meshcore") await this._checkSetup(); this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS[kind])}`); } }, "Zmień ustawienia"),
-      el("button", { className: "b", onclick: () => this._add(kind) }, add),
+      kind === "meshcore" ? (this._firstRadio = el("button", { className: "b", onclick: () => this._add(kind) }, add)) : el("button", { className: "b", onclick: () => this._add(kind) }, add),
     ];
     const group = (title, text, status, ...buttons) =>
       box(title, el("div", { className: "muted" }, text), status,
@@ -957,8 +957,8 @@ class AlarmGovPlPanel extends HTMLElement {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const yaml = await response.text();
     if (kind !== "meshcore") return yaml;
-    const mesh = this._hass.services?.meshtastic ? await this._hass.callWS({ type: "alarm_gov_pl/mesh_channels" }).catch(() => []) : [];
-    this._lists = [await this._hass.callWS({ type: "alarm_gov_pl/areas" }), [...new Set([...nodeChannels(this._hass.states), ...mesh])]];
+    const mesh = this._mesh = this._hass.services?.meshtastic ? await this._hass.callWS({ type: "alarm_gov_pl/mesh_channels" }).catch(() => []) : [];
+    this._lists = [await this._hass.callWS({ type: "alarm_gov_pl/areas" }), [...new Set([...nodeChannels(this._hass.states), ...mesh.map(({ name }) => name)])]];
     // Węzeł offline nie podaje kanałów, wtedy zostają te z pliku
     if (!this._lists[1].length) return fillList(yaml, "obszary", this._lists[0]);
     return fillList(fillList(yaml, "obszary", this._lists[0]), "kanaly", this._lists[1]);
@@ -1001,6 +1001,7 @@ class AlarmGovPlPanel extends HTMLElement {
         const found = await this._hass.callWS({ type: "search/related", item_type: "automation_blueprint", item_id: BLUEPRINTS[kind] });
         used[kind] = found.automation || [];
       }
+      this._regions = (saved[BLUEPRINTS.meshcore]?.metadata?.input?.regiony?.selector?.object?.fields?.region?.selector?.select?.options || []).map((item) => (item.value ? item : { value: item, label: item }));
       this._old = old;
       this._newLists = lists;
       this._used = used;
@@ -1012,23 +1013,72 @@ class AlarmGovPlPanel extends HTMLElement {
     }
   }
 
-  // Co na jaki kanał, ze wszystkich automatyzacji. Zmienia się to w automatyzacji, tu jest podgląd
+  // Co na jaki kanał, ze wszystkich automatyzacji. Zmiana na stronie zapisuje się w tej samej automatyzacji
   async _loadRadio() {
     if (!this._radio || !this._hass.services?.meshcore && !this._hass.services?.meshtastic) return;
     const { rows = [], queue } = await this._hass.callWS({ type: "alarm_gov_pl/radio_rows" }).catch(() => ({}));
-    const how = { pytaj: "po pytaniu", samo: "po pytaniu, P1 także bez odpowiedzi", "od razu": "od razu" };
     this._queue = queue;
     // Brak czatu to nie błąd, więc kropka jest wtedy szara
     const [dot, name, about] = { ok: ["#43a047", "Kolejka czatu połączona", "Ostrzeżenia czekają na swoją kolej w czacie."], silent: ["#fb8c00", "Czat nie odpowiada", `Zauważone ${queue?.since ? when(new Date(queue.since * 1000).toISOString()) : "teraz"}. Na razie ostrzeżenia nadają się same.`], old: ["#8a8f98", "Czat bez kolejki", "Ta wersja czatu nie ma jeszcze kolejki nadawania. Ostrzeżenia nadają się same, po kolei."], none: ["#8a8f98", "Bez czatu", "Ostrzeżenia nadają się same, po kolei."] }[queue?.state] || [];
     this._link.replaceChildren(...(name ? [el("span", { className: "dot", style: `background:${dot}` }), el("span", {}, el("b", {}, name), el("span", { className: "muted" }, about)),
       ...(queue.state === "ok" ? [el("button", { className: "b", type: "button", ariaLabel: "Otwórz kolejkę", onclick: () => this._go("/mesh-radio-chat#settings.queue") }, "Otwórz")] : [])] : []));
     this._link.hidden = !name;
-    this._radio.replaceChildren(...(rows.length ? [box("Co na jaki kanał", el("div", { className: "lines" }, ...rows.map((row) =>
-      el("button", { className: "line", type: "button", onclick: () => this._go(`/config/automation/edit/${row.id}`) },
-        el("span", {}, el("b", {}, row.area.replace(/ \((PL|\d+)\)$/, "")), el("span", { className: `net ${row.net}` }, row.net === "meshtastic" ? "Meshtastic" : "MeshCore"),
-          el("span", { className: "muted" }, [row.channel, row.levels.join(", "), how[row.how] || row.how].join(" · "))), el("span", { "aria-hidden": "true" }, "›")))),
-      el("div", { className: "muted" }, "Kliknij wiersz, żeby zmienić go w automatyzacji."))] : []));
+    this._rows = rows;
+    this._drawRows();
     this._sectionStates();
+  }
+
+  _drawRows() {
+    const how = { pytaj: "po pytaniu", samo: "po pytaniu, P1 także bez odpowiedzi", "od razu": "od razu" };
+    const rows = this._rows || [], autos = this._used?.meshcore || [], edit = this._edit;
+    this._firstRadio.hidden = autos.length > 0; // następne wiersze dodaje się w spisie
+    if (!rows.length && !autos.length) { this._radio.replaceChildren(); return; }
+    const line = (row) => (edit?.id === row.id && edit.at === row.at ? edit.node
+      : el("button", { className: "line", type: "button", onclick: () => this._openRow(row.id, row.at) },
+        el("span", {}, el("b", {}, row.area.replace(/ \((PL|\d+)\)$/, "")), el("span", { className: `net ${row.net}` }, row.net === "meshtastic" ? "Meshtastic" : "MeshCore"),
+          el("span", { className: "muted" }, [row.channel, row.levels.join(", "), how[row.how] || row.how].join(" · "))), el("span", { "aria-hidden": "true" }, "›")));
+    const ids = autos.map((id) => this._hass.states[id]?.attributes.id).filter(Boolean);
+    this._radio.replaceChildren(el("section", { className: "st-box" },
+      el("h3", { className: "st-bar" }, el("span", {}, "Co na jaki kanał"), ids.length ? el("button", { className: "b", type: "button", ariaLabel: "Dodaj wiersz", onclick: () => this._openRow(ids[0], null) }, "+ Dodaj") : null),
+      edit?.at === null ? edit.node : null,
+      el("div", { className: "lines" }, ...rows.map(line)),
+      el("div", { className: "muted" }, rows.length ? "Kliknij wiersz, żeby go zmienić. Telefony, limity i resztę zmienisz w automatyzacji." : "Nie ma jeszcze żadnego wiersza, więc nic nie jest nadawane.")));
+  }
+
+  // at = null: nowy wiersz
+  async _openRow(id, at) {
+    if (this._old?.some(([kind]) => kind === "meshcore")) { this._toast("Najpierw kliknij „Zaktualizuj schematy” na górze Ustawień"); return; }
+    const path = `config/automation/config/${id}`, turn = this._turnRow = {};
+    try {
+      const [{ editor, inputsOf, markOf }, config] = await Promise.all([import(new URL(`kanaly.js${new URL(BASE).search}`, BASE).href), this._hass.callApi("GET", path)]);
+      if (turn !== this._turnRow) return; // w tym czasie kliknięto inny wiersz
+      const seen = this._rows.find((row) => row.id === id && row.at === at), row = inputsOf(config)?.pary?.[at];
+      // Automatyzacja bez schematu albo zmieniona po wczytaniu strony
+      if (!inputsOf(config)) { this._go(`/config/automation/edit/${id}`); return; }
+      if (at !== null && (row?.obszar !== seen?.area || row?.kanal !== seen?.channel)) { this._toast("Ten wiersz zmienił się w automatyzacji, lista jest odświeżona"); this._loadRadio(); return; }
+      const close = () => { this._edit = null; this._drawRows(); }, mark = markOf(config);
+      const save = async (next) => {
+        const now = await this._hass.callApi("GET", path).catch((err) => { throw new Error(`Nie udało się odczytać automatyzacji: ${err.body?.message || err.message || "brak połączenia"}`); });
+        if (markOf(now) !== mark) throw new Error("Ktoś w tym czasie zmienił tę automatyzację. Kliknij „Anuluj” i otwórz wiersz jeszcze raz.");
+        // Wszystko poza wierszami i regionami bierzemy z tego, co jest teraz
+        const input = { ...inputsOf(now), pary: inputsOf(next).pary, ...(inputsOf(next).regiony ? { regiony: inputsOf(next).regiony } : {}) };
+        await this._hass.callApi("POST", path, { ...now, use_blueprint: { ...now.use_blueprint, input } }).catch((err) => { throw new Error(`Nie udało się zapisać: ${err.body?.message || err.message || "brak połączenia"}`); });
+        this._toast("Zapisane w automatyzacji");
+        this._edit = null;
+        await this._loadRadio();
+        setTimeout(() => this._loadRadio(), 1500); // Home Assistant wczytuje automatyzację chwilę po zapisie
+      };
+      const autos = (this._used?.meshcore || []).map((entity) => this._hass.states[entity]).filter((state) => state?.attributes.id);
+      const others = at === null && autos.length > 1 ? el("label", {}, "Automatyzacja", el("select", { onchange: (ev) => this._openRow(ev.target.value, null) }, ...autos.map((state) => el("option", { value: state.attributes.id, selected: state.attributes.id === id }, state.attributes.friendly_name)))) : null;
+      const channels = [...nodeChannels(this._hass.states).map((name) => ({ net: "meshcore", name, open: /^(#|public$)/i.test(name) })), ...(this._mesh || []).map((item) => ({ net: "meshtastic", ...item }))];
+      this._edit = { id, at, node: editor({ el, config, at, channels, areas: this._lists?.[0] || [], regions: this._regions || [], save, close, others }) };
+      this._drawRows();
+      this._edit.node.scrollIntoView({ block: "nearest" });
+    } catch (err) {
+      // Automatyzacja z pliku YAML nie ma zapisu przez stronę
+      if (err.status_code === 404) this._toast("Tę automatyzację zmienisz tylko w pliku, z którego pochodzi");
+      else this._toast(`Nie udało się otworzyć: ${err.body?.message || err.message}`);
+    }
   }
 
   _setupState() {

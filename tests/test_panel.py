@@ -355,6 +355,93 @@ class PanelTest(unittest.TestCase):
             page.locator("text=Trwa próba").scroll_into_view_if_needed()
             page.screenshot(path=f"{os.environ['SHOTS']}/alerty_proba.png")
 
+    def test_edit_radio_rows(self):
+        """Zmiana, dodanie i usunięcie wiersza zmienia w automatyzacji tylko wiersze i regiony."""
+        for width in (1280, 390):
+            page = self.open("mesh", width)
+            page.evaluate("""() => {
+              window.auto = { id: "7", alias: "Radio", mode: "parallel", use_blueprint: { path: "x/meshcore.yaml", input: {
+                telefony: ["a"], regiony: [{ kanal: "#poznan", region: "wlkp" }],
+                pary: [{ obszar: "Poznań (3064)", kanal: "#poznan", poziomy: ["P1"], wysylanie: "samo", minuty: 5 },
+                  { obszar: "powiat poznański (3021)", kanal: "#Poznan", poziomy: ["P1"], wysylanie: "pytaj", cos: 1 }] } } };
+              window.posts = [];
+              panel._hass.callApi = async (method, path, data) => {
+                if (method === "GET") return structuredClone(window.auto);
+                window.posts.push([path, data]); window.auto = structuredClone(data); return {};
+              };
+              const rows = () => window.auto.use_blueprint.input.pary.map((row, at) => ({ id: "7", at, area: row.obszar, net: row.siec || "meshcore", channel: row.kanal, levels: row.poziomy, how: row.wysylanie }));
+              Object.defineProperty(answers, "alarm_gov_pl/radio_rows", { get: () => ({ queue: { state: "ok", since: null }, rows: rows() }), configurable: true });
+              panel._checkSetup = async () => {};
+              panel._old = [];
+              panel._hass.states["automation.radio"] = { state: "on", attributes: { id: "7", friendly_name: "Radio" } };
+              panel._hass.states["select.meshcore_channel"] = { state: "x", attributes: { options: ["Public (0)", "#poznan (1)", "Rodzina (2)", "(unused) (3)"] } };
+              panel._mesh = [{ name: "Dom", open: false }];
+              panel._lists = [["cała Polska (PL)", "województwo wielkopolskie (30)", "Poznań (3064)", "powiat poznański (3021)"], []];
+              panel._regions = [{ value: "wlkp", label: "wlkp (wielkopolskie)" }, { value: "pl", label: "pl (cała Polska)" }];
+              panel._used = { telefon: [], dom: [], meshcore: ["automation.radio"] };
+              return panel._loadRadio();
+            }""")
+            page.get_by_role("button", name="Ustawienia", exact=True).click()
+            page.locator(".secs>button", has_text="Radio").click()
+            self.assertFalse(page.get_by_role("button", name="+ Dodaj kanały").is_visible())
+            page.locator(".line:visible").first.click()
+            form = page.locator(".kedit")
+            form.wait_for()
+            self.assertTrue(form.get_by_role("radio", name="Od razu").is_disabled())
+            self.assertEqual(form.get_by_label("Region", exact=True).input_value(), "wlkp")
+            self.assertIn("Wspólny dla wszystkich", form.text_content())
+            form.scroll_into_view_if_needed()
+            if os.environ.get("SHOTS"):
+                page.add_style_tag(content=":root{--primary-color:#e8c268;--text-primary-color:#1b1b1b;--divider-color:#3f6450;--secondary-background-color:#234532;--card-background-color:#173024;--primary-background-color:#0f1f18;--primary-text-color:#e8f0eb;--secondary-text-color:#b3c6ba;color-scheme:dark}body{background:#0f1f18;color:#e8f0eb}")
+                page.evaluate("document.querySelector('.kedit') || panel._edit.node.scrollIntoView({ block: 'center' })")
+                page.screenshot(path=f"{os.environ['SHOTS']}/alerty_edycja_{width}.png")
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+            form.get_by_role("button", name="P2").click()
+            form.get_by_label("Region", exact=True).select_option("pl")
+            form.get_by_label("Po ilu minutach").fill("9")
+            form.get_by_role("button", name="Zapisz").click()
+            form.wait_for(state="detached")
+            path, saved = page.evaluate("window.posts[0]")
+            data = saved["use_blueprint"]["input"]
+            self.assertEqual((path, saved["alias"], saved["mode"], data["telefony"]), ("config/automation/config/7", "Radio", "parallel", ["a"]))
+            self.assertEqual(data["pary"][0]["poziomy"] + [data["pary"][0]["minuty"]], ["P1", "P2", 9])
+            self.assertEqual(data["pary"][1], {"obszar": "powiat poznański (3021)", "kanal": "#Poznan", "poziomy": ["P1"], "wysylanie": "pytaj", "cos": 1})
+            self.assertEqual(data["regiony"], [{"kanal": "#poznan", "region": "pl"}])
+
+            # Nowy wiersz: braki, prywatny kanał innej sieci, powtórka
+            page.get_by_role("button", name="Dodaj wiersz").click()
+            form.get_by_role("button", name="Zapisz").click()
+            self.assertEqual(form.get_by_role("alert").text_content(), "Wybierz obszar.")
+            form.get_by_label("Obszar", exact=True).select_option("Poznań (3064)")
+            form.get_by_label("Kanał").select_option(label="#poznan · MeshCore")
+            form.get_by_role("button", name="Zapisz").click()
+            self.assertIn("ma już wiersz", form.get_by_role("alert").text_content())
+            form.get_by_label("Kanał").select_option(label="Dom · Meshtastic")
+            self.assertFalse(form.get_by_label("Region", exact=True).is_visible())
+            form.get_by_role("radio", name="Od razu").check()
+            form.get_by_role("button", name="Zapisz").click()
+            form.wait_for(state="detached")
+            row = page.evaluate("window.auto.use_blueprint.input.pary[2]")
+            self.assertEqual((row["siec"], row["kanal"], row["wysylanie"]), ("meshtastic", "Dom", "od razu"))
+
+            # Cudza zmiana w tym czasie: nic nie nadpisujemy
+            page.locator(".line:visible").first.click()
+            form.wait_for()
+            page.evaluate("window.auto.use_blueprint.input.pary[1].poziomy = ['P1', 'P2', 'P3']")
+            form.get_by_role("button", name="P3").click()
+            form.get_by_role("button", name="Zapisz").click()
+            page.locator(".kedit .why", has_text="Ktoś w tym czasie zmienił").wait_for()
+            self.assertEqual(page.evaluate("window.posts.length"), 2)
+            form.get_by_role("button", name="Anuluj").click()
+
+            # Usunięcie pyta drugi raz
+            page.locator(".line:visible", has_text="Dom").click()
+            form.get_by_role("button", name="Usuń wiersz").click()
+            self.assertEqual(page.evaluate("window.posts.length"), 2)
+            form.get_by_role("button", name="Na pewno usunąć?").click()
+            form.wait_for(state="detached")
+            self.assertEqual(page.evaluate("window.auto.use_blueprint.input.pary.map((row) => row.kanal)"), ["#poznan", "#Poznan"])
+
     def test_radio_rows(self):
         """Podgląd wierszy radiowych z oznaczeniem sieci."""
         for width in (1280, 390):

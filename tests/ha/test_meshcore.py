@@ -334,6 +334,8 @@ async def test_through_the_chat_and_meshtastic(hass, tmp_path):
         "meshtastic",
         "meshtastic",
     ]
+    # Po tym numerze strona znajduje wiersz w automatyzacji
+    assert [item["at"] for item in radio_rows(hass)] == [0, 1, 2]
     hass.bus.async_fire(
         "alarm_gov_pl_alert", {**base, "type": "new", "priority": "P1", "identifier": "A-1"}
     )

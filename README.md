@@ -352,6 +352,8 @@ Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pocho
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-meshcore.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-meshcore.png" width="420" alt="Ustawienia kanałów MeshCore"></a>
 
+Później wiersze zmieniasz bez otwierania automatyzacji: **Alerty → Ustawienia → Radio → Co na jaki kanał**. Kliknij wiersz albo „+ Dodaj”. Zmiana zapisuje się w tej samej automatyzacji.
+
 **Meshtastic (niesprawdzone na radiu).** W wierszu możesz wybrać sieć Meshtastic, bez wyboru jest to MeshCore. „Od razu” działa tam tylko na kanałach z własnym kluczem. Gdy masz tylko Meshtastic, pole „Lista kanałów MeshCore” zostaw puste.
 
 **Razem z czatem.** Jeśli masz integrację [Mesh Radio Chat + Bot](https://github.com/agrestbobo/ha-mesh-radio-chat), ostrzeżenia stają w jej kolejce nadawania: P1 i P2 nad rozmowami, P3 pod nimi, P4 na końcu. Kolejność zmienisz w czacie. Bez czatu nadają się same, tak jak dotąd.
