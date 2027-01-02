@@ -394,7 +394,7 @@ class AlarmGovPlMapa extends HTMLElement {
     // W widoku Alerty ten sam komunikat jest wyżej, z przyciskiem
     const gone = this._config.silence === "widok" ? [] : data.gone.map((area) => `„${area.obszar}” nie ma już w wykazie obszarów. Na razie przychodzą ostrzeżenia dla obszaru „${area.zamiast}”. ${this._hass.user?.is_admin ? "Wybierz nowy obszar w widoku Alerty." : "Powiedz o tym administratorowi."}`);
     const notes = [...gone, text].filter(Boolean);
-    return notes.length && el("div", { className: "note" }, ...notes.map((line) => el("div", {}, line)));
+    return notes.length > 0 && el("div", { className: "note" }, ...notes.map((line) => el("div", {}, line)));
   }
 
   _bar(data) {
