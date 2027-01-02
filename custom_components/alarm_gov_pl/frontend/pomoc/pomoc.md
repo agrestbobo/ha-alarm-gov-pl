@@ -417,7 +417,7 @@ Odznaczona osoba znika z list i nic z tych funkcji nie dostaje. Jej ustawienia z
 
 ### Próba raz w miesiącu
 
-W wybrany dzień jedna osoba dostaje pytanie, czy zacząć. Po zgodzie próba idzie na wybrane telefony, a po 30 minutach przychodzi wynik. Sprawdza też, czy głośniki i światła są dostępne, ale ich nie włącza.
+W wybrany dzień jedna osoba dostaje pytanie, czy zacząć. Po zgodzie próba idzie na wybrane telefony, gdzie każdy klika „Dotarło”. Powiadomienie zmienia się wtedy na „Potwierdzone”, a w Ustawieniach widać, na kogo jeszcze czekamy. Wynik przychodzi, gdy potwierdzą wszyscy, najpóźniej po 30 minutach. Próba sprawdza też, czy głośniki i światła są dostępne, ale ich nie włącza.
 
 **Zrób próbę teraz** robi to samo od razu.
 

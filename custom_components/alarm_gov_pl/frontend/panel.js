@@ -647,7 +647,7 @@ class AlarmGovPlPanel extends HTMLElement {
   }
 
   _renderHousehold() {
-    const { safety, drill, people = [], everyone = [], last, running } = this._house || {};
+    const { safety, drill, people = [], everyone = [], last, running, answers = [] } = this._house || {};
     if (!safety) return;
     this._sectionStates();
     const set = async (part, change) => {
@@ -683,6 +683,7 @@ class AlarmGovPlPanel extends HTMLElement {
         !drill.owner ? note("Bez wybranej osoby próba nie ruszy.") : "",
         el("div", { className: "set tall" }, el("span", {}, "Czyje telefony sprawdzać"), who(drill.who, (list) => set("drill", { who: list }))),
         el("button", { className: "b", disabled: !drill.who.length || !drill.owner || running === "running", onclick: () => this._tryHouse("drill", "Próba wysłana") }, running === "running" ? "Czekam na potwierdzenia…" : "Zrób próbę teraz")] : []),
+      answers.length ? el("div", { className: "set tall" }, el("span", {}, "Trwa próba"), el("div", { className: "muted" }, ...answers.map(({ name, at, failed }) => el("div", {}, failed ? `⚠️ ${name}: nie wysłano` : at ? `✅ ${name}: potwierdzone ${new Date(at * 1000).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}` : `⏳ ${name}: czeka na „Dotarło”`)))) : "",
       ...(last ? [el("div", { className: "set tall" }, el("span", {}, `Ostatnia próba: ${when(last.at * 1000)}`), el("div", { className: "muted" }, ...[...last.problems.map((line) => `⚠️ ${line}`), ...last.good.map((line) => `✅ ${line}`)].map((line) => el("div", {}, line))))] : [])));
   }
 

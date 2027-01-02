@@ -453,6 +453,15 @@ async def test_drill_finds_missing_devices(hass, house):
     assert sorted(household._devices()) == ["Głośnik w salonie", "light.blat"]
 
 
+async def test_drill_skips_names_of_actions(hass, house, monkeypatch):
+    """Własne działania w schemacie zawierają też nazwy akcji, a to nie są urządzenia."""
+    household = hass.data["alarm_gov_pl_domownicy"]
+    hass.services.async_register("light", "turn_on", lambda call: None)
+    found = {"light.turn_on", "light.nie_ma"}
+    monkeypatch.setattr("custom_components.alarm_gov_pl.domownicy._found", lambda _value: found)
+    assert household._devices() == ["light.nie_ma"]
+
+
 @pytest.mark.parametrize(
     "house", [{"glos": ["tts.mowa"], "powtorzenia": 1}], indirect=True
 )

@@ -43,6 +43,7 @@ _CLOSE = 5 * 60  # tyle widać jeszcze „Wszyscy bezpieczni”
 _ANSWERS = 30 * 60  # sekund na potwierdzenie próby
 _ASK = 24 * 3600  # tyle ważne jest pytanie, czy zacząć próbę
 _ACTION = "ALARM_GOV_PL_D_"
+_DRILL = "alarm_gov_pl_proba"  # znacznik powiadomienia, żeby następne zastąpiło poprzednie
 _DEVICES = re.compile(r"^(media_player|light|switch|siren)\.[a-z0-9_]+$")
 
 
@@ -332,7 +333,7 @@ class Household:
             "Czas na próbę powiadomień",
             f"Telefony: {names}. Syrena i światła się nie włączą, sprawdzę tylko, "
             "czy są dostępne.",
-            tag="alarm_gov_pl_proba",
+            tag=_DRILL,
             actions=[
                 {"action": self._action("drill", "start", ""), "title": "Zacznij"},
                 {"action": self._action("drill", "skip", ""), "title": "Nie teraz"},
@@ -349,13 +350,15 @@ class Household:
             "people": dict.fromkeys(self.tested),
             "failed": [],
         }
+        if self.owner not in self.tested:
+            await self._people.async_clear(self.owner, _DRILL)
         for person in self.tested:
             sent = await self._send(
                 person,
                 "TEST: próba powiadomień",
                 "To tylko próba, nie ma zagrożenia. Kliknij, żeby potwierdzić, "
                 "że powiadomienia u Ciebie działają.",
-                tag="alarm_gov_pl_proba",
+                tag=_DRILL,
                 actions=[
                     {
                         "action": self._action("test", ident, person),
@@ -368,10 +371,25 @@ class Household:
         await self.async_save()
         await self._maybe_done()
 
+    async def _forget(self) -> None:
+        """Bez próby: zabierz pytanie z telefonu."""
+        self.test = None
+        await self.async_save()
+        if self.owner:
+            await self._people.async_clear(self.owner, _DRILL)
+
     async def _confirm(self, person: str) -> None:
         if self.test and self.test["people"].get(person, 0) is None:
-            self.test["people"][person] = time.time()
+            self.test["people"][person] = at = time.time()
             await self.async_save()
+            # Bez tego powiadomienie z przyciskiem zostaje i wygląda, jakby nic się nie stało
+            await self._send(
+                person,
+                f"Potwierdzone {_hour(at)}",
+                "Powiadomienia na tym telefonie działają. To była tylko próba.",
+                tag=_DRILL,
+                quiet=True,
+            )
             await self._maybe_done()
 
     def _devices(self) -> list[str]:
@@ -385,6 +403,11 @@ class Household:
             )
             for device in sorted(_found(inputs or {})):
                 state = self._hass.states.get(device)
+                # Własne działania w schemacie mają też nazwy akcji, np. light.turn_on
+                if state is None and self._hass.services.has_service(
+                    *device.split(".", 1)
+                ):
+                    continue
                 if state is None or state.state in ("unavailable", "unknown"):
                     missing.append(state.name if state else device)
         return missing
@@ -421,6 +444,8 @@ class Household:
         self.last = {"at": test["at"], "problems": problems, "good": good}
         self.test = None
         await self.async_save()
+        for person in waiting:
+            await self._people.async_clear(person, _DRILL)
         await self._send(
             self.owner,
             f"Próba powiadomień: {'są problemy' if problems else 'wszystko działa'}",
@@ -446,8 +471,7 @@ class Household:
             if action == self._action("drill", "start", ""):
                 await self.async_start_drill()
             elif action == self._action("drill", "skip", ""):
-                self.test = None
-                await self.async_save()
+                await self._forget()
             return
         for person in self.test["people"]:
             if action == self._action("test", self.test["id"], person):
@@ -482,8 +506,7 @@ class Household:
             if now - test["at"] > _ANSWERS:
                 await self._maybe_done(late=True)
         elif test and now - test["at"] > _ASK:
-            self.test = None
-            await self.async_save()
+            await self._forget()
         elif not test and self.drill["on"] and self.owner:
             local = dt_util.now()
             hour, minute = map(int, self.drill["time"].split(":"))
@@ -540,6 +563,15 @@ class Household:
                 for state in self._hass.states.async_all("person")
             ]
             data |= {"last": self.last, "running": running}
+            if self.test and running == "running":
+                data["answers"] = [
+                    {
+                        "name": self._name(person),
+                        "at": at,
+                        "failed": person in self.test["failed"],
+                    }
+                    for person, at in self.test["people"].items()
+                ]
             data["people"] = [
                 {"id": state.entity_id, "name": state.name}
                 for state in self._hass.states.async_all("person")

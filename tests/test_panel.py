@@ -337,6 +337,24 @@ class PanelTest(unittest.TestCase):
         page.evaluate("dispatchEvent(new CustomEvent('location-changed'))")
         page.locator("nav button[aria-selected=true]", has_text="Mapa").wait_for()
 
+    def test_monthly_drill(self):
+        """W czasie próby widać, kto już potwierdził, a kto jeszcze nie."""
+        page = self.open("mesh", 390)
+        page.evaluate("""() => {
+          const drill = { on: true, week: 1, day: 5, time: "12:00", owner: "person.a", who: ["person.a", "person.b"] };
+          panel._house = { ...panel._house, drill, running: "running", answers: [
+            { name: "Ala", at: 1798896900, failed: false }, { name: "Olek", at: null, failed: false }, { name: "Jan", at: null, failed: true }] };
+          panel._renderHousehold();
+        }""")
+        page.get_by_role("button", name="Ustawienia", exact=True).click()
+        page.locator(".secs>button", has_text="Czy jesteś bezpieczny?").click()
+        text = page.locator(".set.tall", has_text="Trwa próba").text_content()
+        for part in ("✅ Ala: potwierdzone", "⏳ Olek: czeka na „Dotarło”", "⚠️ Jan: nie wysłano"):
+            self.assertIn(part, text)
+        if os.environ.get("SHOTS"):
+            page.locator("text=Trwa próba").scroll_into_view_if_needed()
+            page.screenshot(path=f"{os.environ['SHOTS']}/alerty_proba.png")
+
     def test_radio_rows(self):
         """Podgląd wierszy radiowych z oznaczeniem sieci."""
         for width in (1280, 390):

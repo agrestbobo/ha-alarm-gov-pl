@@ -515,19 +515,50 @@ async def test_monthly_drill(hass, world):
         assert (len(sent), len(other)) == (2, 1)
         tap(hass, sent[1])
         await hass.async_block_till_done()
-        assert len(sent) == 2
+        # Zamiast przycisku jest potwierdzenie pod tym samym znacznikiem
+        assert sent[2].data["title"] == "Potwierdzone 12:00"
+        assert sent[2].data["data"]["tag"] == sent[1].data["data"]["tag"]
+        assert "actions" not in sent[2].data["data"]
+        answers = home.shown("", True)["answers"]
+        assert [(row["name"], bool(row["at"])) for row in answers] == [
+            ("Ala", True),
+            ("Olek", False),
+        ]
+        tap(hass, sent[1])  # drugie kliknięcie nic nie zmienia
+        await hass.async_block_till_done()
+        assert len(sent) == 3
         vars(source)["PL"].last_update_success = False
         clock.tick(timedelta(minutes=31))
         await home.async_tick()
-        assert sent[2].data["title"] == "Próba powiadomień: są problemy"
-        text = sent[2].data["message"]
+        assert sent[3].data["title"] == "Próba powiadomień: są problemy"
+        text = sent[3].data["message"]
         assert "Bez potwierdzenia: Olek" in text
         assert "Brak danych z alarm.gov.pl: cała Polska" in text
         assert "Ala: potwierdzone 12:00" in text
-        assert len(other) == 1  # wynik dostaje tylko jedna osoba
+        # Wynik dostaje tylko jedna osoba, a u drugiej znika przycisk, który już nic nie robi
+        assert [call.data["message"] for call in other[1:]] == ["clear_notification"]
+        assert "answers" not in home.shown("", True)
         clock.tick(timedelta(days=1))
         await home.async_tick()
-        assert len(sent) == 3
+        assert len(sent) == 4
+
+
+async def test_monthly_drill_refused(hass, world):
+    """„Nie teraz” zabiera pytanie z telefonu."""
+    _people, _source, sent, other, _move = world
+    home = await async_get_household(hass)
+    home.drill |= {"on": True, "who": ["person.olek"], "owner": "person.ala"}
+    await home._offer()
+    tap(hass, sent[0], 1)
+    await hass.async_block_till_done()
+    assert (home.test, sent[1].data["message"]) == (None, "clear_notification")
+    assert sent[1].data["data"]["tag"] == sent[0].data["data"]["tag"]
+    # Kto prowadzi, ale sam nie jest sprawdzany, też nie zostaje z przyciskami
+    await home._offer()
+    tap(hass, sent[2])
+    await hass.async_block_till_done()
+    assert sent[3].data["message"] == "clear_notification"
+    assert other[0].data["title"] == "TEST: próba powiadomień"
 
 
 def test_devices_in_blueprint():
