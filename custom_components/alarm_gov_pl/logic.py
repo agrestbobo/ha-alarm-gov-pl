@@ -432,6 +432,70 @@ def includes(teryt: str) -> str | None:
     return f"Także ostrzeżenia dla {more}" if more and teryt != "PL" else None
 
 
+# Wykazy powiatów: aktualny i ten z paczki. Komplet z jednego wystarczy, bo po zmianie
+# podziału RCB i nasz wykaz mogą się chwilę różnić
+_COUNTIES: list[dict[str, set[str]]] = []
+
+
+def set_counties(*lists: Iterable[str]) -> None:
+    """Podaj wykazy powiatów bez miast na prawach powiatu, te dopisujemy sami."""
+    _COUNTIES.clear()
+    for codes in lists:
+        groups: dict[str, set[str]] = {}
+        for code in {*codes, *CITY_COUNTIES}:
+            groups.setdefault(code[:2], set()).add(code)
+        _COUNTIES.append(groups)
+
+
+def whole_voivodeships(codes: list[str]) -> list[str]:
+    """Województwa objęte w całości: własnym kodem albo kompletem powiatów.
+
+    RCB zapisuje to na oba sposoby.
+    """
+    given = set(codes)
+    return [
+        code
+        for code in VOIVODESHIPS
+        if "PL" in given
+        or code in given
+        or any(groups.get(code, {""}) <= given for groups in _COUNTIES)
+    ]
+
+
+OWN = "own"
+
+
+def relation(codes: list[str], teryt: str) -> str:
+    """Na jakim poziomie ostrzeżenie dotyczy obszaru.
+
+    own = dokładnie na jego poziomie, powiat / wojewodztwo / kraj = na poziomie
+    jednostki nad nim, pusty = wcale albo tylko mniejszego miejsca w środku.
+    """
+    known = [code for code in codes if code == "PL" or re.fullmatch(r"\d{2}|\d{4}|\d{6,7}", code)]
+    if not known:
+        return OWN  # nie wiadomo, kogo dotyczy, więc wszystkich
+    whole = whole_voivodeships(known)
+    if len(whole) == len(VOIVODESHIPS):
+        return OWN if teryt == "PL" else SCOPE_COUNTRY
+    if teryt[:2] in whole:
+        return OWN if len(teryt) == 2 else SCOPE_VOIVODESHIP
+    if teryt == "PL" or len(teryt) == 2:
+        return ""
+    county = teryt[:4]
+    # Miasto na prawach powiatu to jedna gmina, więc jej kod też oznacza całe miasto
+    if county in known or (
+        county in CITY_COUNTIES and any(code[:6] == f"{county}01" for code in known)
+    ):
+        return OWN if len(teryt) == 4 else SCOPE_COUNTY
+    return OWN if len(teryt) > 4 and any(code[:6] == teryt[:6] for code in known) else ""
+
+
+def earlier_codes(alert: dict[str, Any], history: list[dict[str, Any]]) -> list[list[str]]:
+    """Kody obszaru z wcześniejszych wersji tego samego ostrzeżenia."""
+    before = set(what_changed(alert, history)["previous_identifiers"])
+    return [entry["codes"] for entry in history if entry["identifier"] in before and "codes" in entry]
+
+
 def coverage(codes: list[str]) -> dict[str, Any]:
     """Zasięg ostrzeżenia, żeby łatwo rozdzielać je na kanały i odbiorców.
 
@@ -440,7 +504,7 @@ def coverage(codes: list[str]) -> dict[str, Any]:
     """
     regions = sorted({code[:2] for code in codes if code[:2] in VOIVODESHIPS})
     counties = {code[:4] for code in codes if len(code) >= 4}
-    if "PL" in codes or len(regions) == len(VOIVODESHIPS):
+    if len(whole_voivodeships(codes)) == len(VOIVODESHIPS):
         scope = SCOPE_COUNTRY
         regions = sorted(VOIVODESHIPS)
     elif not regions:
@@ -617,6 +681,7 @@ def merge_history(
             "replaces": references(alert) or old.get("replaces", []),
             "exercise": is_exercise(alert),
             "event_code": alert.get("eventCode") or old.get("event_code"),
+            "codes": area_codes(alert) or old.get("codes", []),
             **(
                 {
                     key: value

@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import AlarmGovPlError
 from .const import DOMAIN
-from .logic import CITY_COUNTIES, VOIVODESHIPS, area_options
+from .logic import CITY_COUNTIES, VOIVODESHIPS, area_options, set_counties
 from .source import async_get_source
 
 _DATA = f"{DOMAIN}_obszary"
@@ -28,7 +28,8 @@ class Areas:
         """Zacznij od listy z paczki, działa też bez internetu."""
         self._hass = hass
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.obszary")
-        self._counties = bundled
+        self._bundled = self._counties = bundled
+        set_counties(bundled)
         self._next = dt_util.utcnow()
         self._busy = False
 
@@ -36,6 +37,7 @@ class Areas:
         """Wczytaj listę pobraną wcześniej."""
         if saved := await self._store.async_load():
             self._counties = saved["powiaty"]
+            set_counties(self._counties, self._bundled)
             if at := dt_util.parse_datetime(saved["pobrano"]):
                 self._next = at + _REFRESH
 
@@ -63,6 +65,7 @@ class Areas:
                 for code, name in counties.items()
                 if code not in CITY_COUNTIES
             }
+            set_counties(self._counties, self._bundled)
             self._next = now + _REFRESH
             await self._store.async_save(
                 {"pobrano": now.isoformat(), "powiaty": self._counties}

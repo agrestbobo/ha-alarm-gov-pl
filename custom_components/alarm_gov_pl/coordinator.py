@@ -41,6 +41,7 @@ from .const import (
 from .kalibracja import Pace, async_get_pace
 from .koniec import Endings
 from .logic import (
+    OWN,
     TYPE_ALL_CLEAR,
     TYPE_CANCELLED,
     AlertEvent,
@@ -48,6 +49,7 @@ from .logic import (
     area_codes,
     coverage,
     covers,
+    earlier_codes,
     event_colors,
     find_events,
     history_status,
@@ -55,10 +57,12 @@ from .logic import (
     merge_history,
     on_screen,
     rank,
+    relation,
     replaced_at,
     still_active,
     what_changed,
 )
+from .obszary import async_get_areas
 from .source import async_get_source
 from .stan import METER
 from .wykaz import Register, async_get_register
@@ -148,6 +152,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         self.boards = await async_get_boards(self.hass)
         self.pace = await async_get_pace(self.hass)
         self.register = await async_get_register(self.hass)
+        await async_get_areas(self.hass)  # wykaz powiatów, żeby rozpoznać całe województwo
         stored = await self._store.async_load() or {}
         self._seen = stored.get("seen", {})
         self.latest = stored.get("latest")
@@ -287,7 +292,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         newer = replaced_at(self._history)
         return [
             {
-                **{key: value for key, value in entry.items() if key != "replaces"},
+                **{key: value for key, value in entry.items() if key not in ("replaces", "codes")},
                 "status": history_status(entry, now),
                 "replaced_at": newer.get(entry["identifier"]),
             }
@@ -319,6 +324,20 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
 
     def _full(self, alert: dict[str, Any]) -> dict[str, Any]:
         return {**self._details.get(alert["identifier"], {}), **alert}
+
+    def _relations(self, codes: list[str]) -> dict[str, str]:
+        """Kod dodanego obszaru: poziom, na którym ostrzeżenie go dotyczy. Bez pustych."""
+        found = {}
+        for entry in self.hass.config_entries.async_entries(DOMAIN):
+            teryt = entry.data[CONF_TERYT]
+            wider = self.register.wider(teryt) if self.register else None
+            level = relation(codes, teryt)
+            if not level and wider and covers({"geocodes": [{"value": c} for c in codes]}, wider[0]):
+                # Obszaru nie ma już w wykazie, więc lepiej ostrzec o całej okolicy
+                level = OWN
+            if level:
+                found[teryt] = level
+        return found
 
     @callback
     def _publish(
@@ -356,6 +375,8 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "test": test,
         }
         self.latest = data
+        codes = area_codes(full)
+        before = earlier_codes(full, self._history)
         voice = self.pace.voice(data)
         colors = event_colors(event.priority, self.colors.colors)
         payload = {
@@ -365,8 +386,12 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "voice": voice,
             "voice_seconds": self.pace.seconds(voice),
             "voice_pause": self.pace.settings["pause"],
-            "teryt": area_codes(full),
+            "teryt": codes,
             "entry_id": entry_id,
+            # Na jakim poziomie dotyczy każdego dodanego obszaru, teraz i we wcześniejszych
+            # wersjach. Według tego automatyzacje decydują, kogo powiadomić
+            "relations": self._relations(codes),
+            "earlier_relations": [self._relations(item) for item in before],
             "image": self.boards.async_image_url(full["identifier"]),
             "reported_at": (self.boards.async_get(full["identifier"]) or {}).get(
                 "reported_at"
