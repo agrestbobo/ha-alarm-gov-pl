@@ -18,6 +18,7 @@ const BLUEPRINT_NAMES = {
 const { sections, SECTIONS_CSS = "" } = await import(new URL(`sekcje.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
 const { onAgain } = await import(new URL(`adres.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
 const { STYLE_CSS = "", paint } = await import(new URL(`styl.js${new URL(import.meta.url).search}`, import.meta.url).href).catch(() => ({}));
+const load = (name) => import(new URL(`${name}.js${new URL(import.meta.url).search}`, import.meta.url).href);
 const OWN_STORE = "alarm-gov-pl-wlasna-automatyzacja";
 const OFF_STORE = "alarm-gov-pl-celowo-wylaczone";
 const LISTS_STORE = "alarm-gov-pl-listy-bez-zmian";
@@ -100,6 +101,7 @@ h2{font-size:20px;font-weight:700;line-height:1.3;margin:0 0 12px}
 .dot{flex:none;width:12px;height:12px;border-radius:50%;align-self:flex-start;margin-top:4px}
 .muted{color:var(--secondary-text-color);font-size:14px}
 .item b{font-weight:500}
+.entry{display:flex;align-items:center;gap:12px;border:1px solid var(--divider-color);border-radius:12px;padding:10px 14px}.entry.new{border:2px solid var(--primary-color)}.entry .what2{flex:1;min-width:0;overflow-wrap:anywhere}.entry .b{min-height:44px;padding:8px 16px}.bad{color:var(--st-bad,#e53935);font-size:14px}.bad:empty{display:none}.hand{flex:1;min-width:0;opacity:.75}.status>span:nth-child(2){flex:1;min-width:0}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .link{display:flex;align-items:center;gap:10px;margin:12px 0;padding:10px 14px;border:1px solid var(--divider-color);border-radius:12px}.link>.dot{align-self:center;margin:0}.link>.dot+span{flex:1;min-width:0}.link b,.link .muted{display:block}
 .lines{display:grid;margin-bottom:10px}.line{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 0;font:inherit;text-align:left;color:inherit;background:none;border:0;border-bottom:1px solid var(--divider-color);cursor:pointer}.line>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.line .muted{display:block}
@@ -257,12 +259,12 @@ class AlarmGovPlPanel extends HTMLElement {
     this._copies = el("div", { className: "btns" });
     this._silencers = el("div", { className: "colors" });
     const admin = this._hass.user?.is_admin;
-    const test = (level) =>
-      el("button", { className: "b", onclick: () => this._test(level) }, `Próba ${level}`);
-    const list = (kind, add) => [
-      el("button", { className: "b", onclick: async () => { if (kind === "meshcore") await this._checkSetup(); this._go(`/config/automation/dashboard?blueprint=${encodeURIComponent(BLUEPRINTS[kind])}`); } }, "Zmień ustawienia"),
-      kind === "meshcore" ? (this._firstRadio = el("button", { className: "b", onclick: () => this._add(kind) }, add)) : el("button", { className: "b", onclick: () => this._add(kind) }, add),
-    ];
+    const test = (level) => {
+      const button = el("button", { className: "b", onclick: () => this._during(button, "Wysyłam próbę…", () => this._test(level)) }, `Próba ${level}`);
+      return button;
+    };
+    const add = (kind, name) => (this._adders[kind] = el("button", { className: "b wide", type: "button", onclick: () => this._editAuto(kind, null) }, name));
+    this._adders = {};
     const group = (title, text, status, ...buttons) =>
       box(title, el("div", { className: "muted" }, text), status,
         el("div", { className: "btns" }, ...buttons));
@@ -285,15 +287,15 @@ class AlarmGovPlPanel extends HTMLElement {
       const items = [
         { id: "telefony", name: "Telefony", body: [
           group("Telefony", "Kto dostaje ostrzeżenia, o jakich poziomach i jak głośno. Jedna automatyzacja na osobę.", this._status.telefon,
-            ...list("telefon", "+ Dodaj osobę")),
+            add("telefon", "+ Dodaj telefon")),
           group("Dźwięk syreny w telefonie", "Android wybiera dźwięk sam, ustawia się go raz.", null,
             el("a", { className: "b", href: "/alarm_gov_pl/syrena.mp3", download: "syrena.mp3" }, "Pobierz dźwięk"),
             el("button", { className: "b", type: "button", onclick: () => this._explain("syrena") }, "Instrukcja"),
-            el("button", { className: "b", type: "button", onclick: () => this._tryOwn() }, "Próba na moim telefonie")),
+            this._ownTry = el("button", { className: "b", type: "button", onclick: () => this._during(this._ownTry, "Wysyłam próbę…", () => this._tryOwn()) }, "Próba na moim telefonie")),
           this._acks] },
         { id: "dom", name: "Dom", body: [
           group("Alarm w domu", "Syrena na głośnikach, kolorowe światła i czytanie na głos. Jedna automatyzacja na dom.", this._status.dom,
-            ...list("dom", "+ Dodaj alarm")),
+            add("dom", "+ Dodaj alarm")),
           part("Plansza na ekranach", "Przy alarmie w domu zasłoni cały ekran wszędzie, gdzie wybrane konto ma otwartego Home Assistanta, np. na tablecie na ścianie.",
             this._screens, wide("Pokaż próbną planszę (bez syreny)", () => this._sampleBoard())),
           part("Kto może wyciszyć alarm", "Zaznaczone konta mają przycisk „Wycisz alarm w domu” na zakładce Mapa, a podczas alarmu także na karcie z mapą. Nowe konta mają go od razu, administrator zawsze. „Potwierdzam” na własnym telefonie działa zawsze.",
@@ -301,7 +303,7 @@ class AlarmGovPlPanel extends HTMLElement {
         { id: "czytanie", name: "Czytanie na głos", body: [this._pace = el("div")] },
         { id: "meshcore", name: "Radio", body: [
           group("Radio", "Ostrzeżenia na kanały MeshCore i Meshtastic. Na publiczne po pytaniu na telefonie, na prywatne także od razu. Na jednym kanale publicznym powinna nadawać jedna osoba, więc najpierw zapytaj na nim albo poobserwuj, czy ktoś już to robi.", el("div", {}, this._link = el("div", { className: "link", hidden: true }), this._status.meshcore),
-            ...list("meshcore", "+ Dodaj kanały")),
+            add("meshcore", "+ Dodaj radio")),
           this._radio = el("div")] },
         { id: "domownicy", name: "Czy jesteś bezpieczny?", body: [this._safety, this._drill, this._persons] },
         { id: "integracja", name: "Integracja", body: [
@@ -940,6 +942,13 @@ class AlarmGovPlPanel extends HTMLElement {
     }
   }
 
+  // Napis na przycisku, dopóki coś trwa
+  async _during(button, text, run) {
+    const before = button.textContent;
+    button.disabled = true; button.textContent = text;
+    try { await run(); } finally { button.disabled = false; button.textContent = before; }
+  }
+
   // mine = tylko moje telefony, bez tego tylko dom
   async _silence(mine = false) {
     try {
@@ -969,15 +978,89 @@ class AlarmGovPlPanel extends HTMLElement {
       source_url: `${BLUEPRINT_URL}${kind}.yaml`, allow_override: true });
   }
 
-  async _add(kind) {
+  // Obszary z integracji, z nazwami jednostek nad nimi
+  _places() {
+    const names = this._units ||= {};
+    const codes = Object.fromEntries(this._ids().map((id) => [this._hass.entities[id].device_id, this._hass.states[id]?.attributes.teryt]).filter(([device, teryt]) => device && teryt));
+    return this._ids().filter((id) => id.startsWith("event.") && codes[this._hass.entities[id].device_id]).map((entity) => {
+      const device = this._hass.entities[entity].device_id, info = this._hass.devices[device] || {}, teryt = codes[device];
+      return { entity, teryt, name: (info.name_by_user || info.name || entity).replace(/^Ostrzeżenia /, ""), powiat: names[teryt.slice(0, 4)], wojewodztwo: names[teryt.slice(0, 2)]?.replace(/^województwo /, "") };
+    }).sort((a, b) => areaSize(a.teryt) - areaSize(b.teryt) || a.name.localeCompare(b.name, "pl"));
+  }
+
+  // Listy do formularzy, zawsze świeże
+  _look() {
+    const by = (a, b) => a.name.localeCompare(b.name, "pl", { numeric: true }), { devices, entities, states } = this._hass;
+    return {
+      places: this._places(),
+      phones: Object.values(devices).filter((device) => (device.identifiers || []).some(([domain]) => domain === "mobile_app")).map((device) => ({ id: device.id, name: device.name_by_user || device.name || device.id })).sort(by),
+      nodes: Object.keys(states).filter((id) => id.startsWith("select.") && id.includes("meshcore") && (states[id].attributes.options || []).some((option) => / \(\d{1,3}\)$/.test(option))).map((id) => ({ id, name: devices[entities[id]?.device_id]?.name || states[id].attributes.friendly_name || id })).sort(by),
+      things: (domains) => Object.keys(states).filter((id) => domains.includes(id.split(".")[0]) && !entities[id]?.hidden && !entities[id]?.entity_category).map((id) => ({ id, name: states[id].attributes.friendly_name || id })).sort(by),
+    };
+  }
+
+  // Formularz telefonu, domu albo radia pod nazwą automatyzacji. entity = null: nowa
+  async _editAuto(kind, entity) {
+    if (this._old?.some(([name]) => name === kind)) { this._toast("Najpierw kliknij „Zaktualizuj schematy” na górze Ustawień"); return; }
     try {
+      const { Form, FORM_CSS } = await load("formularz");
+      this._formStyle ||= this.shadowRoot.appendChild(el("style", {}, FORM_CSS));
+      const id = entity && this._hass.states[entity]?.attributes.id, path = id && `config/automation/config/${id}`;
+      const config = path ? await this._hass.callApi("GET", path) : null, input = config?.use_blueprint?.input || {};
+      const close = () => { this._form = null; this._renderSetup(); };
+      const form = new Form({ el, kind, alias: config?.alias, input, fresh: !entity, look: () => this._look(), close,
+        addArea: () => window.open("/config/integrations/integration/alarm_gov_pl", "_blank"),
+        edit: entity && (() => this._go(`/config/automation/edit/${id}`)),
+        save: async (alias, next) => { await this._saveAuto(kind, path, config, next); this._toast("Zapisane w automatyzacji"); this._form = null; await this._checkSetup(); if (kind === "meshcore" && !entity) this._openRow(this._hass.states[this._used.meshcore[0]]?.attributes.id, null); },
+        remove: entity && (async () => { await this._hass.callApi("DELETE", path); await this._until(async () => !(await this._related(kind)).includes(entity)); this._form = null; await this._checkSetup(); }) });
+      this._form = { kind, entity, form };
+      this._edit = null;
+      this._renderSetup();
+      form.node.scrollIntoView({ block: "nearest" });
+    } catch (err) { this._toast(`Nie udało się otworzyć: ${err.body?.message || err.message}`); }
+  }
+
+  // Home Assistant wczytuje automatyzację chwilę po zapisie, więc czekamy, aż ją zobaczy
+  async _until(check) {
+    for (let n = 0; n < 15; n += 1) {
+      if (await check()) return;
+      await new Promise((done) => setTimeout(done, 400));
+    }
+  }
+
+  async _related(kind) { return (await this._hass.callWS({ type: "search/related", item_type: "automation_blueprint", item_id: BLUEPRINTS[kind] })).automation || []; }
+
+  async _saveAuto(kind, path, before, input) {
+    const next = { ...input };
+    if (kind === "meshcore") {
+      const { nodes } = this._look();
+      if (![next.lista_kanalow ?? []].flat().length && nodes.length === 1) next.lista_kanalow = [nodes[0].id];
+      next.pary ??= [];
+      if (!next.pamiec) next.pamiec = await this._memory();
+    }
+    if (!path) {
       const saved = await this._hass.callWS({ type: "blueprint/list", domain: "automation" });
       if (!saved[BLUEPRINTS[kind]]) await this._saveBlueprint(kind, await this._bundled(kind));
-      this._toast(`Wybierz z listy „${BLUEPRINT_NAMES[kind]}”`);
-      this._go("/config/blueprint/dashboard");
-    } catch (err) {
-      this._toast(`Nie udało się dodać schematu: ${err.message}`);
+      const taken = new Set(Object.values(this._hass.states).map((state) => state.attributes.friendly_name)), start = { telefon: `Ostrzeżenia na telefon: ${next.kto}`, dom: "Alarm w domu", meshcore: "Ostrzeżenia na radio" }[kind];
+      let alias = start;
+      for (let n = 2; taken.has(alias); n += 1) alias = `${start} ${n}`;
+      const count = (await this._related(kind)).length;
+      await this._hass.callApi("POST", `config/automation/config/${Date.now()}`, { alias, description: "", use_blueprint: { path: BLUEPRINTS[kind], input: next } });
+      await this._until(async () => (await this._related(kind)).length > count);
+      return;
     }
+    const now = await this._hass.callApi("GET", path);
+    if (JSON.stringify(now.use_blueprint) !== JSON.stringify(before.use_blueprint)) throw new Error("ktoś w tym czasie zmienił tę automatyzację. Kliknij „Anuluj” i otwórz ją jeszcze raz.");
+    await this._hass.callApi("POST", path, { ...now, use_blueprint: { ...now.use_blueprint, input: next } });
+  }
+
+  // Pomocnik, w którym schemat radiowy pamięta, co i dokąd wysłał
+  async _memory() {
+    const made = await this._hass.callWS({ type: "input_text/create", name: "Ostrzeżenia na radio, pamięć wysłanych", max: 255, icon: "mdi:radio-tower" });
+    let found;
+    await this._until(async () => (found = (await this._hass.callWS({ type: "config/entity_registry/list" })).find((item) => item.platform === "input_text" && item.unique_id === made.id)));
+    if (!found) throw new Error("Home Assistant nie utworzył pomocnika na pamięć wysłanych");
+    return found.entity_id;
   }
 
   // Które automatyzacje korzystają ze schematów i czy schematy są aktualne
@@ -998,9 +1081,19 @@ class AlarmGovPlPanel extends HTMLElement {
         else if (kind === "meshcore" && version === schemaVersion(yaml) && this._lists[1].length && listsOf(saved[BLUEPRINTS[kind]].metadata) !== JSON.stringify(this._lists)) {
           lists = yaml; // ta sama wersja, tylko nowe obszary albo kanały
         }
-        const found = await this._hass.callWS({ type: "search/related", item_type: "automation_blueprint", item_id: BLUEPRINTS[kind] });
-        used[kind] = found.automation || [];
+        used[kind] = await this._related(kind);
       }
+      // null = automatyzacja z pliku, której strona nie zapisze
+      const configs = {};
+      await Promise.all(Object.values(used).flat().map(async (entity) => {
+        const id = this._hass.states[entity]?.attributes.id;
+        configs[entity] = id ? await this._hass.callApi("GET", `config/automation/config/${id}`).catch((err) => (err.status_code === 404 ? null : undefined)) : null;
+      }));
+      this._configs = configs;
+      this._byHand = await this._hass.callWS({ type: "alarm_gov_pl/changed_by_hand" }).catch(() => []);
+      const units = await this._hass.callWS({ type: "alarm_gov_pl/areas" }).catch(() => []);
+      this._units = Object.fromEntries(units.map((name) => [/\((PL|\d+)\)$/.exec(name)?.[1], name.replace(/,? ?\((PL|\d+)\)$/, "").replace(/,.*$/, "")]));
+      this._tools ||= await load("formularz");
       this._regions = (saved[BLUEPRINTS.meshcore]?.metadata?.input?.regiony?.selector?.object?.fields?.region?.selector?.select?.options || []).map((item) => (item.value ? item : { value: item, label: item }));
       this._old = old;
       this._newLists = lists;
@@ -1030,27 +1123,74 @@ class AlarmGovPlPanel extends HTMLElement {
 
   _drawRows() {
     const how = { pytaj: "po pytaniu", samo: "po pytaniu, P1 także bez odpowiedzi", "od razu": "od razu" };
-    const rows = this._rows || [], autos = this._used?.meshcore || [], edit = this._edit;
-    this._firstRadio.hidden = autos.length > 0; // następne wiersze dodaje się w spisie
-    if (!rows.length && !autos.length) { this._radio.replaceChildren(); return; }
-    const line = (row) => (edit?.id === row.id && edit.at === row.at ? edit.node
-      : el("button", { className: "line", type: "button", onclick: () => this._openRow(row.id, row.at) },
-        el("span", {}, el("b", {}, row.area.replace(/ \((PL|\d+)\)$/, "")), el("span", { className: `net ${row.net}` }, row.net === "meshtastic" ? "Meshtastic" : "MeshCore"),
-          el("span", { className: "muted" }, [row.channel, row.levels.join(", "), how[row.how] || row.how].join(" · "))), el("span", { "aria-hidden": "true" }, "›")));
+    const rows = this._rows || [], autos = this._used?.meshcore || [], edit = this._edit, form = this._form?.kind === "meshcore" && this._form, look = this._look(), old = this._oldRadio();
+    this._adders.meshcore.parentNode.hidden = autos.length > 0 || !!form; // następne wiersze dodaje się w spisie
+    if (!autos.length) { this._radio.replaceChildren(...(form ? [box("Nowe radio", form.form.node)] : [])); return; }
+    const codeOf = (area) => /(PL|\d{2,7})\)?\s*$/.exec(area)?.[1];
+    const about = (row) => {
+      if (old.includes(row.id) || !row.switches) return "";
+      const place = look.places.find((item) => item.teryt === codeOf(row.area));
+      return place ? this._tools.switchText(row.switches, place.teryt) : "";
+    };
+    const lost = (row) => !old.includes(row.id) && row.switches && !look.places.some((item) => item.teryt === codeOf(row.area));
+    const line = (row) => {
+      const mine = edit?.id === row.id && edit.at === row.at;
+      if (mine && !this._saving) return edit.node;
+      return el("div", { className: `entry${mine ? " new" : this._saving ? " waits" : ""}` },
+        el("div", { className: "what2" }, el("b", {}, row.area.replace(/ \((PL|\d+)\)$/, "")), el("span", { className: `net ${row.net}` }, row.net === "meshtastic" ? "Meshtastic" : "MeshCore"),
+          el("div", { className: "muted" }, [row.channel, row.levels.join(", "), how[row.how] || row.how, about(row)].filter(Boolean).join(" · ")),
+          lost(row) ? el("div", { className: "bad" }, "Tego obszaru nie ma w integracji, więc nic tu nie przyjdzie.") : null,
+          mine ? el("div", { className: "busy", role: "status" }, "Zapisuję w automatyzacji…") : null),
+        mine ? null : el("button", { className: "b", type: "button", ariaLabel: `Zmień: ${row.area}, ${row.channel}`, disabled: !!this._saving, onclick: () => this._openRow(row.id, row.at) }, "Zmień"));
+    };
     const ids = autos.map((id) => this._hass.states[id]?.attributes.id).filter(Boolean);
-    this._radio.replaceChildren(el("section", { className: "st-box" },
-      el("h3", { className: "st-bar" }, el("span", {}, "Co na jaki kanał"), ids.length ? el("button", { className: "b", type: "button", ariaLabel: "Dodaj wiersz", onclick: () => this._openRow(ids[0], null) }, "+ Dodaj") : null),
-      edit?.at === null ? edit.node : null,
-      el("div", { className: "lines" }, ...rows.map(line)),
-      el("div", { className: "muted" }, rows.length ? "Kliknij wiersz, żeby go zmienić. Telefony, limity i resztę zmienisz w automatyzacji." : "Nie ma jeszcze żadnego wiersza, więc nic nie jest nadawane.")));
+    const fresh = edit?.at === null ? (this._saving ? el("div", { className: "entry new" }, el("div", { className: "busy", role: "status" }, "Zapisuję w automatyzacji…")) : edit.node) : null;
+    this._radio.replaceChildren(
+      ...old.map((id) => this._switchRules(id, look)),
+      el("section", { className: "st-box" },
+        el("h3", { className: "st-bar" }, el("span", {}, "Co na jaki kanał"), ids.length ? el("button", { className: "b", type: "button", ariaLabel: "Dodaj wiersz", disabled: !!this._saving, onclick: () => this._openRow(ids[0], null) }, "+ Dodaj") : null),
+        ...[fresh, ...rows.map(line)].filter(Boolean),
+        rows.length || fresh ? "" : el("div", { className: "muted" }, "Nie ma jeszcze żadnego wiersza, więc nic nie jest nadawane.")));
+  }
+
+  // Automatyzacje radiowe sprzed 0.26, numery
+  _oldRadio() {
+    return (this._used?.meshcore || []).filter((entity) => this._tools?.isOld("meshcore", this._configs?.[entity]?.use_blueprint?.input)).map((entity) => this._hass.states[entity]?.attributes.id).filter(Boolean);
+  }
+
+  // Przejście całej automatyzacji radiowej na nowe zasady
+  _switchRules(id, look) {
+    const entity = this._used.meshcore.find((item) => this._hass.states[item]?.attributes.id === id), config = this._configs[entity], input = config.use_blueprint.input;
+    const codeOf = (area) => /(PL|\d{2,7})\)?\s*$/.exec(area || "")?.[1], placeOf = (row) => look.places.find((item) => item.teryt === codeOf(row.obszar));
+    const gone = [...new Set(input.pary.filter((row) => !placeOf(row)).map((row) => row.obszar.replace(/ \((PL|\d+)\)$/, "")))];
+    const why = el("div", { className: "bad", role: "alert" });
+    const button = el("button", { className: "b", type: "button", disabled: gone.length > 0, onclick: () => this._during(button, "Zapisuję w automatyzacji…", async () => {
+      try {
+        const pary = input.pary.map((row) => ({ ...row, ...this._tools.withSwitches({}, placeOf(row).teryt) }));
+        await this._saveAuto("meshcore", `config/automation/config/${id}`, config, { ...input, zrodlo: "", pary });
+        this._toast("Zapisane w automatyzacji");
+        await this._reloadRows((rows) => rows.every((row) => row.id !== id || row.switches));
+        await this._checkSetup();
+      } catch (err) { why.textContent = `Nie udało się: ${err.body?.message || err.message}`; }
+    }) }, "Przejdź na nowe zasady");
+    return box("Działa po staremu", el("div", { className: "muted" }, "Kanał dostaje też ostrzeżenia dla mniejszych miejsc, które leżą w jego obszarze. Według nowych zasad dostaje tylko ostrzeżenia dla swojego obszaru i dla większych, które włączysz."),
+      gone.length ? el("div", {}, `Najpierw dodaj w integracji: ${gone.join(", ")}.`) : null, why,
+      el("div", { className: "btns" }, button, gone.length ? el("button", { className: "b", type: "button", onclick: () => window.open("/config/integrations/integration/alarm_gov_pl", "_blank") }, "+ Dodaj obszar w integracji") : null));
+  }
+
+  // Czytamy wiersze, aż będzie w nich to, co zapisane
+  async _reloadRows(good) {
+    await this._until(async () => { const { rows = [] } = await this._hass.callWS({ type: "alarm_gov_pl/radio_rows" }); return good(rows); });
+    await this._loadRadio();
   }
 
   // at = null: nowy wiersz
   async _openRow(id, at) {
+    if (this._saving || !id) return;
     if (this._old?.some(([kind]) => kind === "meshcore")) { this._toast("Najpierw kliknij „Zaktualizuj schematy” na górze Ustawień"); return; }
     const path = `config/automation/config/${id}`, turn = this._turnRow = {};
     try {
-      const [{ editor, inputsOf, markOf }, config] = await Promise.all([import(new URL(`kanaly.js${new URL(BASE).search}`, BASE).href), this._hass.callApi("GET", path)]);
+      const [{ editor, inputsOf, markOf }, tools, config] = await Promise.all([load("kanaly"), load("formularz"), this._hass.callApi("GET", path)]);
       if (turn !== this._turnRow) return; // w tym czasie kliknięto inny wiersz
       const seen = this._rows.find((row) => row.id === id && row.at === at), row = inputsOf(config)?.pary?.[at];
       // Automatyzacja bez schematu albo zmieniona po wczytaniu strony
@@ -1061,17 +1201,22 @@ class AlarmGovPlPanel extends HTMLElement {
         const now = await this._hass.callApi("GET", path).catch((err) => { throw new Error(`Nie udało się odczytać automatyzacji: ${err.body?.message || err.message || "brak połączenia"}`); });
         if (markOf(now) !== mark) throw new Error("Ktoś w tym czasie zmienił tę automatyzację. Kliknij „Anuluj” i otwórz wiersz jeszcze raz.");
         // Wszystko poza wierszami i regionami bierzemy z tego, co jest teraz
-        const input = { ...inputsOf(now), pary: inputsOf(next).pary, ...(inputsOf(next).regiony ? { regiony: inputsOf(next).regiony } : {}) };
+        const input = { ...inputsOf(now), pary: inputsOf(next).pary, ...("zrodlo" in inputsOf(now) ? { zrodlo: inputsOf(next).zrodlo } : {}), ...(inputsOf(next).regiony ? { regiony: inputsOf(next).regiony } : {}) };
         await this._hass.callApi("POST", path, { ...now, use_blueprint: { ...now.use_blueprint, input } }).catch((err) => { throw new Error(`Nie udało się zapisać: ${err.body?.message || err.message || "brak połączenia"}`); });
+        const wanted = JSON.stringify(input.pary.map((item) => [item.obszar, item.kanal, item.poziomy, item.wysylanie || "pytaj", item.powiat, item.wojewodztwo, item.kraj]));
+        await this._reloadRows((rows) => JSON.stringify(rows.filter((item) => item.id === id).map((item) => [item.area, item.channel, item.levels, item.how, item.switches?.powiat, item.switches?.wojewodztwo, item.switches?.kraj])) === wanted);
         this._toast("Zapisane w automatyzacji");
-        this._edit = null;
-        await this._loadRadio();
-        setTimeout(() => this._loadRadio(), 1500); // Home Assistant wczytuje automatyzację chwilę po zapisie
+      };
+      const saving = async (next) => {
+        this._saving = true; this._drawRows();
+        try { await save(next); this._edit = null; } finally { this._saving = false; this._drawRows(); }
       };
       const autos = (this._used?.meshcore || []).map((entity) => this._hass.states[entity]).filter((state) => state?.attributes.id);
       const others = at === null && autos.length > 1 ? el("label", {}, "Automatyzacja", el("select", { onchange: (ev) => this._openRow(ev.target.value, null) }, ...autos.map((state) => el("option", { value: state.attributes.id, selected: state.attributes.id === id }, state.attributes.friendly_name)))) : null;
       const channels = [...nodeChannels(this._hass.states).map((name) => ({ net: "meshcore", name, open: /^(#|public$)/i.test(name) })), ...(this._mesh || []).map((item) => ({ net: "meshtastic", ...item }))];
-      this._edit = { id, at, node: editor({ el, config, at, channels, areas: this._lists?.[0] || [], regions: this._regions || [], save, close, others }) };
+      this._form = null;
+      this._edit = { id, at, node: editor({ el, config, at, channels, areas: this._lists?.[0] || [], regions: this._regions || [], save: saving, close, others, ...(tools.isOld("meshcore", inputsOf(config)) ? {} : {
+        places: this._places(), start: (place) => tools.withSwitches({}, place.teryt), switches: (item, place, change) => tools.switchRows(el, item, place, change), addArea: () => window.open("/config/integrations/integration/alarm_gov_pl", "_blank") }) }) };
       this._drawRows();
       this._edit.node.scrollIntoView({ block: "nearest" });
     } catch (err) {
@@ -1185,23 +1330,32 @@ class AlarmGovPlPanel extends HTMLElement {
     for (const [kind, ids] of Object.entries(this._used)) {
       this._status[kind].replaceChildren(...ids.flatMap((id) => {
         const state = this._hass.states[id], broken = !["on", "off"].includes(state?.state);
-        const link = el("button", { className: "status", title: "Otwórz ustawienia", onclick: () => this._go(`/config/automation/edit/${state?.attributes.id}`) },
+        const config = this._configs?.[id], open = this._form?.entity === id, locked = config === null;
+        const about = locked ? "ustawiona w pliku, ta strona jej nie zmieni" : config?.use_blueprint ? this._tools.describe(kind, config.use_blueprint.input || {}, this._look()) : "";
+        const link = el("button", { className: "status", type: "button", onclick: () => (locked ? this._go(`/config/automation/dashboard`) : open ? this._form.form.close() : this._editAuto(kind, id)) },
           el("span", { className: "dot", style: `background:${broken ? "#e53935" : on(id) ? "#43a047" : "#fb8c00"}` }),
-          el("span", {}, name(id), ...(broken ? [": ", el("b", {}, "nie działa, sprawdź ustawienia")] : [])));
-        if (broken) return [link];
+          el("span", {}, name(id), ...(broken ? [": ", el("b", {}, "nie działa, sprawdź ustawienia")] : []), about ? el("div", { className: "muted" }, about) : null), locked ? null : el("span", { ariaHidden: "true" }, open ? "▴" : "▾"));
+        link.ariaExpanded = String(!!open);
+        const inside = open ? [this._form.form.node] : [];
+        if (broken) return [link, ...inside];
         const ask = (value) => { this._asking = value; this._renderSetup(); };
         const toggle = el("input", { type: "checkbox", className: "sw", checked: on(id), onchange: () => (on(id) ? ask(id) : this._turn(id, true)) });
         toggle.setAttribute("role", "switch");
         toggle.setAttribute("aria-label", name(id));
         const row = el("div", { className: "auto" }, link, toggle);
         const meant = this._remembered(OFF_STORE) || [];
-        if (!on(id) && meant.includes(id)) return [row, this._again("wyłączona celowo", OFF_STORE, meant.filter((other) => other !== id))];
-        if (this._asking !== id || !on(id)) return [row];
+        if (!on(id) && meant.includes(id)) return [row, ...inside, this._again("wyłączona celowo", OFF_STORE, meant.filter((other) => other !== id))];
+        if (this._asking !== id || !on(id)) return [row, ...inside];
         return [row, el("div", { className: "ask", role: "alert" }, `Wyłączyć? ${OFF_WARNINGS[kind]}`,
           el("div", { className: "btns" }, el("button", { className: "b", onclick: () => this._turn(id, false) }, "Wyłącz"),
-            el("button", { className: "b", onclick: () => ask(null) }, "Anuluj")))];
-      }));
+            el("button", { className: "b", onclick: () => ask(null) }, "Anuluj"))), ...inside];
+      }), ...(this._byHand || []).filter((item) => item.kind === kind).map(({ entity_id: id }) => el("div", { className: "auto" }, el("div", { className: "hand" }, name(id), el("div", { className: "muted" }, "Zmieniona ręcznie, tej strona nie ustawia.")),
+        el("button", { className: "b", type: "button", onclick: () => this._go(`/config/automation/edit/${this._hass.states[id]?.attributes.id}`) }, "Otwórz automatyzację"))),
+      ...(kind !== "meshcore" && this._form?.kind === kind && !this._form.entity ? [this._form.form.node] : []));
+      if (kind !== "meshcore") this._adders[kind].parentNode.hidden = this._form?.kind === kind && !this._form.entity;
     }
+    this._form?.form.tick();
+    if (this._radio && this._rows) this._drawRows();
 
     const cards = [];
     const notice = (title, text, ...buttons) => cards.push(el("section", { className: "card notice" },
@@ -1210,8 +1364,8 @@ class AlarmGovPlPanel extends HTMLElement {
     const phones = this._used.telefon;
     if (!phones.length && !this._remembered(OWN_STORE)) {
       notice("Nikt nie dostaje jeszcze powiadomień",
-        `Ostrzeżenia widać na razie tylko tutaj. Kliknij „Dodaj telefon”, wybierz z listy „${BLUEPRINT_NAMES.telefon}”, wskaż telefon i obszar, potem zapisz.`,
-        el("button", { className: "b", onclick: () => this._add("telefon") }, "Dodaj telefon"),
+        `Ostrzeżenia widać na razie tylko tutaj. Kliknij „Dodaj telefon”, wybierz telefon i obszar, potem zapisz.`,
+        el("button", { className: "b", onclick: () => { this._show("Ustawienia"); this._sections?.show("telefony"); this._editAuto("telefon", null); } }, "Dodaj telefon"),
         el("button", { className: "b", onclick: () => this._remember(OWN_STORE, 1) }, "Mam własną automatyzację"));
     }
     if (!phones.length && this._remembered(OWN_STORE)) this._status.telefon.replaceChildren(this._again("Masz własną automatyzację", OWN_STORE));
@@ -1266,9 +1420,9 @@ class AlarmGovPlPanel extends HTMLElement {
       } }, "Zaktualizuj listy");
       notice("Zmieniła się lista obszarów lub kanałów",
         "Schemat MeshCore pokazuje do wyboru starą listę. Wybrane przez Ciebie obszary i kanały działają dalej.", button,
-        el("button", { className: "b", onclick: () => this._remember(LISTS_STORE, lists) }, "Zostaw bez zmian"));
+        el("button", { className: "b", onclick: () => this._remember(LISTS_STORE, lists) }, "Pomiń"));
     }
-    if (this._newLists && this._remembered(LISTS_STORE) === lists) this._status.meshcore.append(this._again("Zmieniona lista obszarów lub kanałów, zostawiona bez zmian", LISTS_STORE));
+    if (this._newLists && this._remembered(LISTS_STORE) === lists) this._status.meshcore.append(this._again("Zmieniona lista obszarów lub kanałów, pominięta", LISTS_STORE));
     this._sectionStates();
     this._setup.replaceChildren(...cards);
     this._setup.hidden = !cards.length;

@@ -4,6 +4,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
+import re
 import threading
 import unittest
 
@@ -30,6 +31,7 @@ const hass = {
   entities: { "sensor.a": { platform: "alarm_gov_pl", entity_id: "sensor.a", device_id: "d" } },
   states: { "sensor.a": { state: "0", attributes: { alerts: [], teryt: "1261", history: [], acknowledgements: [] } } },
   callWS: async ({ type }) => { if (type in answers) return structuredClone(answers[type]); throw new Error(type); },
+  callApi: async () => ({}),
 };
 // Tak robi Home Assistant: element i dane są, zanim plik strony się wczyta
 const panel = document.createElement("alarm-gov-pl-panel");
@@ -80,7 +82,7 @@ class PanelTest(unittest.TestCase):
         page.on("pageerror", lambda err: errors.append(str(err)))
         self.addCleanup(lambda: self.assertEqual(errors, []))
         page.goto(f"http://127.0.0.1:{self.server.server_port}/?{query}")
-        page.wait_for_function("window.ready")
+        page.wait_for_function("window.ready && panel._used")
         return page
 
     def test_page_opens_when_the_file_loads_late(self):
@@ -246,7 +248,7 @@ class PanelTest(unittest.TestCase):
         page.once("dialog", lambda dialog: dialog.dismiss())
         notice.get_by_role("button", name="Zaktualizuj listy").click()
         self.assertEqual(page.evaluate("saved.length"), 0)
-        notice.get_by_role("button", name="Zostaw bez zmian").click()
+        notice.get_by_role("button", name="Pomiń").click()
         notice.wait_for(state="detached")
         page.evaluate("setLists(['Rodzina', '#nowy'])")
         self.assertEqual(notice.count(), 0)
@@ -359,9 +361,9 @@ class PanelTest(unittest.TestCase):
         """Zmiana, dodanie i usunięcie wiersza zmienia w automatyzacji tylko wiersze i regiony."""
         for width in (1280, 390):
             page = self.open("mesh", width)
-            page.evaluate("""() => {
+            page.evaluate("""async () => {
               window.auto = { id: "7", alias: "Radio", mode: "parallel", use_blueprint: { path: "x/meshcore.yaml", input: {
-                telefony: ["a"], regiony: [{ kanal: "#poznan", region: "wlkp" }],
+                telefony: ["a"], zrodlo: "event.a", regiony: [{ kanal: "#poznan", region: "wlkp" }],
                 pary: [{ obszar: "Poznań (3064)", kanal: "#poznan", poziomy: ["P1"], wysylanie: "samo", minuty: 5 },
                   { obszar: "powiat poznański (3021)", kanal: "#Poznan", poziomy: ["P1"], wysylanie: "pytaj", cos: 1 }] } } };
               window.posts = [];
@@ -378,13 +380,15 @@ class PanelTest(unittest.TestCase):
               panel._mesh = [{ name: "Dom", open: false }];
               panel._lists = [["cała Polska (PL)", "województwo wielkopolskie (30)", "Poznań (3064)", "powiat poznański (3021)"], []];
               panel._regions = [{ value: "wlkp", label: "wlkp (wielkopolskie)" }, { value: "pl", label: "pl (cała Polska)" }];
+              panel._old = [];
+              panel._tools = await import("/custom_components/alarm_gov_pl/frontend/formularz.js?v=1.2.3");
               panel._used = { telefon: [], dom: [], meshcore: ["automation.radio"] };
               return panel._loadRadio();
             }""")
             page.get_by_role("button", name="Ustawienia", exact=True).click()
             page.locator(".secs>button", has_text="Radio").click()
-            self.assertFalse(page.get_by_role("button", name="+ Dodaj kanały").is_visible())
-            page.locator(".line:visible").first.click()
+            self.assertFalse(page.get_by_role("button", name="+ Dodaj radio").is_visible())
+            page.locator(".entry:visible .b").first.click()
             form = page.locator(".kedit")
             form.wait_for()
             self.assertTrue(form.get_by_role("radio", name="Od razu").is_disabled())
@@ -425,7 +429,7 @@ class PanelTest(unittest.TestCase):
             self.assertEqual((row["siec"], row["kanal"], row["wysylanie"]), ("meshtastic", "Dom", "od razu"))
 
             # Cudza zmiana w tym czasie: nic nie nadpisujemy
-            page.locator(".line:visible").first.click()
+            page.locator(".entry:visible .b").first.click()
             form.wait_for()
             page.evaluate("window.auto.use_blueprint.input.pary[1].poziomy = ['P1', 'P2', 'P3']")
             form.get_by_role("button", name="P3").click()
@@ -435,7 +439,7 @@ class PanelTest(unittest.TestCase):
             form.get_by_role("button", name="Anuluj").click()
 
             # Usunięcie pyta drugi raz
-            page.locator(".line:visible", has_text="Dom").click()
+            page.locator(".entry:visible", has_text="Dom").locator(".b").click()
             form.get_by_role("button", name="Usuń wiersz").click()
             self.assertEqual(page.evaluate("window.posts.length"), 2)
             form.get_by_role("button", name="Na pewno usunąć?").click()
@@ -446,11 +450,13 @@ class PanelTest(unittest.TestCase):
         """Podgląd wierszy radiowych z oznaczeniem sieci."""
         for width in (1280, 390):
             page = self.open("mesh", width)
-            page.evaluate("""() => {
+            page.evaluate("""async () => {
               answers["alarm_gov_pl/radio_rows"] = { queue: { state: "ok", since: null }, rows: [
                 { id: "7", area: "powiat słupecki (3023)", net: "meshcore", channel: "#slupca", levels: ["P1", "P2"], how: "pytaj" },
                 { id: "7", area: "Poznań (3064)", net: "meshtastic", channel: "Dom", levels: ["P1"], how: "od razu" }] };
               panel._checkSetup = async () => {};
+              panel._old = [];
+              panel._tools = await import("/custom_components/alarm_gov_pl/frontend/formularz.js?v=1.2.3");
               panel._used = { telefon: [], dom: [], meshcore: ["automation.radio"] };
               return panel._loadRadio();
             }""")
@@ -470,13 +476,226 @@ class PanelTest(unittest.TestCase):
             # Podgląd wierszy to nie lista obszarów, których nie ma już w wykazie
             page.evaluate("panel._registerKey = ''; panel._renderRegister()")
             self.assertEqual(page.locator("text=nie ma już w wykazie").count(), 0)
-            lines = page.locator(".line:visible")
+            lines = page.locator(".entry:visible")
             self.assertEqual(lines.locator(".net").all_text_contents(), ["MeshCore", "Meshtastic"])
             self.assertIn("Poznań", lines.nth(1).text_content())
             self.assertIn("Dom · P1 · od razu", lines.nth(1).text_content())
             self.assertNotIn("3064", lines.nth(1).text_content())
             if os.environ.get("SHOTS"):
                 page.screenshot(path=f"{os.environ['SHOTS']}/alerty_radio_{width}.png")
+
+    # Home Assistant na niby: zapisane automatyzacje, obszary z integracji i telefony
+    HOME = """async (autos) => {
+      window.autos = autos; window.posts = [];
+      const hass = panel._hass, entity = (id) => `automation.a${id}`;
+      const place = (key, name, teryt) => {
+        hass.devices[key] = { id: key, name: `Ostrzeżenia ${name}` };
+        for (const id of [`event.${key}`, `sensor.${key}`]) hass.entities[id] = { platform: "alarm_gov_pl", entity_id: id, device_id: key };
+        hass.states[`event.${key}`] = { state: "", attributes: {} };
+        hass.states[`sensor.${key}`] = { state: "0", attributes: { alerts: [], teryt, history: [], acknowledgements: [] } };
+      };
+      window.place = place;
+      delete hass.entities["sensor.a"]; delete hass.states["sensor.a"];
+      place("poznan", "Poznań", "3064"); place("pcim", "Pcim", "1209042"); place("polska", "cała Polska", "PL");
+      for (const [id, name] of [["tel1", "S26 Robert"], ["tel2", "S22 Agnieszka"]]) hass.devices[id] = { id, name, identifiers: [["mobile_app", id]] };
+      for (const [id, name] of [["light.salon", "Salon"], ["light.kuchnia", "Kuchnia"], ["media_player.salon", "Głośnik w salonie"], ["switch.lampka", "Lampka"], ["tts.glos", "Głos"]]) hass.states[id] = { state: "off", attributes: { friendly_name: name } };
+      const refresh = () => {
+        for (const id of Object.keys(hass.states).filter((item) => item.startsWith("automation."))) delete hass.states[id];
+        for (const [id, config] of Object.entries(window.autos)) hass.states[entity(id)] = { state: "on", attributes: { id, friendly_name: config.alias } };
+      };
+      refresh();
+      hass.callApi = async (method, path, data) => {
+        const id = path.split("/").at(-1);
+        if (method === "GET") { if (!window.autos[id] || window.autos[id].yaml) throw { status_code: 404, body: { message: "brak" } }; return structuredClone(window.autos[id]); }
+        await new Promise((done) => setTimeout(done, window.slow || 0));
+        window.posts.push([method, id, structuredClone(data)]);
+        if (method === "DELETE") delete window.autos[id]; else window.autos[id] = structuredClone(data);
+        refresh(); return {};
+      };
+      const plain = hass.callWS, kinds = ["telefon", "dom", "meshcore"];
+      const files = Object.fromEntries(await Promise.all(kinds.map(async (kind) => [kind, await (await fetch(`/custom_components/alarm_gov_pl/frontend/schematy/${kind}.yaml`)).text()])));
+      const real = window.fetch;
+      window.fetch = (url, ...rest) => { const kind = kinds.find((name) => String(url).includes(`/schematy/${name}`)); return kind ? Promise.resolve(new Response(files[kind])) : real(url, ...rest); };
+      answers["alarm_gov_pl/areas"] = ["cała Polska (PL)", "województwo wielkopolskie (30)", "województwo małopolskie (12)", "Poznań (3064)", "powiat myślenicki (1209)"];
+      answers["blueprint/list"] = Object.fromEntries(kinds.map((kind) => [`agrestbobo/${kind}.yaml`, { metadata: { description: /Wersja schematu: \\d+/.exec(files[kind])[0], input: {} } }]));
+      window.helpers = [];
+      hass.callWS = async (message) => {
+        const own = (kind) => Object.entries(window.autos).filter(([, config]) => config.use_blueprint?.path === `agrestbobo/${kind}.yaml`);
+        if (message.type === "search/related") return { automation: own(kinds.find((kind) => message.item_id.includes(kind))).map(([id]) => entity(id)) };
+        if (message.type === "alarm_gov_pl/changed_by_hand") return Object.entries(window.autos).filter(([, config]) => config.hand).map(([id, config]) => ({ entity_id: entity(id), kind: config.hand }));
+        if (message.type === "alarm_gov_pl/radio_rows") return { queue: { state: "ok", since: null }, rows: own("meshcore").flatMap(([id, config]) => (config.use_blueprint.input.pary || []).map((row, at) => ({ id, at, area: row.obszar, net: row.siec || "meshcore", channel: row.kanal, levels: row.poziomy, how: row.wysylanie, switches: config.use_blueprint.input.zrodlo ? null : Object.fromEntries(["powiat", "wojewodztwo", "kraj"].filter((name) => name in row).map((name) => [name, row[name]])) }))) };
+        if (message.type === "input_text/create") { window.helpers.push(message); return { id: "pamiec" }; }
+        if (message.type === "config/entity_registry/list") return [{ platform: "input_text", unique_id: "pamiec", entity_id: "input_text.pamiec_radia" }];
+        return plain(message);
+      };
+      hass.states["select.meshcore_channel"] = { state: "x", attributes: { options: ["Public (0)", "#poznan (1)", "Rodzina (2)"] } };
+      await panel._checkSetup();
+    }"""
+    THEME = ":root{--primary-color:#e8c268;--text-primary-color:#1b1b1b;--divider-color:#3f6450;--secondary-background-color:#234532;--card-background-color:#173024;--primary-background-color:#0f1f18;--primary-text-color:#e8f0eb;--secondary-text-color:#b3c6ba;color-scheme:dark}body{background:#0f1f18;color:#e8f0eb}"
+
+    def home(self, autos, section, width=1280):
+        page = self.open("mesh", width)
+        page.evaluate(self.HOME, autos)
+        page.get_by_role("button", name="Ustawienia", exact=True).click()
+        page.locator(".secs>button", has_text=re.compile(f"^{section}")).click()
+        return page
+
+    def shot(self, page, name):
+        if os.environ.get("SHOTS"):
+            page.add_style_tag(content=self.THEME)
+            page.screenshot(path=f"{os.environ['SHOTS']}/{name}.png", full_page=True)
+
+    def test_new_phone(self):
+        """Nowy telefon bez wychodzenia ze strony: imię, telefon, obszary z przełącznikami."""
+        for width in (1280, 390):
+            page = self.home({}, "Telefony", width)
+            page.get_by_role("button", name="+ Dodaj telefon").click()
+            form = page.locator(".fm")
+            save = form.get_by_role("button", name="Zapisz")
+            self.assertTrue(save.is_disabled())
+            form.get_by_label("Imię").fill("Ala")
+            form.get_by_role("button", name="+ Wybierz").first.click()
+            form.get_by_role("checkbox", name="S26 Robert").check()
+            self.assertTrue(save.is_disabled())  # brakuje obszaru
+            form.get_by_label("Dodaj obszar").select_option(label="Pcim")
+            text = form.text_content()
+            for part in ("także powiat, województwo i kraj", "cały powiat myślenicki", "całe województwo małopolskie", "cały kraj"):
+                self.assertIn(part, text)
+            self.assertNotIn("Ostrzeżeń tylko dla jednej gminy", text)
+            form.get_by_role("switch", name="całe województwo małopolskie").uncheck()
+            self.assertIn("także powiat i kraj", form.text_content())
+            self.shot(page, f"telefon_nowy_{width}")
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+            page.evaluate("window.slow = 400")
+            save.click()
+            form.get_by_role("status").get_by_text("Zapisuję w automatyzacji…").wait_for()
+            form.wait_for(state="detached")
+            method, _, saved = page.evaluate("window.posts[0]")
+            self.assertEqual(saved, {"alias": "Ostrzeżenia na telefon: Ala", "description": "", "use_blueprint": {"path": "agrestbobo/telefon.yaml", "input": {
+                "kto": "Ala", "telefony": ["tel1"], "obszary": [], "zasady": [{"obszar": "event.pcim", "powiat": True, "wojewodztwo": False, "kraj": True}]}}})
+            self.assertIn("S26 Robert · Pcim · P1, P2", page.locator(".status").text_content())
+
+    def test_old_phone(self):
+        """Stare ustawienia zostają, dopóki ktoś nie przejdzie na nowe zasady. Cudze pola też."""
+        old = {"1": {"alias": "telefon Robert", "mode": "parallel", "use_blueprint": {"path": "agrestbobo/telefon.yaml", "input": {
+            "kto": "Robert", "telefony": ["tel1"], "obszary": ["event.poznan", "event.polska"], "poziomy": ["P1", "P2", "P3"], "akcje": [{"delay": 1}]}}},
+            "2": {"alias": "Ręczna", "hand": "telefon"}, "3": {"alias": "Z pliku", "yaml": True, "use_blueprint": {"path": "agrestbobo/telefon.yaml"}}}
+        page = self.home(old, "Telefony")
+        self.assertIn("działa po staremu", page.locator(".status").first.text_content())
+        self.assertIn("Zmieniona ręcznie", page.locator(".auto", has_text="Ręczna").text_content())
+        self.assertIn("ustawiona w pliku", page.locator(".status", has_text="Z pliku").text_content())
+        page.locator(".status", has_text="telefon Robert").click()
+        form = page.locator(".fm")
+        self.assertIn("Działa po staremu", form.text_content())
+        self.assertIn("Masz tam już własne", form.text_content())
+        form.get_by_role("button", name="P4").first.click()
+        form.get_by_role("button", name="Zapisz").click()
+        form.wait_for(state="detached")
+        saved = page.evaluate("window.autos['1']")
+        self.assertEqual(saved["mode"], "parallel")
+        self.assertEqual(saved["use_blueprint"]["input"], {**old["1"]["use_blueprint"]["input"], "poziomy": ["P1", "P2", "P3", "P4"]})
+
+        page.locator(".status", has_text="telefon Robert").click()
+        form.get_by_role("button", name="Przejdź na nowe zasady").click()
+        self.assertIn("tylko ostrzeżenia dla całego kraju", form.text_content())
+        # Ktoś zmienił ją w edytorze: nic nie nadpisujemy
+        page.evaluate("window.autos['1'].use_blueprint.input.kto = 'Inny'")
+        form.get_by_role("button", name="Zapisz").click()
+        form.locator(".why", has_text="zmienił tę automatyzację").wait_for()
+        form.get_by_role("button", name="Anuluj").click()
+        page.locator(".status", has_text="telefon Robert").click()
+        form.get_by_role("button", name="Przejdź na nowe zasady").click()
+        self.shot(page, "telefon_zmiana")
+        form.get_by_role("button", name="Zapisz").click()
+        form.wait_for(state="detached")
+        data = page.evaluate("window.autos['1'].use_blueprint.input")
+        self.assertEqual((data["obszary"], data["zasady"]), ([], [{"obszar": "event.poznan", "wojewodztwo": True, "kraj": True}, {"obszar": "event.polska"}]))
+        self.assertNotIn("działa po staremu", page.locator(".status").first.text_content())
+
+        page.locator(".status", has_text="telefon Robert").click()
+        form.get_by_role("button", name="Usuń", exact=True).click()
+        self.assertIn("nie przyjdzie już żadne", form.text_content())
+        form.get_by_role("button", name="Usuń", exact=True).click()
+        form.wait_for(state="detached")
+        self.assertEqual(page.evaluate("'1' in window.autos"), False)
+
+    def test_home_alarm(self):
+        """Alarm w domu: widać najważniejsze, głośniki i światła są zwinięte."""
+        for width in (1280, 390):
+            page = self.home({}, "Dom", width)
+            page.get_by_role("button", name="+ Dodaj alarm").click()
+            form = page.locator(".fm")
+            form.get_by_label("Dodaj obszar").select_option(label="Poznań")
+            for name in ("Głośniki", "Światła", "Ekrany", "Więcej ustawień"):
+                self.assertEqual(form.locator(".fold>button", has_text=name).count(), 1)
+            form.locator(".fold>button", has_text="Światła").click()
+            form.get_by_role("button", name="+ Wybierz").first.click()
+            form.get_by_role("checkbox", name="Salon", exact=True).check()
+            self.assertEqual(form.get_by_label("Kolor P1").count(), 0)
+            form.get_by_label("Kolory").select_option("wlasne")
+            form.get_by_label("Kolor P1").fill("#112233")
+            form.get_by_label("Kolor P1").dispatch_event("change")
+            self.shot(page, f"dom_{width}")
+            form.locator(".fold>button", has_text="Głośniki").click()
+            form.get_by_label("Głośność").fill("80")
+            form.get_by_role("button", name="Zapisz").click()
+            form.wait_for(state="detached")
+            data = page.evaluate("window.posts[0][2]")
+            self.assertEqual(data["alias"], "Alarm w domu")
+            self.assertEqual(data["use_blueprint"]["input"], {"zasady": [{"obszar": "event.poznan", "wojewodztwo": True, "kraj": True}], "obszary": [],
+                "swiatla": ["light.salon"], "kolory": "wlasne", "kolor_p1": [17, 34, 51], "glosnosc": 80})
+
+    def test_new_radio(self):
+        """Pierwsze radio: telefony i potwierdzenie, pamięć tworzy się sama, potem wiersz z przełącznikami."""
+        for width in (1280, 390):
+            page = self.home({}, "Radio", width)
+            page.get_by_role("button", name="+ Dodaj radio").click()
+            form = page.locator(".fm")
+            self.assertEqual(form.get_by_label("Nadaje węzeł MeshCore").count(), 0)
+            form.get_by_role("button", name="+ Wybierz").click()
+            form.get_by_role("checkbox", name="S26 Robert").check()
+            form.get_by_role("switch", name="Sprawdziłem, nikt inny").check()
+            form.get_by_role("button", name="Zapisz").click()
+            row = page.locator(".kedit")
+            row.wait_for()
+            data = page.evaluate("window.posts[0][2].use_blueprint.input")
+            self.assertEqual(data, {"telefony": ["tel1"], "gotowe": True, "pary": [], "lista_kanalow": ["select.meshcore_channel"], "pamiec": "input_text.pamiec_radia"})
+            self.assertEqual(page.evaluate("window.helpers.length"), 1)
+            self.assertEqual(row.get_by_label("Obszar", exact=True).locator("option").all_text_contents(), ["wybierz", "Pcim", "Poznań", "cała Polska", "inny, dodam go w integracji…"])
+            row.get_by_label("Obszar", exact=True).select_option(label="Poznań")
+            row.get_by_role("switch", name="cały kraj").uncheck()
+            row.get_by_label("Kanał").select_option(label="Rodzina")
+            self.shot(page, f"radio_wiersz_{width}")
+            page.evaluate("window.slow = 400")
+            row.get_by_role("button", name="Zapisz").click()
+            page.get_by_role("status").get_by_text("Zapisuję w automatyzacji…").wait_for()
+            self.assertTrue(page.get_by_role("button", name="Dodaj wiersz").is_disabled())
+            entry = page.locator(".entry .b")
+            entry.wait_for()
+            self.assertEqual(page.evaluate("Object.values(window.autos)[0].use_blueprint.input.pary"), [{"obszar": "Poznań (3064)", "siec": "meshcore", "kanal": "Rodzina", "poziomy": ["P1"], "wysylanie": "pytaj", "minuty": 2, "wojewodztwo": True, "kraj": False}])
+            self.assertIn("także województwo", page.locator(".entry").text_content())
+            self.shot(page, f"radio_{width}")
+
+    def test_radio_new_rules(self):
+        """Przejście na nowe zasady dopiero, gdy wszystkie obszary są w integracji."""
+        page = self.home({"7": {"alias": "Radio", "use_blueprint": {"path": "agrestbobo/meshcore.yaml", "input": {"telefony": ["tel1"], "zrodlo": "event.polska", "pamiec": "input_text.x", "pary": [
+            {"obszar": "województwo wielkopolskie (30)", "kanal": "#wlkp", "poziomy": ["P1"], "wysylanie": "pytaj"},
+            {"obszar": "Poznań (3064)", "kanal": "#poznan", "poziomy": ["P1"], "wysylanie": "pytaj"}]}}}}, "Radio")
+        box = page.locator(".st-box", has_text="Działa po staremu")
+        self.assertIn("Najpierw dodaj w integracji: województwo wielkopolskie.", box.text_content())
+        button = box.get_by_role("button", name="Przejdź na nowe zasady")
+        self.assertTrue(button.is_disabled())
+        self.shot(page, "radio_stare")
+        page.evaluate("place('wlkp', 'województwo wielkopolskie', '30'); panel._renderSetup()")
+        button.click()
+        box.wait_for(state="detached")
+        data = page.evaluate("window.autos['7'].use_blueprint.input")
+        self.assertEqual(data["zrodlo"], "")
+        self.assertEqual(data["pary"][0], {"obszar": "województwo wielkopolskie (30)", "kanal": "#wlkp", "poziomy": ["P1"], "wysylanie": "pytaj", "kraj": True})
+        self.assertEqual(data["lista_kanalow"], ["select.meshcore_channel"])
+        # Obszar usunięty z integracji
+        page.evaluate("for (const id of ['event.wlkp', 'sensor.wlkp']) { delete panel._hass.entities[id]; } panel._renderSetup()")
+        self.assertIn("nie ma w integracji", page.locator(".entry").first.text_content())
 
     def test_settings_on_phone(self):
         page = self.open(width=390)

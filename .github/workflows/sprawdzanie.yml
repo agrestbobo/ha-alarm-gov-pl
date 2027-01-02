@@ -28,6 +28,7 @@ jobs:
       - run: python tests/test_board.py
       - run: python tests/test_yaml.py
       - run: python tests/test_zasady.py
+      - run: python tests/test_formularz.py
       - run: python tests/test_meshcore.py
       - run: python tests/test_nadawanie.py
       - run: node --check custom_components/alarm_gov_pl/frontend/panel.js

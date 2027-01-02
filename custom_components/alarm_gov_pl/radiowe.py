@@ -142,6 +142,7 @@ def async_setup_sending(hass: HomeAssistant) -> None:
     hass.data[_SENDER] = sender
     websocket_api.async_register_command(hass, _ws_mesh)
     websocket_api.async_register_command(hass, _ws_rows)
+    websocket_api.async_register_command(hass, _ws_changed)
     sender.async_start()
 
 
@@ -184,6 +185,14 @@ def radio_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
                     "channel": str(row["kanal"]),
                     "levels": [str(level) for level in row.get("poziomy") or []],
                     "how": str(row.get("wysylanie") or "pytaj"),
+                    # Przy starych zasadach przełączników nie ma
+                    "switches": None
+                    if inputs.get("zrodlo")
+                    else {
+                        name: bool(row[name])
+                        for name in ("powiat", "wojewodztwo", "kraj")
+                        if name in row
+                    },
                 }
             )
     return found
@@ -200,3 +209,35 @@ async def _ws_rows(
     """Podgląd wierszy w Ustawieniach i stan kolejki czatu."""
     queue = await hass.data[_SENDER].async_state()
     connection.send_result(msg["id"], {"rows": radio_rows(hass), "queue": queue})
+
+
+# Po „Przejmij kontrolę” automatyzacja nie ma już schematu, ale zostają jej zmienne
+_MARKS = {"telefon": "dzwiek_iphone", "dom": "plansza_czas", "meshcore": "pary"}
+
+
+def changed_by_hand(hass: HomeAssistant) -> list[dict[str, str]]:
+    """Automatyzacje odłączone od schematu. Strona ich nie ustawia, tylko pokazuje."""
+    found = []
+    for entity in getattr(hass.data.get("automation"), "entities", None) or ():
+        if getattr(entity, "referenced_blueprint", None):
+            continue
+        config = getattr(entity, "raw_config", None) or {}
+        names = config.get("variables")
+        if not isinstance(names, dict) or "alert" not in names:
+            continue
+        kind = next((kind for kind, mark in _MARKS.items() if mark in names), None)
+        if kind:
+            found.append({"entity_id": entity.entity_id, "kind": kind})
+    return found
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/changed_by_hand"})
+@websocket_api.require_admin
+@callback
+def _ws_changed(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Automatyzacje zmienione ręcznie."""
+    connection.send_result(msg["id"], changed_by_hand(hass))
