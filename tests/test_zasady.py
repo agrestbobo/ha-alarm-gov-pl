@@ -131,6 +131,22 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(self.who(PHONE, "poznan", wojewodztwo=False, kraj=False), {"Poznań"})
         self.assertEqual(self.who(PHONE, "poznan", kraj=False), {"Poznań"} | both)
 
+    def test_part_of_the_area(self):
+        """Mniejsze miejsca w środku dopiero po włączeniu, także w tablicy na ekranie."""
+        whole = {"cała Wielkopolska kodem", "cała Wielkopolska powiatami", "cały kraj"}
+        for document in (PHONE, HOME):
+            self.assertEqual(self.who(document, "wlkp", czesc=True), set(ALERTS) - {"podkarpackie"})
+            self.assertEqual(self.who(document, "powiat", czesc=True), {"powiat", "34 z 35", "Mosina"} | whole)
+            self.assertEqual(self.who(document, "kraj", czesc=True), set(ALERTS))
+            self.assertEqual(self.who(document, "wlkp", kraj=False, czesc=True), set(ALERTS) - {"podkarpackie", "cały kraj"})
+            self.assertEqual(self.who(document, "wlkp", czesc=False), whole)
+        self.assertEqual([logic.accepts(rule, "czesc") for rule in ({}, {"czesc": False}, {"czesc": True})], [False, False, True])
+        # Zmiana zawężająca ostrzeżenie do części nadal dotyczy, więc telefon jej nie wycisza
+        quiet = next(step["variables"]["dotyczy"] for step in PHONE["actions"] if "dotyczy" in step.get("variables", {}))
+        event = next(events(["3023"], "updated", [WLKP]))
+        for part in (True, False):
+            self.assertEqual(ENV.from_string(quiet).render(alert=event, zasady=[{"obszar": "wlkp", "czesc": part}]).strip(), str(part))
+
     def test_once_even_with_many_areas(self):
         rules = [{"obszar": name, **switches()} for name in ENTRIES]
         for document in (PHONE, HOME):
@@ -192,6 +208,14 @@ class RulesTest(unittest.TestCase):
             found, runs = channels(events(codes), rows)
             self.assertEqual(found, expected[name], name)
             # Wszystkie wiersze w jednym przebiegu, inaczej kanał dostałby to samo dwa razy
+            self.assertLessEqual(runs, 1, name)
+
+    def test_radio_part_of_the_area(self):
+        rows = [self.row("3064", "#poznan"), self.row("30", "#wlkp", czesc=True), self.row("PL", "#polska")]
+        for name, codes in ALERTS.items():
+            found, runs = channels(events(codes), rows)
+            self.assertEqual("#wlkp" in found, name != "podkarpackie", name)
+            self.assertEqual("#polska" in found, name == "cały kraj", name)
             self.assertLessEqual(runs, 1, name)
 
     def test_radio_old_rules(self):

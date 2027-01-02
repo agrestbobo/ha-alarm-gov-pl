@@ -1203,8 +1203,8 @@ class AlarmGovPlPanel extends HTMLElement {
         // Wszystko poza wierszami i regionami bierzemy z tego, co jest teraz
         const input = { ...inputsOf(now), pary: inputsOf(next).pary, ...("zrodlo" in inputsOf(now) ? { zrodlo: inputsOf(next).zrodlo } : {}), ...(inputsOf(next).regiony ? { regiony: inputsOf(next).regiony } : {}) };
         await this._hass.callApi("POST", path, { ...now, use_blueprint: { ...now.use_blueprint, input } }).catch((err) => { throw new Error(`Nie udało się zapisać: ${err.body?.message || err.message || "brak połączenia"}`); });
-        const wanted = JSON.stringify(input.pary.map((item) => [item.obszar, item.kanal, item.poziomy, item.wysylanie || "pytaj", item.powiat, item.wojewodztwo, item.kraj]));
-        await this._reloadRows((rows) => JSON.stringify(rows.filter((item) => item.id === id).map((item) => [item.area, item.channel, item.levels, item.how, item.switches?.powiat, item.switches?.wojewodztwo, item.switches?.kraj])) === wanted);
+        const wanted = JSON.stringify(input.pary.map((item) => [item.obszar, item.kanal, item.poziomy, item.wysylanie || "pytaj", item.powiat, item.wojewodztwo, item.kraj, !!item.czesc]));
+        await this._reloadRows((rows) => JSON.stringify(rows.filter((item) => item.id === id).map((item) => [item.area, item.channel, item.levels, item.how, item.switches?.powiat, item.switches?.wojewodztwo, item.switches?.kraj, !!item.switches?.czesc])) === wanted);
         this._toast("Zapisane w automatyzacji");
       };
       const saving = async (next) => {

@@ -23,7 +23,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 15
+    Wersja schematu: 16
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -111,6 +111,10 @@ blueprint:
                 boolean:
             kraj:
               label: Także dla całego kraju
+              selector:
+                boolean:
+            czesc:
+              label: Także dla części obszaru, czyli dowolnego miejsca w środku
               selector:
                 boolean:
     regiony:
@@ -346,7 +350,7 @@ actions:
         {% set ns = namespace(n=[]) %}{% for w in wpisy if w.split(':')[0] in klucze %}{% set ns.n = ns.n + (w.split(':')[1].split(',') | reject('eq', '') | map('int') | list) %}{% endfor %}{{ ns.n | unique | list }}
       # Wiersze jako [kod, kanał, poziomy, tryb, minuty]; kod to ostatni w nawiasie albo wpisany sam, na końcu poziomy z przełączników
       reguly: >-
-        {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set mt = p.siec | default('', true) == 'meshtastic' %}{% set n = p.kanal | string | trim ~ (' · Meshtastic' if mt else '') %}{% set ns.l = ns.l + [[k[0], n, p.poziomy | default([], true), 'pytaj' if p.wysylanie | default('') == 'od razu' and (n | lower | regex_search('^(#|public$)') or (mt and n | lower not in prywatne)) else p.wysylanie | default('pytaj', true), p.minuty | default(2, true) | int(2), ['own'] + (['powiat'] if p.powiat | default(true) else []) + (['wojewodztwo'] if p.wojewodztwo | default(true) else []) + (['kraj'] if p.kraj | default(true) else [])]] %}{% endif %}{% endfor %}{{ ns.l }}
+        {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set mt = p.siec | default('', true) == 'meshtastic' %}{% set n = p.kanal | string | trim ~ (' · Meshtastic' if mt else '') %}{% set ns.l = ns.l + [[k[0], n, p.poziomy | default([], true), 'pytaj' if p.wysylanie | default('') == 'od razu' and (n | lower | regex_search('^(#|public$)') or (mt and n | lower not in prywatne)) else p.wysylanie | default('pytaj', true), p.minuty | default(2, true) | int(2), ['own'] + (['powiat'] if p.powiat | default(true) else []) + (['wojewodztwo'] if p.wojewodztwo | default(true) else []) + (['kraj'] if p.kraj | default(true) else []) + (['czesc'] if p.czesc | default(false) else [])]] %}{% endif %}{% endfor %}{{ ns.l }}
       zle: "{{ pary | count - reguly | count }}"
       # Kanał małymi literami -> region bez #; nazwa z niedozwolonym znakiem jest pomijana
       region_kanalu: >-

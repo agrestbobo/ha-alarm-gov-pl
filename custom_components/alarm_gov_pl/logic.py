@@ -76,6 +76,7 @@ SCOPE_COUNTRY = "kraj"
 SCOPE_VOIVODESHIP = "wojewodztwo"
 SCOPE_COUNTY = "powiat"
 SCOPE_UNKNOWN = "nieznany"
+SCOPE_PART = "czesc"
 
 VOIVODESHIPS = {
     "02": "dolnośląskie",
@@ -469,7 +470,7 @@ def relation(codes: list[str], teryt: str) -> str:
     """Na jakim poziomie ostrzeżenie dotyczy obszaru.
 
     own = dokładnie na jego poziomie, powiat / wojewodztwo / kraj = na poziomie
-    jednostki nad nim, pusty = wcale albo tylko mniejszego miejsca w środku.
+    jednostki nad nim, czesc = tylko mniejszego miejsca w środku, pusty = wcale.
     """
     known = [code for code in codes if code == "PL" or re.fullmatch(r"\d{2}|\d{4}|\d{6,7}", code)]
     if not known:
@@ -479,19 +480,24 @@ def relation(codes: list[str], teryt: str) -> str:
         return OWN if teryt == "PL" else SCOPE_COUNTRY
     if teryt[:2] in whole:
         return OWN if len(teryt) == 2 else SCOPE_VOIVODESHIP
-    if teryt == "PL" or len(teryt) == 2:
-        return ""
+    if teryt == "PL":
+        return SCOPE_PART
+    inside = SCOPE_PART if any(code.startswith(teryt) for code in known) else ""
+    if len(teryt) == 2:
+        return inside
     county = teryt[:4]
     # Miasto na prawach powiatu to jedna gmina, więc jej kod też oznacza całe miasto
     if county in known or (
         county in CITY_COUNTIES and any(code[:6] == f"{county}01" for code in known)
     ):
         return OWN if len(teryt) == 4 else SCOPE_COUNTY
-    return OWN if len(teryt) > 4 and any(code[:6] == teryt[:6] for code in known) else ""
+    return OWN if len(teryt) > 4 and any(code[:6] == teryt[:6] for code in known) else inside
 
 
 def accepts(rule: dict[str, Any], level: str) -> bool:
     """Czy wiersz z przełącznikami bierze ostrzeżenie z tego poziomu."""
+    if level == SCOPE_PART:
+        return rule.get(level) is True  # tylko gdy ktoś sam to włączył
     return level == OWN or (level in (SCOPE_COUNTY, SCOPE_VOIVODESHIP, SCOPE_COUNTRY) and rule.get(level) is not False)
 
 

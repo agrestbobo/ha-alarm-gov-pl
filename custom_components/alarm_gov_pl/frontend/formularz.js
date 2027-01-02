@@ -109,24 +109,28 @@ export const SWITCHES = [["powiat", 4], ["wojewodztwo", 2], ["kraj", 0]];
 // Jednostki nad obszarem. Kod PL nie ma nic nad sobą
 export const above = (teryt) => (teryt === "PL" ? [] : SWITCHES.filter(([, size]) => size < Math.min(teryt.length, 6)).map(([name]) => name));
 export const withSwitches = (area, teryt) => ({ ...area, ...Object.fromEntries(above(teryt).map((name) => [name, true])) });
+// Miasto na prawach powiatu to jedna gmina, więc nie ma w nim mniejszych miejsc
+const isCity = (teryt) => teryt.length === 4 && Number(teryt.slice(2)) > 60;
+// Mniejsze miejsca w środku: nazwa przełącznika i co obejmuje. Na początku wyłączony
+export const partOf = (teryt) => (teryt === "PL" ? ["część kraju", "dowolne województwo, powiat lub gmina, czyli bardzo dużo ostrzeżeń"]
+  : teryt.length === 2 ? ["część województwa", "dowolny powiat lub gmina"] : teryt.length === 4 && !isCity(teryt) ? ["część powiatu", "dowolna gmina"] : null);
 // „także powiat, województwo i kraj”
 export const switchText = (row, teryt) => {
   const words = { powiat: "powiat", wojewodztwo: "województwo", kraj: "kraj" }, on = above(teryt).filter((name) => row[name] !== false).map((name) => words[name]);
-  if (!above(teryt).length) return "tylko ostrzeżenia dla całego kraju";
+  const part = partOf(teryt);
+  if (part && row.czesc) on.push(part[0]);
+  if (teryt === "PL" && !on.length) return "tylko ostrzeżenia dla całego kraju";
   return on.length ? `także ${on.length > 1 ? `${on.slice(0, -1).join(", ")} i ` : ""}${on.at(-1)}` : "tylko ten obszar";
 };
-export const tipOf = (teryt) => (teryt.length === 4 ? "Ostrzeżeń tylko dla jednej gminy tu nie będzie. Najprościej wybierz swoją gminę i zostaw włączone przełączniki."
-  : teryt.length === 2 && teryt !== "PL" ? "To tylko ostrzeżenia dla całego województwa. Najprościej wybierz swoją gminę i zostaw włączone przełączniki." : "");
-// Miasto na prawach powiatu to jedna gmina, więc nie ma czego podpowiadać
-const isCity = (teryt) => teryt.length === 4 && Number(teryt.slice(2)) > 60;
+export const tipOf = (teryt) => (teryt !== "PL" && partOf(teryt) ? "Chodzi o Twoją okolicę? Najprościej wybierz swoją gminę i zostaw włączone przełączniki." : "");
 export const switchRows = (el, row, place, onchange) => {
   const names = { powiat: place.powiat ? (/^[A-ZĄĆĘŁŃÓŚŹŻ]/.test(place.powiat) ? place.powiat : `cały powiat ${place.powiat.replace(/^powiat /, "")}`) : "cały powiat", wojewodztwo: `całe województwo ${place.wojewodztwo || ""}`.trim(), kraj: "cały kraj" };
-  const list = above(place.teryt);
-  return [list.length ? el("div", { className: "f" }, el("b", {}, "Także, gdy ostrzeżenie obejmuje:"), ...list.map((name) => {
-    const box = el("input", { type: "checkbox", className: "sw", checked: row[name] !== false, onchange: () => onchange(name, box.checked) });
-    box.setAttribute("role", "switch"); box.setAttribute("aria-label", names[name]);
-    return el("label", { className: "yes" }, el("span", {}, names[name]), box);
-  })) : null, tipOf(place.teryt) && !isCity(place.teryt) ? el("div", { className: "muted tip" }, tipOf(place.teryt)) : null].filter(Boolean);
+  const part = partOf(place.teryt), list = [...above(place.teryt).map((name) => [name, names[name], "", row[name] !== false]), ...(part ? [["czesc", ...part, !!row.czesc]] : [])];
+  return [list.length ? el("div", { className: "f" }, el("b", {}, "Także, gdy ostrzeżenie obejmuje:"), ...list.map(([name, text, more, checked]) => {
+    const box = el("input", { type: "checkbox", className: "sw", checked, onchange: () => onchange(name, box.checked) });
+    box.setAttribute("role", "switch"); box.setAttribute("aria-label", text);
+    return el("label", { className: "yes" }, el("span", {}, text, more ? el("div", { className: "muted" }, more) : null), box);
+  })) : null, tipOf(place.teryt) ? el("div", { className: "muted tip" }, tipOf(place.teryt)) : null].filter(Boolean);
 };
 
 // { el, kind, alias, input, fresh, look(), save(alias, input), close(), remove(), edit(), addArea() }

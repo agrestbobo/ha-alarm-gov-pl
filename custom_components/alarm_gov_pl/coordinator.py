@@ -42,6 +42,7 @@ from .kalibracja import Pace, async_get_pace
 from .koniec import Endings
 from .logic import (
     OWN,
+    SCOPE_PART,
     TYPE_ALL_CLEAR,
     TYPE_CANCELLED,
     AlertEvent,
@@ -332,7 +333,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             teryt = entry.data[CONF_TERYT]
             wider = self.register.wider(teryt) if self.register else None
             level = relation(codes, teryt)
-            if not level and wider and covers({"geocodes": [{"value": c} for c in codes]}, wider[0]):
+            if level in ("", SCOPE_PART) and wider and covers({"geocodes": [{"value": c} for c in codes]}, wider[0]):
                 # Obszaru nie ma już w wykazie, więc lepiej ostrzec o całej okolicy
                 level = OWN
             if level:

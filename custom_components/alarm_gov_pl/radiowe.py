@@ -191,7 +191,7 @@ def radio_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
                     if inputs.get("zrodlo")
                     else {
                         name: bool(row[name])
-                        for name in ("powiat", "wojewodztwo", "kraj")
+                        for name in ("powiat", "wojewodztwo", "kraj", "czesc")
                         if name in row
                     },
                 }

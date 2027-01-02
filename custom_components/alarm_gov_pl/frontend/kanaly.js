@@ -29,7 +29,7 @@ export const changed = (config, at, row, region = null) => {
   const input = { ...inputsOf(config) }, rows = [...(input.pary || [])];
   if (at === null) rows.push(row);
   else if (row) {
-    const { powiat, wojewodztwo, kraj, ...rest } = rows[at]; // przełączniki zależą od obszaru, więc nowe zastępują stare
+    const { powiat, wojewodztwo, kraj, czesc, ...rest } = rows[at]; // przełączniki zależą od obszaru, więc nowe zastępują stare
     rows[at] = { ...rest, ...row };
   }
   else rows.splice(at, 1);
@@ -68,7 +68,7 @@ export function editor({ el, config, at, channels, areas, regions, save, close, 
   const rows = inputsOf(config)?.pary || [], old = at === null ? {} : rows[at];
   const row = { obszar: old.obszar || "", siec: netOf(old), kanal: old.kanal || "", poziomy: LEVELS.filter((level) => (old.poziomy || ["P1"]).includes(level)), wysylanie: old.wysylanie || "pytaj", minuty: Number(old.minuty) || 2 };
   const codeOf = (name) => /(PL|\d{2,7})\)?\s*$/.exec(name || "")?.[1] || "";
-  if (places) for (const name of ["powiat", "wojewodztwo", "kraj"]) if (name in old) row[name] = old[name];
+  if (places) for (const name of ["powiat", "wojewodztwo", "kraj", "czesc"]) if (name in old) row[name] = old[name];
   const key = ({ siec, kanal }) => `${siec}|${low(kanal)}`, known = channels.map((item) => ({ ...item, key: key({ siec: item.net, kanal: item.name }) }));
   let region = regionOf(config, row.kanal), sure = false;
   const why = el("div", { className: "why", role: "alert" });
@@ -87,7 +87,7 @@ export function editor({ el, config, at, channels, areas, regions, save, close, 
   const area = places ? el("select", { ariaLabel: "Obszar", onchange: () => {
     if (area.value === "+") { area.value = now && row.obszar ? now.value : row.obszar; addArea(); return; }
     const place = mine.find((item) => item.value === area.value);
-    for (const name of ["powiat", "wojewodztwo", "kraj"]) delete row[name];
+    for (const name of ["powiat", "wojewodztwo", "kraj", "czesc"]) delete row[name];
     row.obszar = place?.value || ""; if (place) Object.assign(row, start(place));
     fresh(); drawAbove();
   } },

@@ -14,7 +14,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 12
+    Wersja schematu: 13
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml
@@ -79,6 +79,10 @@ blueprint:
                 boolean:
             kraj:
               label: Także dla całego kraju
+              selector:
+                boolean:
+            czesc:
+              label: Także dla części obszaru, czyli dowolnego miejsca w środku
               selector:
                 boolean:
     poziomy:
@@ -237,7 +241,7 @@ conditions:
     value_template: >-
       {% set d = trigger.event.data %}
       {% set ns = namespace(moje=[]) %}{% for z in zasady %}{% set e = config_entry_id(z.obszar) %}
-      {% set ok = ['own'] + (['powiat'] if z.powiat | default(true) else []) + (['wojewodztwo'] if z.wojewodztwo | default(true) else []) + (['kraj'] if z.kraj | default(true) else []) %}
+      {% set ok = ['own'] + (['powiat'] if z.powiat | default(true) else []) + (['wojewodztwo'] if z.wojewodztwo | default(true) else []) + (['kraj'] if z.kraj | default(true) else []) + (['czesc'] if z.czesc | default(false) else []) %}
       {% set poziom = [d.relations.get(e, '')] if d.relations is defined else ['own'] %}
       {% set poziom = poziom + (d.earlier_relations | default([]) | map(attribute=e, default='') | list if d.type != 'new' else []) %}
       {% if poziom | select('in', ok) | list %}{% set ns.moje = ns.moje + [e] %}{% endif %}{% endfor %}
@@ -315,7 +319,7 @@ actions:
   - variables:
       # Zmiana, po której ostrzeżenie już nie dotyczy tej osoby, przychodzi cicho
       dotyczy: >-
-        {% set ns = namespace(t=not zasady or alert.test | default(false) or alert.relations is not defined) %}{% for z in zasady %}{% set p = (alert.relations | default({})).get(config_entry_id(z.obszar), '') %}{% if p == 'own' or (p in ['powiat', 'wojewodztwo', 'kraj'] and z[p] | default(true)) %}{% set ns.t = true %}{% endif %}{% endfor %}{{ ns.t }}
+        {% set ns = namespace(t=not zasady or alert.test | default(false) or alert.relations is not defined) %}{% for z in zasady %}{% set p = (alert.relations | default({})).get(config_entry_id(z.obszar), '') %}{% if p == 'own' or (p in ['powiat', 'wojewodztwo', 'kraj'] and z[p] | default(true)) or (p == 'czesc' and z.czesc | default(false)) %}{% set ns.t = true %}{% endif %}{% endfor %}{{ ns.t }}
       glosny: "{{ trigger.id == 'alert' and not koniec and dotyczy and (alert.priority in glosne or alert.priority not in ['P1', 'P2', 'P3', 'P4']) }}"
       potwierdz: "{{ przycisk ~ alert.identifier }}"
       tytul: >-

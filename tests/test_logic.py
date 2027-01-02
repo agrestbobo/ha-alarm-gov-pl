@@ -605,14 +605,14 @@ class LevelsTest(unittest.TestCase):
         return [logic.relation(codes, place) for place in places]
 
     def test_own_level_only(self):
-        self.assertEqual(self.levels(["3064"]), ["", "own", "", "", ""])
-        self.assertEqual(self.levels(["3021"]), ["powiat", "", "own", "", ""])
-        # Gmina nie uruchamia powiatu
-        self.assertEqual(self.levels(["3021103"]), ["own", "", "", "", ""])
-        self.assertEqual(self.levels(["1863"]), [""] * 5)
+        self.assertEqual(self.levels(["3064"]), ["", "own", "", "czesc", "czesc"])
+        self.assertEqual(self.levels(["3021"]), ["powiat", "", "own", "czesc", "czesc"])
+        # Gmina to dla powiatu tylko część
+        self.assertEqual(self.levels(["3021103"]), ["own", "", "czesc", "czesc", "czesc"])
+        self.assertEqual(self.levels(["1863"]), ["", "", "", "", "czesc"])
 
     def test_whole_voivodeship_both_ways(self):
-        expected = ["wojewodztwo", "wojewodztwo", "wojewodztwo", "own", ""]
+        expected = ["wojewodztwo", "wojewodztwo", "wojewodztwo", "own", "czesc"]
         self.assertEqual(len(self.greater_poland), 35)
         self.assertEqual(self.levels(["30"]), expected)
         self.assertEqual(self.levels(self.greater_poland), expected)
@@ -620,12 +620,12 @@ class LevelsTest(unittest.TestCase):
         flood = ["14", "18", "2201", "2203"]
         self.assertEqual(
             [logic.relation(flood, place) for place in ("1863", "18", "2201", "22")],
-            ["wojewodztwo", "own", "own", ""],
+            ["wojewodztwo", "own", "own", "czesc"],
         )
 
     def test_almost_whole_is_not_whole(self):
         part = [code for code in self.greater_poland if code != "3064"]
-        self.assertEqual(self.levels(part), ["powiat", "", "own", "", ""])
+        self.assertEqual(self.levels(part), ["powiat", "", "own", "czesc", "czesc"])
 
     def test_country(self):
         expected = ["kraj"] * 4 + ["own"]
@@ -634,7 +634,7 @@ class LevelsTest(unittest.TestCase):
 
     def test_single_counties_everywhere_are_not_the_country(self):
         codes = [f"{code}01" for code in logic.VOIVODESHIPS if code != "30"] + ["3064"]
-        self.assertEqual(self.levels(codes), ["", "own", "", "", ""])
+        self.assertEqual(self.levels(codes), ["", "own", "", "czesc", "czesc"])
         self.assertEqual(logic.coverage(codes)["scope"], "wojewodztwo")
 
     def test_unknown_place_concerns_everyone(self):

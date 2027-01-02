@@ -109,13 +109,13 @@ Na mapie, w historii, na kartach i w encjach:
 
 Przy samej gminie nie zobaczysz ostrzeżeń wydanych tylko dla sąsiedniej gminy.
 
-**Telefon, alarm w domu i radio** są dokładniejsze, żeby nie budzić bez potrzeby. Obszar dostaje ostrzeżenia wydane dla niego, a te dla większych jednostek włączasz przełącznikami: cały powiat, całe województwo, cały kraj. Na początku wszystkie są włączone. Ostrzeżenia dla mniejszych miejsc nie przychodzą, więc „cała Polska” to tylko te wydane dla całego kraju.
+**Telefon, alarm w domu i radio** są dokładniejsze, żeby nie budzić bez potrzeby. Obszar dostaje ostrzeżenia wydane dla niego, a te dla większych jednostek włączasz przełącznikami: cały powiat, całe województwo, cały kraj. Na początku są włączone. Ostatni przełącznik, „część powiatu”, „część województwa” albo „część kraju”, dokłada ostrzeżenia dla mniejszych miejsc w środku i na początku jest wyłączony. Bez niego „cała Polska” to tylko te wydane dla całego kraju.
 
 | Ostrzeżenie dla | Poznań | gmina Pcim | cała Polska |
 | --- | --- | --- | --- |
-| Poznania | tak | nie | nie |
-| powiatu myślenickiego | nie | z przełącznikiem „cały powiat” | nie |
-| całej Wielkopolski | z przełącznikiem „całe województwo” | nie | nie |
+| Poznania | tak | nie | z przełącznikiem „część kraju” |
+| powiatu myślenickiego | nie | z przełącznikiem „cały powiat” | z przełącznikiem „część kraju” |
+| całej Wielkopolski | z przełącznikiem „całe województwo” | nie | z przełącznikiem „część kraju” |
 | całego kraju | z przełącznikiem „cały kraj” | z przełącznikiem „cały kraj” | tak |
 
 Całe województwo to jego kod albo wszystkie jego powiaty. Kto dostał ostrzeżenie, dostanie też jego zmianę i odwołanie. Automatyzacje sprzed wersji 0.26 działają po staremu, dopóki nie klikniesz w nich **Przejdź na nowe zasady**.
@@ -466,7 +466,7 @@ Unofficial Home Assistant integration for Poland's public warning portal alarm.g
 
 **Test versions.** New features come out first as pre-releases, with a "b" in the number, e.g. 0.30.0b1. Everyone else gets full releases only. To try one, make a backup, open "Ostrzeżenia dla Polski" in Marketplace and choose ⋮ → Install another version (HACS: ⋮ → Redownload). To be told about the next ones, enable the **Pre-release** switch entity, which is disabled at first, and turn it on. To go back, turn it off and install the last full release the same way.
 
-**Settings on one page.** Phones, the home alarm and radio channels are set on the Alerty page and saved as ordinary automations. An area gets warnings issued for it; switches add those covering its whole county, voivodeship or country. Smaller places inside it are not included. Automations made before 0.26 keep the old rules until you choose the new ones.
+**Settings on one page.** Phones, the home alarm and radio channels are set on the Alerty page and saved as ordinary automations. An area gets warnings issued for it; switches add those covering its whole county, voivodeship or country. A last switch, off at first, adds warnings for smaller places inside it. Automations made before 0.26 keep the old rules until you choose the new ones.
 
 The ideas, decisions and real-home testing are mine; the code is written together with AI (Claude) and tested automatically on every change. There has been no independent security audit. Ideas and bug reports are welcome in [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
 

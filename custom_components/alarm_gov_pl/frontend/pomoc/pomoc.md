@@ -338,15 +338,17 @@ Dodatkowe akcje ustawisz w automatyzacji, odnośnik jest pod ustawieniami. Zapis
 
 Wybierasz tylko spośród obszarów dodanych w integracji. Innego najpierw tam dodaj: **inny, dodam go w integracji…** otwiera ją w nowej karcie. Kliknięcie obszaru rozwija jego przełączniki i **Usuń obszar**, który usuwa go tylko z tego ustawienia.
 
-Ostrzeżenie jest wydawane dla gmin, powiatów, całego województwa albo całego kraju. Obszar dostaje te wydane dla niego, a przełączniki dokładają te wydane dla większych jednostek, w których leży. Można je włączać niezależnie. Dla mniejszych miejsc nie przychodzi nic: województwo nie dostaje ostrzeżeń dla pojedynczych powiatów.
+Ostrzeżenie jest wydawane dla gmin, powiatów, całego województwa albo całego kraju. Obszar dostaje te wydane dla niego, a przełączniki dokładają te wydane dla większych jednostek, w których leży. Można je włączać niezależnie, a na początku są włączone.
+
+Ostatni przełącznik dokłada ostrzeżenia dla mniejszych miejsc w środku obszaru i na początku jest wyłączony: **część powiatu** to dowolna gmina, **część województwa** dowolny powiat lub gmina, a **część kraju** dowolne miejsce w Polsce. Włącz go np. na kanale radiowym całego województwa. Telefon i dom zareagują wtedy na odległe miejsca tak samo głośno jak na własne.
 
 Całe województwo to jego kod albo wszystkie jego powiaty, a cały kraj to wszystkie 16 województw.
 
 | Ostrzeżenie dla | Poznań | gmina Pcim | cała Polska |
 | --- | --- | --- | --- |
-| Poznania | tak | nie | nie |
-| powiatu myślenickiego | nie | z przełącznikiem „cały powiat” | nie |
-| całej Wielkopolski | z przełącznikiem „całe województwo” | nie | nie |
+| Poznania | tak | nie | z przełącznikiem „część kraju” |
+| powiatu myślenickiego | nie | z przełącznikiem „cały powiat” | z przełącznikiem „część kraju” |
+| całej Wielkopolski | z przełącznikiem „całe województwo” | nie | z przełącznikiem „część kraju” |
 | całego kraju | z przełącznikiem „cały kraj” | z przełącznikiem „cały kraj” | tak |
 
 Kto dostał ostrzeżenie, dostanie też jego zmianę i odwołanie, nawet gdy po zmianie już go nie dotyczy.
@@ -436,7 +438,7 @@ Wiersz na górze działu mówi, którędy idą ostrzeżenia. Zielona kropka: kol
 
 Jeden wiersz to jedna reguła: ostrzeżenia dla obszaru, o wybranych poziomach, idą na podany kanał. Istniejący otwiera **Zmień**, nowy **+ Dodaj**.
 
-- **Obszar:** z listy dodanych w integracji. Pod nim są przełączniki większych jednostek, takie same jak przy [telefonach](#settings.telefony). Dopóki radio działa po staremu, lista ma wszystkie powiaty, a dla gminy jest **gmina, wpiszę kod…**.
+- **Obszar:** z listy dodanych w integracji. Pod nim są przełączniki większych jednostek i części obszaru, takie same jak przy [telefonach](#settings.telefony). Dopóki radio działa po staremu, lista ma wszystkie powiaty, a dla gminy jest **gmina, wpiszę kod…**.
 - **Kanał:** lista kanałów z Twoich węzłów. Sieć wynika z kanału.
 - **Wysyłanie:** „Zapytaj na telefonie” czeka na Twój przycisk. Druga możliwość wysyła P1 samo, gdy nie odpowiesz w ustawionym czasie. „Od razu” działa tylko na kanałach prywatnych.
 - **Region:** jak daleko niesie się wiadomość w MeshCore. Jest jeden dla kanału, więc zmiana dotyczy wszystkich wierszy z tym kanałem. Ustaw taki, jakiego używają inni na tym kanale.
