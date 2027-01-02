@@ -4,7 +4,7 @@ export const LEVELS = ["P1", "P2", "P3", "P4"];
 export const FORM_CSS = `.fm{display:grid;gap:14px;padding:14px;margin:8px 0;border:2px solid var(--primary-color);border-radius:12px}.fm .f{display:grid;gap:6px;min-width:0}.fm .f>b,.fm label>b{font-weight:500}
 .fm select,.fm input[type=text],.fm input[type=search]{width:100%;max-width:none;box-sizing:border-box;min-height:44px;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--divider-color);background:var(--secondary-background-color);color:var(--primary-text-color)}
 .fm .yes{display:flex;align-items:center;gap:12px;min-height:40px}.fm .yes>span{flex:1;min-width:0}.fm .four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.fm .b{min-height:44px;padding:8px 14px}.fm .b[aria-pressed=true]{background:var(--primary-color);color:var(--st-on-primary,var(--text-primary-color,#fff));font-weight:600}
-.fm .tags{display:flex;flex-wrap:wrap;gap:8px}.fm .pickbox{max-height:280px;overflow:auto;border:1px solid var(--divider-color);border-radius:8px;padding:4px 10px}.fm .slide{display:flex;align-items:center;gap:12px}.fm .slide input{flex:1;min-width:0;accent-color:var(--primary-color)}.fm .slide output{min-width:64px;text-align:right}
+.fm input[type=checkbox]:not(.sw){width:22px;height:22px;flex:none;accent-color:var(--primary-color)}.fm input[type=color]{flex:none;width:56px;height:36px;padding:2px}.fm .tags{display:flex;flex-wrap:wrap;gap:8px}.fm .pickbox{max-height:280px;overflow:auto;border:1px solid var(--divider-color);border-radius:8px;padding:4px 10px}.fm .slide{display:flex;align-items:center;gap:12px}.fm .slide input{flex:1;min-width:0;accent-color:var(--primary-color)}.fm .slide output{min-width:64px;text-align:right}
 .fold{border:1px solid var(--divider-color);border-radius:12px;overflow:hidden}.fold.on{border-color:var(--primary-color)}.fold>button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:48px;cursor:pointer}.fold>button:focus-visible{outline:2px solid var(--primary-color);outline-offset:-2px}.fold>button>span:first-child{flex:1;min-width:0}.fold .in{display:grid;gap:12px;padding:4px 14px 14px}
 .fm .end{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fm .end .drop{margin-left:auto}.fm .save{background:var(--primary-color);color:var(--st-on-primary,var(--text-primary-color,#fff));font-weight:600}.fm .save:disabled{opacity:.5}.fm .why{color:var(--error-color,#e53935)}.fm .why:empty{display:none}.fm .tip{border-left:3px solid var(--info-color,#2196f3);padding-left:10px}.fm .lnk{all:unset;cursor:pointer;color:var(--primary-color);text-decoration:underline;padding:6px 0;justify-self:start}.fm .lnk:focus-visible{outline:2px solid var(--primary-color)}
 .busy{display:flex;align-items:center;gap:10px;min-height:44px}.busy::before{content:"";width:16px;height:16px;border:2px solid var(--primary-color);border-right-color:transparent;border-radius:50%;animation:fmspin 1s linear infinite}@keyframes fmspin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.busy::before{animation:none}}.waits{opacity:.5;pointer-events:none}`;
@@ -199,7 +199,7 @@ export class Form {
     const { el, v } = this, name = (id) => items.find((item) => item.id === id)?.name || `${id} (nie widać)`, open = this.pick === key;
     const more = el("button", { className: "b", type: "button", onclick: () => { this.pick = open ? "" : key; this.find = ""; this.draw(); } }, open ? "Zwiń listę" : "+ Wybierz");
     more.ariaExpanded = String(open); more.dataset.k = `add${key}`;
-    const chips = v[key].map((id) => { const chip = el("button", { className: "b", type: "button", title: "Usuń z listy", ariaLabel: `Usuń z listy: ${name(id)}`, onclick: () => this.set(key, v[key].filter((other) => other !== id)) }, `${name(id)} ✕`); chip.dataset.k = `${key}${id}`; return chip; });
+    const chips = v[key].map((id) => { const chip = el("button", { className: "b", type: "button", ariaLabel: `Usuń z wyboru: ${name(id)}`, onclick: () => this.set(key, v[key].filter((other) => other !== id)) }, `${name(id)} ✕`); chip.dataset.k = `${key}${id}`; return chip; });
     if (!open) return [el("div", { className: "tags" }, ...chips, more)];
     const box = el("div", { className: "pickbox" }), fill = () => {
       const found = items.filter((item) => `${item.name} ${item.id}`.toLowerCase().includes(this.find.toLowerCase().trim()));
@@ -261,7 +261,7 @@ export class Form {
     } else if (field.type === "color") input = el("input", { type: "color", ariaLabel: field.name, onchange: () => this.set(key, [1, 3, 5].map((at) => parseInt(input.value.slice(at, at + 2), 16)), false) });
     else input = el("input", { type: "text", ariaLabel: field.name, oninput: () => this.set(key, input.value, false) });
     input.value = field.type === "color" ? `#${value.map((part) => Number(part).toString(16).padStart(2, "0")).join("")}` : value; input.dataset.k = key;
-    return box(input);
+    return field.type === "color" ? el("label", { className: "yes" }, el("span", {}, field.name), input) : box(input);
   }
 
   draw() {

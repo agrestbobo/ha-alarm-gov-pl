@@ -75,7 +75,7 @@ Integracja jest w katalogu od 29 grudnia 2026. Jeśli jeszcze jej nie widzisz, w
 1. **Ustawienia → Urządzenia i usługi → Dodaj integrację → Ostrzeżenia dla Polski**.
 2. Wybierz województwo, powiat i ewentualnie gminę ([co obejmuje wybrany obszar](#co-obejmuje-wybrany-obszar)). Kolejny obszar dodajesz tak samo. Duże miasto to osobny powiat, więc jeśli chcesz też ostrzeżenia z okolicy, dodaj oba, np. Poznań i powiat poznański. Ostrzeżenie dla obu przyjdzie raz.
 3. Zgódź się na dodanie widoku „Alerty” do menu bocznego.
-4. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „Dodaj telefon”, wybierz z listy „Ostrzeżenia dla Polski – na telefon”, wskaż telefon i obszar, zapisz.
+4. **Dodaj telefon.** Bez tego ostrzeżenia widać tylko w widoku Alerty. Kliknij tam „Dodaj telefon”, wybierz telefon i obszar, zapisz. Najprościej wybierz swoją gminę i zostaw włączone przełączniki.
 5. Kliknij **Próba P2** i sprawdź, czy telefon się odezwał. [Więcej o powiadomieniach](#powiadomienia-na-telefon)
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/dodawanie-obszaru.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/dodawanie-obszaru.png" width="420" alt="Wybór powiatu przy dodawaniu obszaru"></a>
@@ -98,14 +98,27 @@ Błędy zgłaszaj w [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issue
 
 Województwo, powiat i gmina to kolejne kroki jednego wyboru. Powstaje jeden obszar, nazwany tak jak ostatni wybór.
 
-| Wybierasz | Dostajesz ostrzeżenia dla |
+Na mapie, w historii, na kartach i w encjach:
+
+| Wybierasz | Widzisz ostrzeżenia dla |
 | --- | --- |
 | gminy | tej gminy, jej powiatu, województwa i całej Polski |
 | powiatu | powiatu i wszystkich jego gmin, województwa i całej Polski |
 | województwa | województwa, wszystkich jego powiatów i gmin oraz całej Polski |
 | całej Polski | wszystkie ostrzeżenia w kraju |
 
-Przy samej gminie nie zobaczysz ostrzeżeń wydanych tylko dla sąsiedniej gminy. Jeśli nie masz powodu zawężać, wybierz powiat.
+Przy samej gminie nie zobaczysz ostrzeżeń wydanych tylko dla sąsiedniej gminy.
+
+**Telefon, alarm w domu i radio** są dokładniejsze, żeby nie budzić bez potrzeby. Obszar dostaje ostrzeżenia wydane dla niego, a te dla większych jednostek włączasz przełącznikami: cały powiat, całe województwo, cały kraj. Na początku wszystkie są włączone. Ostrzeżenia dla mniejszych miejsc nie przychodzą, więc „cała Polska” to tylko te wydane dla całego kraju.
+
+| Ostrzeżenie dla | Poznań | gmina Pcim | cała Polska |
+| --- | --- | --- | --- |
+| Poznania | tak | nie | nie |
+| powiatu myślenickiego | nie | z przełącznikiem „cały powiat” | nie |
+| całej Wielkopolski | z przełącznikiem „całe województwo” | nie | nie |
+| całego kraju | z przełącznikiem „cały kraj” | z przełącznikiem „cały kraj” | tak |
+
+Całe województwo to jego kod albo wszystkie jego powiaty. Kto dostał ostrzeżenie, dostanie też jego zmianę i odwołanie. Automatyzacje sprzed wersji 0.26 działają po staremu, dopóki nie klikniesz w nich **Przejdź na nowe zasady**.
 
 Masz Home Assistanta w dwóch miejscach? Jeśli oba wysyłają na ten sam telefon, to samo ostrzeżenie przyjdzie dwa razy. Włącz telefon tylko w jednym.
 
@@ -156,7 +169,7 @@ Zakładka **Ustawienia** (tylko dla administratora):
 
 Po lewej jest lista, po prawej wybrana sekcja, a na telefonie sekcja rozwija się pod nazwą. Krótki opis pod nazwą i kropka mówią, czy wszystko działa.
 
-- **Telefony:** automatyzacje z gotowego schematu, z przełącznikiem przy każdej (wyłączenie pyta o potwierdzenie), dźwięk syreny do pobrania i ostatnie potwierdzenia.
+- **Telefony:** kto, o jakich obszarach i poziomach dostaje ostrzeżenia i jak głośno. Wszystko ustawiasz na tej stronie, a zapisuje się jako zwykła automatyzacja, z przełącznikiem przy każdej (wyłączenie pyta o potwierdzenie), dźwięk syreny do pobrania i ostatnie potwierdzenia.
 - **Dom:** alarm w domu (wyłączony w trakcie dokończy się normalnie), konta z [planszą](#plansza-na-ekranach) i **Kto może wyciszyć alarm:** domyślnie każde konto ma na Mapie przycisk **Wycisz alarm w domu** (na [karcie z mapą](#mapa-na-całą-zakładkę) tylko podczas alarmu w domu), a tu możesz go komuś zabrać, np. na koncie dziecka. To tylko ukrycie przycisku, nie dotyczy „Potwierdzam” w telefonie ani własnych automatyzacji.
 - **Czytanie na głos:** [co czytać, tempo i przerwa](#czytanie-na-głos), wspólne dla telefonów i głośników.
 - **Radio:** [ostrzeżenia na kanały radiowe](#kanały-meshcore). Widać ją tylko z integracją MeshCore albo Meshtastic.
@@ -242,7 +255,7 @@ Wolisz własny dashboard? [dashboard/alerty.yaml](dashboard/alerty.yaml) to podo
 
 [![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Ftelefon.yaml)
 
-Wszystko wybierasz z list i suwaków: telefony, obszary, poziomy, głośne poziomy, liczbę powtórzeń, czytanie na głos i dodatkowe akcje. Dla każdej osoby zrób osobną automatyzację.
+W widoku Alerty → **Ustawienia → Telefony** kliknij **+ Dodaj telefon**. Wszystko wybierasz z list i suwaków: telefony, obszary, poziomy, głośne poziomy, liczbę powtórzeń, czytanie na głos. Dodatkowe akcje ustawisz w automatyzacji, odnośnik jest pod ustawieniami. Dla każdej osoby dodaj telefon osobno.
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-telefon.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-telefon.png" width="420" alt="Ustawienia powiadomień na telefon"></a>
 
@@ -250,7 +263,7 @@ Przycisk **„Potwierdzam”** przerywa dzwonienie, zmienia powiadomienie w „P
 
 ### Ile razy ma dzwonić
 
-W powiadomieniu, w części „Dźwięk”: **Powtórz głośne najwyżej** (0–5 razy, domyślnie 2, czyli razem trzy razy). Bez czytania na głos o przerwie decyduje **Powtarzaj co** (10–120 s).
+W ustawieniach telefonu, w **Więcej ustawień**: **Powtórz głośne najwyżej** (0–5 razy, domyślnie 2, czyli razem trzy razy). Bez czytania na głos o przerwie decyduje **Powtarzaj co** (10–120 s).
 
 W telefonie z Androidem czytanie jest od razu włączone (opcja **Czytaj głośne na głos**), a w alarmie w domu włączasz je, wybierając głos. Potem jest tak samo na telefonie i na głośnikach: 12 sekund sygnału, cała treść (tytuł, obszar, instrukcja) słowo w słowo od nadawcy, krótka przerwa i od nowa. Możesz wybrać krótszą albo własną. Od nas jest tylko „Próba”, „Ćwiczenie” albo „Zmiana ostrzeżenia” na początku. Długi komunikat, ok. 600 znaków, trwa blisko minutę.
 
@@ -278,19 +291,19 @@ Kanału `alarm_stream` mogą używać też Twoje inne powiadomienia krytyczne, o
 
 **iPhone.** Najpierw w ustawieniach telefonu włącz **Ustawienia → Powiadomienia → Home Assistant → Alerty krytyczne**. Telefon może o nie sam nie zapytać, a bez nich wyciszony iPhone przy P1 tylko zawibruje. Potem wyślij próbę P1 z wyciszonym telefonem.
 
-P1 dzwoni wtedy mimo wyciszenia, krótkim dźwiękiem powiadomienia. Dłuższy najpierw dodaj w aplikacji na iPhonie (Ustawienia → Aplikacja towarzysząca → Powiadomienia → Dźwięki), a potem wpisz całą nazwę pliku, np. `alarm.caf`, w automatyzacji w polu **Dźwięk na iPhonie** i zrób próbę. iPhone nie czyta ostrzeżeń na głos. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, a zwykłe dotknięcie otwiera widok Alerty z przyciskiem „Potwierdzam na moim telefonie”.
+P1 dzwoni wtedy mimo wyciszenia, krótkim dźwiękiem powiadomienia. Dłuższy najpierw dodaj w aplikacji na iPhonie (Ustawienia → Aplikacja towarzysząca → Powiadomienia → Dźwięki), a potem wpisz całą nazwę pliku, np. `alarm.caf`, w ustawieniach telefonu w polu **Dźwięk na iPhonie** i zrób próbę. iPhone nie czyta ostrzeżeń na głos. **Potwierdzam** zobaczysz po dłuższym przytrzymaniu powiadomienia, a zwykłe dotknięcie otwiera widok Alerty z przyciskiem „Potwierdzam na moim telefonie”.
 
 ## Alarm w domu
 
 [![Importuj blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fagrestbobo%2Fha-alarm-gov-pl%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarm_gov_pl%2Fdom.yaml)
 
-Syrena na głośnikach, światła i plansza. Wystarczy jedna automatyzacja na dom. Wybierasz:
+Syrena na głośnikach, światła i plansza. Wystarczy jeden alarm na dom. Dodasz go w widoku Alerty → **Ustawienia → Dom → + Dodaj alarm**. Wybierasz:
 
-- obszary, poziomy (domyślnie tylko P1) liczba powtórzeń, a bez czytania na głos najdłuższy czas (10–600 s),
+- obszary, poziomy (domyślnie tylko P1), liczbę powtórzeń, a bez czytania na głos najdłuższy czas (10–600 s),
 - głośniki, głośność, dźwięk (syrena, gong, własny plik do 12 s) i czytanie całej treści głosem, tak jak na telefonie,
 - światła, efekt, kolory (z widoku Alerty albo własne dla każdego poziomu), jasność i tempo,
 - planszę na ekranach i jak długo zostaje,
-- warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
+- w samej automatyzacji: warunki, np. „tylko gdy ktoś jest w domu”, oraz własne akcje na początku i na końcu.
 
 „Potwierdzam” ucisza dom i telefon, na którym je kliknięto, „Wycisz alarm w domu” w widoku Alerty ucisza tylko dom, a „Potwierdzam na moim telefonie” tylko telefony zalogowanej osoby. Własny przycisk na dashboardzie zrobisz akcją „Potwierdź ostrzeżenie” z opcją „Tylko mój telefon”. Alarm kończy się też po odwołaniu ostrzeżenia i po ustawionym czasie. Światła i głośność wracają do stanu sprzed alarmu, także kolor żarówek, które były zgaszone, radio internetowe też. Spotify trzeba wznowić ręcznie.
 
@@ -336,10 +349,9 @@ Działa tylko, gdy sam dodasz tę automatyzację. Sprawdzona 30 grudnia 2026 na 
 
 Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajesz na telefon pytanie z gotową, krótką treścią i dopiero przycisk „Wyślij” nadaje ją w eter. Bez kliknięcia nic nie idzie, chyba że wybierzesz inaczej. Na kanał prywatny, np. rodzinny, ostrzeżenia mogą iść od razu.
 
-1. Dodaj w integracji obszar **cała Polska**, wtedy zadziała każda reguła.
-2. Utwórz pomocnik **Tekst** z limitem 255 znaków. Schemat zapisuje w nim, co i gdzie wysłano.
-3. W widoku Alerty → **Ustawienia → Radio** kliknij **+ Dodaj kanały**.
-4. Dodaj wiersze: obszar, kanał, poziomy i sposób wysyłania, na przykład:
+1. Dodaj w integracji obszary, o których chcesz nadawać. Wiersz może mieć tylko obszar z integracji.
+2. W widoku Alerty → **Ustawienia → Radio** kliknij **+ Dodaj radio**, wybierz telefon, który dostaje pytanie, i zapisz. Pomocnik, w którym schemat pamięta wysłane wiadomości, utworzy się sam.
+3. W **Co na jaki kanał** kliknij **+ Dodaj** i dodaj wiersze, na przykład:
 
 | Obszar | Kanał | Poziomy | Wysyłanie |
 | --- | --- | --- | --- |
@@ -348,28 +360,28 @@ Dla osób z węzłem radiowym i integracją MeshCore. Przy ostrzeżeniu dostajes
 | cała Polska | #polska | P1 | zapytaj |
 | Kraków | Rodzina | P1 | od razu |
 
-Obszary i kanały wybierasz z list albo wpisujesz własne. Lista kanałów pochodzi z Twojego węzła, a obszarów ze słownika alarm.gov.pl. Gdy któraś się zmieni, widok Alerty pokaże „Zmieniła się lista obszarów lub kanałów” z przyciskiem **Zaktualizuj listy**. Bez Twojej zgody schemat się nie zmienia.
+Lista kanałów pochodzi z Twojego węzła. Gdy wiersze zmieniasz w edytorze automatyzacji, a listy w schemacie są stare, widok Alerty pokaże „Zmieniła się lista obszarów lub kanałów” z przyciskiem **Zaktualizuj listy**. Bez Twojej zgody schemat się nie zmienia.
 
 <a href="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-meshcore.png"><img src="https://raw.githubusercontent.com/agrestbobo/ha-alarm-gov-pl/main/docs/obrazki/formularz-meshcore.png" width="420" alt="Ustawienia kanałów MeshCore"></a>
 
-Później wiersze zmieniasz bez otwierania automatyzacji: **Alerty → Ustawienia → Radio → Co na jaki kanał**. Kliknij wiersz albo „+ Dodaj”. Zmiana zapisuje się w tej samej automatyzacji.
+Istniejący wiersz otwiera **Zmień**, a telefony, limity i odstępy są pod nazwą automatyzacji. Zmiana zapisuje się w tej samej automatyzacji.
 
-**Meshtastic (niesprawdzone na radiu).** W wierszu możesz wybrać sieć Meshtastic, bez wyboru jest to MeshCore. „Od razu” działa tam tylko na kanałach z własnym kluczem. Gdy masz tylko Meshtastic, pole „Lista kanałów MeshCore” zostaw puste.
+**Meshtastic (niesprawdzone na radiu).** W wierszu możesz wybrać sieć Meshtastic, bez wyboru jest to MeshCore. „Od razu” działa tam tylko na kanałach z własnym kluczem. 
 
 **Razem z czatem.** Jeśli masz integrację [Mesh Radio Chat + Bot](https://github.com/agrestbobo/ha-mesh-radio-chat), ostrzeżenia stają w jej kolejce nadawania: P1 i P2 nad rozmowami, P3 pod nimi, P4 na końcu. Kolejność zmienisz w czacie. Bez czatu nadają się same, tak jak dotąd.
 
-**Regiony kanałów (nieobowiązkowe).** Jeśli na Twoim kanale używa się regionu, dodaj w schemacie parę kanał i region, na przykład #malopolskie → `pl-ma` i #polska → `pl`. Wiadomość przekazują wtedy tylko przekaźniki, które mają ten region, i nie rozchodzi się po całej sieci. Kanał bez pary nadaje bez regionu. Nazwy na liście pochodzą z ustaleń społeczności MeshCore Polska, inne możesz wpisać ręcznie. Zły region sprawi, że wiadomość może nigdzie nie dotrzeć. Wymaga integracji MeshCore 2.7 lub nowszej.
+**Regiony kanałów (nieobowiązkowe).** Jeśli na Twoim kanale używa się regionu, wybierz go w wierszu, na przykład #malopolskie → `pl-ma` i #polska → `pl`. Wiadomość przekazują wtedy tylko przekaźniki, które mają ten region, i nie rozchodzi się po całej sieci. Kanał bez pary nadaje bez regionu. Nazwy na liście pochodzą z ustaleń społeczności MeshCore Polska, inne możesz wpisać ręcznie. Zły region sprawi, że wiadomość może nigdzie nie dotrzeć. Wymaga integracji MeshCore 2.7 lub nowszej.
 
 - „Zapytaj, a bez odpowiedzi wyślij samo” przydaje się w nocy. Działa tylko dla P1, po czasie ustawionym w wierszu (1–30 min). Nie wyśle, gdy ktoś inny nadał już to samo albo ostrzeżenie w tym czasie odwołano lub zmieniono.
 - „Od razu” działa tylko na kanałach prywatnych. Kanały z # i Public słyszą obcy, więc schemat zawsze najpierw zapyta.
-- Ostrzeżenie dla całego kraju idzie tylko na kanały z wierszy „cała Polska”.
+- Ostrzeżenie dla całego kraju idzie na kanały z wierszy „cała Polska” i z tych, które mają włączony przełącznik „cały kraj”.
 - Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane, także w jednej z wcześniejszych wersji.
 - W eter idzie krótki tekst urzędowy, słowo w słowo, np. „🔴P1 lubelskie (5 powiatow). Zagrozenie z powietrza. Natychmiast schron sie w budynku, z dala od okien. alarm.gov.pl”. Gdy nadawca go nie podał (zwykle przy P3), idzie urzędowy tytuł i obszar.
 - Gdy poziom spadnie, kanał, który dostał ostrzeżenie, dostaje wiadomość z nowym poziomem bez pytania.
 - Jeśli po odwołaniu trwa tam inne pilne ostrzeżenie, wiadomość zaczyna się od „NADAL TRWA P1”.
 - Jeśli głośny alarm zasłoni pytanie, przyjdzie ono jeszcze raz po „Potwierdzam”.
 - Gdy ktoś inny nadał to samo w ostatnich 30 minutach, pytanie o tym powie. Liczy się tytuł i miejsce, więc pożar w innym powiecie to osobne ostrzeżenie.
-- Kilka ostrzeżeń albo kanałów naraz idzie po kolei, co 20 sekund, żeby przekaźniki zdążyły je powtórzyć. Odstęp ustawisz w schemacie w części **Dodatkowo** (10–60 s).
+- Kilka ostrzeżeń albo kanałów naraz idzie po kolei, co 20 sekund, żeby przekaźniki zdążyły je powtórzyć. Odstęp ustawisz pod nazwą automatyzacji, w **Więcej ustawień** (10–60 s).
 - Gdy po nadaniu P1, P2 albo odwołania nie słychać żadnego przekaźnika, schemat wysyła to samo jeszcze raz. Kto usłyszał pierwszą wiadomość, zobaczy ją dwa razy. Wyłączysz to w tym samym miejscu.
 - Po wysłaniu widzisz wynik: ile przekaźników powtórzyło wiadomość albo dlaczego nie wyszła.
 - Prób i ćwiczeń schemat nigdy nie nadaje. Domyślny limit to 3 ostrzeżenia na godzinę na kanale.
@@ -453,6 +465,8 @@ Pomysły, decyzje i próby w prawdziwym domu są moje, a kod powstaje we współ
 Unofficial Home Assistant integration for Poland's public warning portal alarm.gov.pl (PL-CAP). Pick a commune, a county, a voivodeship or the whole country. Highlights: a map of Poland with warned counties lit up, phone alerts that ring three times by default, until acknowledged, and read the warning aloud on Android, even on a silenced phone, sirens and coloured lights at home, a full-screen board, warnings for the county you are travelling through and an "I am safe" check for the household. Everything can be tried without a real alarm. It is not affiliated with any public authority and must not be relied on for safety.
 
 **Test versions.** New features come out first as pre-releases, with a "b" in the number, e.g. 0.30.0b1. Everyone else gets full releases only. To try one, make a backup, open "Ostrzeżenia dla Polski" in Marketplace and choose ⋮ → Install another version (HACS: ⋮ → Redownload). To be told about the next ones, enable the **Pre-release** switch entity, which is disabled at first, and turn it on. To go back, turn it off and install the last full release the same way.
+
+**Settings on one page.** Phones, the home alarm and radio channels are set on the Alerty page and saved as ordinary automations. An area gets warnings issued for it; switches add those covering its whole county, voivodeship or country. Smaller places inside it are not included. Automations made before 0.26 keep the old rules until you choose the new ones.
 
 The ideas, decisions and real-home testing are mine; the code is written together with AI (Claude) and tested automatically on every change. There has been no independent security audit. Ideas and bug reports are welcome in [Issues](https://github.com/agrestbobo/ha-alarm-gov-pl/issues).
 

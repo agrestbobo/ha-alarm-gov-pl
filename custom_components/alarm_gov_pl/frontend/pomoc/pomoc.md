@@ -22,7 +22,7 @@ Zainstaluj nową wersję i uruchom ponownie Home Assistanta. Ustawienia zostają
 
 Gdy w Ustawieniach pojawi się „Jest nowsza wersja schematów”, kliknij **Zaktualizuj schematy**. Wybrane przez Ciebie ustawienia zostaną. Przepadną tylko zmiany, które ktoś wpisał ręcznie w plik schematu.
 
-Gdy pojawi się „Zmieniła się lista obszarów lub kanałów”, kliknij **Zaktualizuj listy**, żeby nowe kanały i obszary były do wyboru w schemacie radiowym. **Zostaw bez zmian** chowa tę informację na Twoim koncie do następnej zmiany.
+Gdy pojawi się „Zmieniła się lista obszarów lub kanałów”, kliknij **Zaktualizuj listy**, żeby nowe kanały i obszary były do wyboru w schemacie radiowym. **Pomiń** chowa tę informację na Twoim koncie do następnej zmiany.
 
 ## Obszaru nie ma już w wykazie
 
@@ -54,17 +54,17 @@ Tylko alarm.gov.pl, raz na minutę. Serwer dostaje kod wybranego obszaru. Poło�
 
 Bez tego ostrzeżenia widać tylko w tym widoku.
 
-1. Otwórz **Ustawienia → Telefony** i kliknij **+ Dodaj osobę**.
-2. Wybierz z listy **Ostrzeżenia dla Polski – na telefon**.
-3. Wskaż telefon i obszar („Zmiana ostrzeżenia”), potem zapisz.
+1. Otwórz **Ustawienia → Telefony** i kliknij **+ Dodaj telefon**.
+2. Wpisz imię, wybierz telefon i dodaj obszar. Najprościej wybierz swoją gminę i zostaw włączone przełączniki.
+3. Kliknij **Zapisz**.
 
-Dla każdej osoby zrób osobną automatyzację. Wtedy każdy ma własne poziomy, obszary i głośność.
+Dla każdej osoby dodaj telefon osobno. Wtedy każdy ma własne poziomy, obszary i głośność.
 
 ## 2. Wyślij próbę
 
 W zakładce **Ustawienia**, pod listą, kliknij **Próba P2**. Na telefon powinno przyjść powiadomienie z dopiskiem TEST.
 
-Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, ale na Androidzie czytanie działa mimo wyciszenia. Dlatego **Czytaj głośne na głos** w ustawieniach powiadomienia jest od razu włączone. Telefon czyta całą treść, domyślnie 3 razy, a „Potwierdzam” przerywa. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
+Potem kliknij **Próba P1**. Telefon powinien zadzwonić głośno. Sprawdź też próbę z wyciszonym telefonem: Samsung może wtedy nie zadzwonić, ale na Androidzie czytanie działa mimo wyciszenia. Dlatego **Czytaj głośne na głos** (w **Więcej ustawień** przy telefonie) jest od razu włączone. Telefon czyta całą treść, domyślnie 3 razy, a „Potwierdzam” przerywa. Jeśli masz alarm w domu z włączonymi próbami, uruchomi się też syrena i światła. Uprzedź domowników.
 
 ## 3. Ustaw dźwięk alarmu w telefonie
 
@@ -72,7 +72,7 @@ Każda osoba robi to raz, na swoim telefonie. Opis jest w dziale **Powiadomienie
 
 ## 4. Dodaj alarm w domu
 
-Syrena na głośnikach, światła w kolorze ostrzeżenia i plansza na ekranach. Otwórz **Ustawienia → Dom**, kliknij **+ Dodaj alarm** i wybierz **Ostrzeżenia dla Polski – alarm w domu**. Wystarczy jeden na dom.
+Syrena na głośnikach, światła w kolorze ostrzeżenia i plansza na ekranach. Otwórz **Ustawienia → Dom**, kliknij **+ Dodaj alarm**, dodaj obszar i wybierz głośniki albo światła. Wystarczy jeden na dom.
 
 Po zapisaniu zrób próbę P1 i **popatrz na żarówki**. Niektóre zgłaszają, że świecą, choć nie świecą.
 
@@ -312,9 +312,11 @@ Pod listą po lewej. Wysyłają próbne ostrzeżenie do wszystkich telefonów i 
 
 ## Telefony {#settings.telefony}
 
-### Dodaj osobę
+### + Dodaj telefon
 
-Otwiera wybór schematu. Wybierz „Ostrzeżenia dla Polski – na telefon”, wskaż telefon, obszary i poziomy, zapisz. Jedna automatyzacja na osobę: „Potwierdzam” na jednym telefonie ucisza wszystkie telefony z tej samej automatyzacji.
+Imię, telefon, obszary, poziomy i głośność. Reszta jest w **Więcej ustawień**: odwołania, powtórzenia, czytanie na głos, ćwiczenia i próby. Zapisuje się jako zwykła automatyzacja Home Assistanta. „Potwierdzam” na jednym telefonie ucisza wszystkie telefony wybrane razem.
+
+Listę telefonów otwiera **+ Wybierz**, a zamyka **Zwiń listę**. **✕** przy nazwie usuwa z wyboru.
 
 ### Przełącznik przy osobie
 
@@ -322,9 +324,34 @@ Wyłącza powiadomienia tej osoby. **Nie przyjdzie wtedy nawet P1**, dlatego pyt
 
 :: Cofnięcie: włącz ten sam przełącznik
 
-### Zmień ustawienia
+### Zmiana i usunięcie
 
-Otwiera automatyzację: poziomy, głośność, liczba powtórzeń, czytanie na głos i to, czy telefon odbiera próby.
+Kliknij nazwę, żeby rozwinąć ustawienia. Nic się nie zmienia, dopóki nie klikniesz **Zapisz**, a **Anuluj** zamyka bez zapisu. **Usuń** pyta drugi raz.
+
+Dodatkowe akcje ustawisz w automatyzacji, odnośnik jest pod ustawieniami. Zapis na tej stronie ich nie rusza. Gdy ktoś zmienił automatyzację, zanim kliknąłeś Zapisz, strona niczego nie nadpisze.
+
+„Zmieniona ręcznie, tej strona nie ustawia” stoi przy automatyzacji odłączonej od schematu. Działa dalej, a zmienisz ją przez **Otwórz automatyzację**. Podobnie ta ustawiona w pliku.
+
+### Obszary i przełączniki {#areas}
+
+Wybierasz tylko spośród obszarów dodanych w integracji. Innego najpierw tam dodaj: **inny, dodam go w integracji…** otwiera ją w nowej karcie. Kliknięcie obszaru rozwija jego przełączniki i **Usuń obszar**, który usuwa go tylko z tego ustawienia.
+
+Ostrzeżenie jest wydawane dla gmin, powiatów, całego województwa albo całego kraju. Obszar dostaje te wydane dla niego, a przełączniki dokładają te wydane dla większych jednostek, w których leży. Można je włączać niezależnie. Dla mniejszych miejsc nie przychodzi nic: województwo nie dostaje ostrzeżeń dla pojedynczych powiatów.
+
+Całe województwo to jego kod albo wszystkie jego powiaty, a cały kraj to wszystkie 16 województw.
+
+| Ostrzeżenie dla | Poznań | gmina Pcim | cała Polska |
+| --- | --- | --- | --- |
+| Poznania | tak | nie | nie |
+| powiatu myślenickiego | nie | z przełącznikiem „cały powiat” | nie |
+| całej Wielkopolski | z przełącznikiem „całe województwo” | nie | nie |
+| całego kraju | z przełącznikiem „cały kraj” | z przełącznikiem „cały kraj” | tak |
+
+Kto dostał ostrzeżenie, dostanie też jego zmianę i odwołanie, nawet gdy po zmianie już go nie dotyczy.
+
+### Przejdź na nowe zasady
+
+Automatyzacje sprzed wersji 0.26 działają po staremu: obszar dostaje też ostrzeżenia dla mniejszych miejsc, które w nim leżą. Zostaną takie, dopóki nie klikniesz **Przejdź na nowe zasady** i nie zapiszesz. W radiu przechodzi od razu cała automatyzacja, a wszystkie jej obszary muszą być wcześniej w integracji.
 
 ### Pobierz dźwięk, Instrukcja i Próba na moim telefonie
 
@@ -344,9 +371,11 @@ Pojawiają się, gdy jakaś automatyzacja jest wyłączona. „Włącz” włąc
 
 ## Dom {#settings.dom}
 
-### Dodaj alarm
+### + Dodaj alarm
 
-Syrena na głośnikach, światła, czytanie i plansza. Wystarczy jeden na dom.
+Syrena na głośnikach, światła, czytanie i plansza. Wystarczy jeden na dom. Głośniki, światła i ekrany są zwinięte, a pod nazwą widać, co wybrane. Obszary działają tak samo jak przy [telefonach](#settings.telefony).
+
+„Tylko gdy” i dodatkowe akcje na początku i na końcu alarmu ustawisz w automatyzacji, odnośnik jest pod ustawieniami.
 
 ### Plansza na ekranach
 
@@ -382,15 +411,15 @@ Ręczna poprawka. Większe tempo oznacza, że powtórka zacznie się wcześniej.
 
 ## Radio {#settings.meshcore}
 
-### Dodaj kanały
+### + Dodaj radio
 
 Wysyła ostrzeżenia przez radio na wybrane kanały. Na publiczne zawsze po pytaniu na telefonie, na prywatne może od razu. Widać to tylko z integracją MeshCore albo Meshtastic.
 
-Pierwszy raz otwiera się automatyzacja ze schematu. Gdy już jest, wiersze dodajesz i zmieniasz na stronie, w **Co na jaki kanał**. Kanał Meshtastic jest prywatny, gdy ma własny klucz, a na każdy inny schemat najpierw pyta.
+Najpierw wybierasz telefony, które dostają pytanie, i potwierdzasz, że nikt inny nie nadaje na Twoich kanałach. Potem dodajesz wiersze w **Co na jaki kanał**. Pomocnik na pamięć wysłanych i lista kanałów węzła ustawiają się same. Przy kilku węzłach MeshCore strona zapyta, który nadaje. Kanał Meshtastic jest prywatny, gdy ma własny klucz, a na każdy inny schemat najpierw pyta.
 
 Na jednym kanale publicznym powinna nadawać jedna osoba. Najpierw zapytaj na nim, czy ktoś już tego nie robi.
 
-W schemacie, w części **Dodatkowo**, są dwa ustawienia radia. **Odstęp między wiadomościami** (zwykle 20 s) daje przekaźnikom czas na powtórzenie poprzedniej, inaczej obie się zagłuszą. **Powtórz raz, gdy nikt nie powtórzył** wysyła P1, P2 i odwołania drugi raz, gdy nie słychać żadnego przekaźnika. Wynik jest w powiadomieniu.
+Kliknij nazwę automatyzacji, a w **Więcej ustawień** są między innymi dwa ustawienia radia. **Odstęp między wiadomościami** (zwykle 20 s) daje przekaźnikom czas na powtórzenie poprzedniej, inaczej obie się zagłuszą. **Powtórz raz, gdy nikt nie powtórzył** wysyła P1, P2 i odwołania drugi raz, gdy nie słychać żadnego przekaźnika. Wynik jest w powiadomieniu.
 
 Z czatem „Mesh Radio Chat + Bot” ostrzeżenia czekają w jego kolejce. P1 i P2 stają nad rozmowami, P3 pod nimi, P4 na końcu, a kolejność zmienisz w czacie: **Ustawienia → Kolejka nadawania**. Odstępu pilnuje wtedy czat. Gdy czatu nie ma albo nie odpowiada, ostrzeżenia idą prosto przez integrację sieci.
 
@@ -403,15 +432,15 @@ Wiersz na górze działu mówi, którędy idą ostrzeżenia. Zielona kropka: kol
 
 ### Co na jaki kanał
 
-Jeden wiersz to jedna reguła: ostrzeżenia dla obszaru, o wybranych poziomach, idą na podany kanał. Kliknij wiersz, żeby go zmienić, albo **+ Dodaj**.
+Jeden wiersz to jedna reguła: ostrzeżenia dla obszaru, o wybranych poziomach, idą na podany kanał. Istniejący otwiera **Zmień**, nowy **+ Dodaj**.
 
-- **Obszar:** kraj, województwo, powiat albo miasto z listy. Dla gminy wybierz **gmina, wpiszę kod…** i podaj jej kod TERYT.
+- **Obszar:** z listy dodanych w integracji. Pod nim są przełączniki większych jednostek, takie same jak przy [telefonach](#settings.telefony). Dopóki radio działa po staremu, lista ma wszystkie powiaty, a dla gminy jest **gmina, wpiszę kod…**.
 - **Kanał:** lista kanałów z Twoich węzłów. Sieć wynika z kanału.
 - **Wysyłanie:** „Zapytaj na telefonie” czeka na Twój przycisk. Druga możliwość wysyła P1 samo, gdy nie odpowiesz w ustawionym czasie. „Od razu” działa tylko na kanałach prywatnych.
 - **Region:** jak daleko niesie się wiadomość w MeshCore. Jest jeden dla kanału, więc zmiana dotyczy wszystkich wierszy z tym kanałem. Ustaw taki, jakiego używają inni na tym kanale.
 - **Usuń wiersz:** pyta drugi raz. Automatyzacja zostaje.
 
-**Zapisz** zmienia tylko wiersze i regiony w automatyzacji. Telefony, limity i odstępy ustawisz w niej, przez **Zmień ustawienia**. Gdy ktoś zmienił automatyzację, zanim kliknąłeś Zapisz, strona niczego nie nadpisze i poprosi o ponowne otwarcie wiersza.
+**Zapisz** zmienia tylko wiersze i regiony w automatyzacji. Do końca zapisu widać „Zapisuję w automatyzacji…”, a pozostałe wiersze czekają. Gdy ktoś zmienił automatyzację, zanim kliknąłeś Zapisz, strona niczego nie nadpisze i poprosi o ponowne otwarcie wiersza.
 
 :: Kto zobaczy: tylko administrator
 :: Cofnięcie: zmień wiersz jeszcze raz
@@ -483,7 +512,7 @@ Np. na „Dom”: **Ustawienia → Urządzenia oraz usługi → Ostrzeżenia dla
 
 - W telefonie sprawdź, czy aplikacja Home Assistant może wysyłać powiadomienia. Integracja nie wie, że są zablokowane.
 - Zrób próbę: **Mapa → Moja okolica i podróże → Próba P1 na ten telefon**. Gdy nie przychodzi, poproś administratora o sprawdzenie telefonu.
-- Gdy próba przychodzi, a prawdziwe ostrzeżenia nie, administrator sprawdzi w **Ustawienia → Telefony**, czy Twój telefon jest **włączony**, i w **Zmień ustawienia**, jakie ma poziomy i obszary.
+- Gdy próba przychodzi, a prawdziwe ostrzeżenia nie, administrator sprawdzi w **Ustawienia → Telefony**, czy Twój telefon jest **włączony**, i po kliknięciu jego nazwy, jakie ma poziomy i obszary.
 - Zwykłe **Próba P1** i **Próba P2** przychodzą tylko na telefony, które mają w tych ustawieniach włączone **Odbieraj próby**.
 
 ## Telefon tylko pika zamiast zadzwonić
