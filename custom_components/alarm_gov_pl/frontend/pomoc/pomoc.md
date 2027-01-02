@@ -217,7 +217,9 @@ Włączają i wyłączają poziomy na mapie i listach. Powiadomień to nie zmien
 
 ### Dotknięcie ostrzeżenia i „Pokaż na mapie”
 
-Rozwija pełną treść i obrysowuje obszar na mapie.
+Rozwija pełną treść. Na mapie widać wtedy tylko obszar tego ostrzeżenia, w jego kolorze, a reszta kraju jest szara. **Wróć do trwających** nad mapą przywraca zwykły widok, a nowe ostrzeżenie robi to samo. Na komputerze wystarczy najechać na wpis myszą.
+
+Obszar bywa podany z liczby, np. „33 powiaty w 5 województwach”. Tak jest, gdy opis nadawcy nie zgadza się z kodami ostrzeżenia, bo to kody decydują, kto je dostanie. Po rozwinięciu jest pełna lista i to, co wpisał nadawca.
 
 ### Kolory
 
@@ -351,7 +353,7 @@ Kto dostał ostrzeżenie, dostanie też jego zmianę i odwołanie, nawet gdy po 
 
 ### Przejdź na nowe zasady
 
-Automatyzacje sprzed wersji 0.26 działają po staremu: obszar dostaje też ostrzeżenia dla mniejszych miejsc, które w nim leżą. Zostaną takie, dopóki nie klikniesz **Przejdź na nowe zasady** i nie zapiszesz. W radiu przechodzi od razu cała automatyzacja, a wszystkie jej obszary muszą być wcześniej w integracji.
+Automatyzacje sprzed wersji 0.26 działają po staremu: obszar dostaje też ostrzeżenia dla mniejszych miejsc, które w nim leżą. Zostaną takie, dopóki nie klikniesz **Przejdź na nowe zasady** i nie zapiszesz. W radiu przechodzi od razu cała automatyzacja, a wszystkie jej obszary muszą być wcześniej w integracji. Gdy któregoś brakuje, **+ Dodaj obszar w integracji** otwiera ją w nowej karcie.
 
 ### Pobierz dźwięk, Instrukcja i Próba na moim telefonie
 

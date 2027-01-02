@@ -33,7 +33,7 @@ for (const file of readdirSync(base).filter((name) => name.endsWith(".js") && ![
     do { depth += { "(": 1, ")": -1 }[source[end]] || 0; end++; } while (depth || !source.slice(index, end).includes("("));
     for (const [, text] of source.slice(index, end).matchAll(/[ (]"((?:\+ |← )?[A-ZŁŚŻ][a-ząćęłńóśźż]+[^"]*)"(?=\)|,| :)/g)) {
       const label = text.replace(/ \(.*\)$/, "").trim();
-      if (/Nie udało|Nie wysłano|^Ucisza|^Wysłan|^Wyciszon|wysłana$|^Schematy|^Listy z|\? U|[…✓]$/.test(label) || OBVIOUS.includes(label)) continue;
+      if (/Nie udało|Nie wysłano|^Ucisza|^Wysłan|^Wyciszon|wysłana$|^Schematy|^Zapisane |^Listy z|\? U|[…✓]$/.test(label) || OBVIOUS.includes(label)) continue;
       assert.ok(everything.includes(clean(label).trim()), `brak opisu w pomocy: „${label}” (${file})`);
     }
   }

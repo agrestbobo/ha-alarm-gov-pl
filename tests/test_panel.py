@@ -697,6 +697,45 @@ class PanelTest(unittest.TestCase):
         page.evaluate("for (const id of ['event.wlkp', 'sensor.wlkp']) { delete panel._hass.entities[id]; } panel._renderSetup()")
         self.assertIn("nie ma w integracji", page.locator(".entry").first.text_content())
 
+    def test_map_shows_one_warning(self):
+        """Pod myszą albo po rozwinięciu palcem na mapie jest tylko jeden wpis. Nowe ostrzeżenie przywraca trwające."""
+        for width in (1280, 390):
+            page = self.open("", width)
+            page.evaluate("""() => {
+              const sent = (days) => new Date(Date.now() - days * 864e5).toISOString();
+              const hass = panel._hass, alert = (identifier, priority, headline, area, county_codes, days) => ({ identifier, priority, headline, area, county_codes, whole_codes: [], voivodeship_codes: [...new Set(county_codes.map((c) => c.slice(0, 2)))], sent: sent(days), status: "expired" });
+              const put = (id, key, attributes) => { hass.entities[id] = { platform: "alarm_gov_pl", entity_id: id, device_id: "d", translation_key: key }; hass.states[id] = { state: "1", attributes }; };
+              window.live = [{ ...alert("trwa", "P2", "Oblodzenie", "Poznań, powiat poznański", ["3064", "3021"], 0), status: "active" }];
+              window.put = () => { put("sensor.a", "active", { alerts: window.live }); put("sensor.h", "history", { history: [alert("wiatr", "P3", "Silny wiatr", "powiat (miasto) Jelenia Góra, powiat kamiennogórski", ["0261", "0207", "1801", "1821", "2417"], 1)] }); put("sensor.c", "connection", { teryt: "PL" }); panel._map.hass = { ...hass }; };
+              window.put();
+            }""")
+            card = page.locator("alarm-gov-pl-kraj")
+            entry = card.locator("details", has_text="Silny wiatr")
+            entry.wait_for()
+            card.locator("svg path.county.on").first.wait_for(state="attached")
+            self.assertNotIn("0", [text.strip() for text in card.locator("ha-card").evaluate("(card) => [...card.childNodes].filter((node) => node.nodeType === 3).map((node) => node.data)")])
+            self.assertIn("5 powiatów w 3 województwach", entry.text_content())
+            self.assertEqual(card.locator(".mark").count(), 0)
+            if width == 1280:
+                entry.hover()
+                self.assertEqual(card.locator(".mark path.here").count(), 5)
+                self.assertEqual(card.locator(".only button").count(), 0)
+                self.shot(page, "mapa_wpis")
+                page.mouse.move(5, 5)
+                self.assertEqual(card.locator(".mark").count(), 0)
+                continue
+            entry.locator("summary").dispatch_event("click", {"pointerType": "touch"})
+            self.assertEqual(card.locator(".mark path.here").count(), 5)
+            self.assertIn("Na mapie: Silny wiatr", card.locator(".only").text_content())
+            self.shot(page, "mapa_telefon")
+            card.get_by_role("button", name="Wróć do trwających").click()
+            self.assertEqual((card.locator(".mark").count(), card.locator(".only").text_content()), (0, ""))
+            card.get_by_role("button", name="Pokaż na mapie").last.click()
+            page.mouse.move(1, 1)
+            self.assertEqual(card.locator(".mark").count(), 1)
+            page.evaluate("window.live = [...window.live, { ...window.live[0], identifier: 'nowe' }]; window.put()")
+            self.assertEqual(card.locator(".mark").count(), 0)
+
     def test_settings_on_phone(self):
         page = self.open(width=390)
         page.get_by_role("button", name="Ustawienia", exact=True).click()

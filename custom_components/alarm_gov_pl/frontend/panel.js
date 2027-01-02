@@ -819,13 +819,13 @@ class AlarmGovPlPanel extends HTMLElement {
       (!text || `${entry.headline} ${entry.area}`.toLowerCase().includes(text)));
     this._count.textContent = `Pokazano ${Math.min(found.length, this._limit)} z ${found.length}${found.length === all.length ? "" : ` (wszystkich: ${all.length})`}`;
     const nodes = found.slice(0, this._limit).map((entry) => {
-      const area = shortArea(entry.area);
+      const places = this._map.places?.(entry), area = places?.short || shortArea(entry.area);
       const who = acks.filter((ack) => ack.identifier === entry.identifier).map((ack) => ack.who).join(", ");
       const full = el("div", { className: "full" });
       const node = el("details", { className: "item", open: this._open.has(entry.identifier), ontoggle: () => {
         if (!node.open) { this._open.delete(entry.identifier); return; }
         this._open.add(entry.identifier);
-        this._loadDetails(entry, full);
+        this._loadDetails(entry, full, places?.full);
       } },
       el("summary", {}, el("span", { className: "dot", style: `background:${color(entry.priority)}` }),
         el("span", {}, el("b", {}, `${entry.priority} ${entry.headline}`),
@@ -840,10 +840,10 @@ class AlarmGovPlPanel extends HTMLElement {
     this._list.replaceChildren(...nodes);
   }
 
-  async _loadDetails(entry, target) {
+  async _loadDetails(entry, target, places) {
     const show = (data) => target.replaceChildren(
       ...[data.description, data.instruction ? `\n${data.instruction}` : ""].filter(Boolean),
-      el("div", { className: "muted" }, `\nWażne: ${when(data.effectiveAt || entry.sent)} – ${data.expiresAt ? when(data.expiresAt) : "do odwołania"}\n${data.senderName || ""}`));
+      el("div", { className: "muted" }, `\nWażne: ${when(data.effectiveAt || entry.sent)} – ${data.expiresAt ? when(data.expiresAt) : "do odwołania"}\n${data.senderName || ""}${places ? `\n\n${places}` : ""}`));
     if (this._details[entry.identifier]) { show(this._details[entry.identifier]); return; }
     target.textContent = "Wczytuję…";
     try {

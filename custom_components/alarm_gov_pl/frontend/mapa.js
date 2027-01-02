@@ -79,6 +79,23 @@ export function extent(alert, counties) {
   return { whole, parts };
 }
 
+const many = (n, one, few, more) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : more}`;
+// Nadawca bywa w opisie niedokładny, a kody decydują, kto dostanie ostrzeżenie. null = opis się zgadza
+export function placesOf(alert, counties, shapes) {
+  const { whole, parts } = extent(alert, counties), text = String(alert.area || "").toLowerCase();
+  // Bez końcówki, bo opis bywa odmieniony: „powiatu żywieckiego”
+  const said = (name) => text.includes(name.toLowerCase().replace(/i$/, "")), partial = alert.partial_codes || [];
+  if (!text || !parts.length && !whole.length || /cał(a|ej) polsk|cały kraj/.test(text)) return null;
+  const silent = parts.filter((code) => !partial.includes(code) && !said(counties[code][0]) && !said(shapes[code.slice(0, 2)]?.[0] || "?"));
+  if (!silent.length && whole.every((code) => said(shapes[code]?.[0] || ""))) return null;
+  const titleOf = (code) => (/^\p{Lu}/u.test(counties[code][0]) ? counties[code][0] : `powiat ${counties[code][0]}`);
+  const regions = [...new Set(parts.map((code) => code.slice(0, 2)))], land = (code) => shapes[code]?.[0] || code;
+  const some = parts.length <= 3 ? parts.map(titleOf).join(", ") : `${many(parts.length, "powiat", "powiaty", "powiatów")} w ${regions.length === 1 ? `woj. ${land(regions[0])}` : `${regions.length} województwach`}`;
+  const all = whole.length > 3 ? `całe ${many(whole.length, "województwo", "województwa", "województw")}` : whole.map((code) => `całe woj. ${land(code)}`).join(", ");
+  const list = [...whole.map((code) => `${land(code)}: całe województwo`), ...regions.map((region) => `${land(region)}: ${parts.filter((code) => code.startsWith(region)).map((code) => counties[code][0]).join(", ")}`)];
+  return { short: [all, some].filter(Boolean).join(", "), full: `Obszar według kodów ostrzeżenia:\n${list.join("\n")}\nNadawca wpisał: ${alert.area}` };
+}
+
 // Jest co wyciszać: wisi plansza albo działa automatyzacja „Alarm w domu”
 export function ringing(alarm, states) {
   return !!alarm?.allowed && (alarm.board || alarm.automations.some((id) => states[id]?.attributes.current > 0));
@@ -113,7 +130,8 @@ text{pointer-events:none;text-anchor:middle;font-family:inherit;font-size:var(--
 text.name{display:none}
 .halo{paint-order:stroke;stroke:var(--ha-card-background,var(--card-background-color,#fff));stroke-width:.22em;stroke-linejoin:round}
 .county{pointer-events:none}.county:hover{opacity:1}.county.on{pointer-events:auto;cursor:pointer}
-.mark{pointer-events:none}.mark path{fill:none}.mark path:first-of-type{transition:none}
+.mark{pointer-events:none}.mark path{transition:none}.one .count{display:none}.one .name{fill:var(--primary-text-color)!important}
+.only{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-top:8px;padding:8px 14px;border:1px solid var(--primary-color);border-radius:12px}.only:empty{display:none}.only button{min-height:40px;padding:0;border:0;background:none;color:var(--primary-color)}
 .ring{fill:none;stroke:var(--primary-text-color);transform-box:fill-box;transform-origin:center;animation:ring 1.6s ease-out infinite}
 @keyframes ring{from{transform:scale(.55);opacity:1}to{transform:scale(1.25);opacity:0}}
 @media (prefers-reduced-motion:reduce){.ring{animation:none}}
@@ -351,33 +369,35 @@ class AlarmGovPlMapa extends HTMLElement {
     this._mark();
   }
 
-  // Obrys obszaru wpisu pod myszą, a bez myszy ostatnio rozwiniętego. Reszta mapy przygasa
+  // Wpis pod myszą, a na telefonie rozwinięty: na mapie jest tylko jego obszar w jego kolorze
   _mark() {
-    const image = this.shadowRoot.querySelector(".map svg");
+    const image = this.shadowRoot.querySelector(".map svg"), note = this.shadowRoot.querySelector(".only");
     image?.querySelector(".mark")?.remove();
-    const items = this._items || new Map();
-    const alert = items.get(this._hover) || items.get([...this._open].filter((id) => items.has(id)).at(-1));
+    image?.classList.remove("one");
+    note?.replaceChildren();
+    const items = this._items || new Map(), chosen = items.get(this._chosen), alert = items.get(this._hover) || chosen;
     if (!image || !alert) return;
-    const { SHAPES } = this._shapes, counties = this._counties || {}, { whole, parts } = extent(alert, counties);
-    const shapes = [...whole.map((code) => SHAPES[code]?.[1]), ...parts.map((code) => outline(counties[code]))].filter(Boolean);
-    if (!shapes.length) return;
-    const [x, y, width, height] = image.getAttribute("viewBox").split(" ").map(Number), scale = width / Number(this._shapes.VIEW.split(" ")[2]);
-    const all = shapes.join(""), frame = { x, y, width, height };
-    // Maska zostawia tylko to, co na zewnątrz, więc sąsiednie powiaty mają jeden wspólny obrys
-    const mask = svg("mask", { id: "poza", maskUnits: "userSpaceOnUse", ...frame });
-    mask.append(svg("rect", { ...frame, fill: "#fff" }), svg("path", { d: all, style: `fill:#000;stroke:#000;stroke-width:${scale}` }));
-    const line = (color, size) => svg("path", { d: all, style: `stroke:${color};stroke-width:${size * scale}` });
-    const back = "var(--ha-card-background,var(--card-background-color,#fff))", group = svg("g", { mask: "url(#poza)" });
-    group.append(svg("rect", { ...frame, style: `fill:${back};opacity:.5` }), line(back, 14), line("var(--primary-text-color)", 8));
-    const mark = svg("g", { class: "mark" });
-    mark.append(mask, group);
-    // Mały powiat na mapie całej Polski łatwo przeoczyć
-    if (!whole.length && parts.length <= 3) {
-      for (const code of parts) {
-        const [left, right, top, bottom] = bounds(counties[code][3]), size = Math.max(right - left, bottom - top);
-        if (size < 60 * scale) mark.append(svg("circle", { class: "ring", cx: (left + right) / 2, cy: (top + bottom) / 2, r: size / 2 + 22 * scale, "stroke-width": 4 * scale }));
-      }
+    const { SHAPES } = this._shapes, counties = this._counties || {}, { region } = this._view, { whole, parts } = extent(alert, counties);
+    if (alert === chosen) {
+      const back = el("button", { type: "button", onclick: () => { this._chosen = null; this._mark(); } }, "Wróć do trwających");
+      note?.append(el("span", {}, `Na mapie: ${alert.headline}, ${new Date(alert.sent).toLocaleDateString("pl", { day: "numeric", month: "long" })}`), back);
     }
+    const scale = image.getAttribute("viewBox").split(" ")[2] / Number(this._shapes.VIEW.split(" ")[2]);
+    const color = this._colors[levelOf(alert)], edge = `color-mix(in srgb,${color} 45%,#000)`, size = region ? scale * 1.5 : 1;
+    const mark = svg("g", { class: "mark" }), back = "var(--ha-card-background,var(--card-background-color,#fff))";
+    for (const [code, [, path]] of Object.entries(SHAPES)) {
+      mark.append(svg("path", { d: path, style: `fill:${back};stroke:${back}` }));
+      mark.append(svg("path", { d: path, style: whole.includes(code) ? `fill:${color}` : "fill:var(--disabled-color,#9e9e9e);fill-opacity:.45" }));
+    }
+    for (const code of region ? Object.keys(counties).filter((item) => item.startsWith(region)) : []) mark.append(svg("path", { d: outline(counties[code]), style: `fill:none;stroke:var(--secondary-text-color);stroke-width:${0.8 * size}px` }));
+    for (const code of parts) mark.append(svg("path", { class: "here", d: outline(counties[code]), "fill-rule": "evenodd", style: `fill:${color};stroke:${edge};stroke-width:${1.6 * size}px` }));
+    for (const code of parts) {
+      const [left, right, top, bottom] = bounds(counties[code][3]), wide = Math.max(right - left, bottom - top);
+      // Miasto na mapie całej Polski miałoby kilka pikseli, a pojedynczy mały powiat łatwo przeoczyć
+      if (!region && right - left < 18) mark.append(svg("circle", { class: "here", cx: counties[code][1], cy: counties[code][2], r: 9, style: `fill:${color};stroke:${edge};stroke-width:1.6px` }));
+      if (!whole.length && parts.length <= 3 && wide < 60 * scale) mark.append(svg("circle", { class: "ring", cx: (left + right) / 2, cy: (top + bottom) / 2, r: wide / 2 + 22 * scale, "stroke-width": 4 * scale }));
+    }
+    image.classList.add("one");
     image.insertBefore(mark, image.querySelector("text")); // nazwy zostają na wierzchu
   }
 
@@ -394,7 +414,7 @@ class AlarmGovPlMapa extends HTMLElement {
     // W widoku Alerty ten sam komunikat jest wyżej, z przyciskiem
     const gone = this._config.silence === "widok" ? [] : data.gone.map((area) => `„${area.obszar}” nie ma już w wykazie obszarów. Na razie przychodzą ostrzeżenia dla obszaru „${area.zamiast}”. ${this._hass.user?.is_admin ? "Wybierz nowy obszar w widoku Alerty." : "Powiedz o tym administratorowi."}`);
     const notes = [...gone, text].filter(Boolean);
-    return notes.length && el("div", { className: "note" }, ...notes.map((line) => el("div", {}, line)));
+    return notes.length > 0 && el("div", { className: "note" }, ...notes.map((line) => el("div", {}, line)));
   }
 
   _bar(data) {
@@ -428,7 +448,7 @@ class AlarmGovPlMapa extends HTMLElement {
     };
     const head = el("div", { className: "maphead" },
       el("div", { className: "seg", role: "group", ariaLabel: "Co pokazuje mapa" }, tab(false, "Trwa teraz"), tab(true, this._days === 1 ? "Ostatni dzień" : `Ostatnie ${this._days} dni`)));
-    const box = el("section", { className: "map" }, head);
+    const box = el("section", { className: "map" }, head, el("div", { className: "only", role: "status" }));
     if (!this._shapes) return box;
     const { SHAPES, VIEW } = this._shapes;
     if (region) {
@@ -486,7 +506,7 @@ class AlarmGovPlMapa extends HTMLElement {
       if (picked) continue;
       const fill = whole && !faded ? ink(this._colors[whole]) : "var(--primary-text-color)", halo = touched.length ? " halo" : "";
       names.push(svg("text", { x, y: here.length ? y : y + 8, class: `name${halo}`, style: `fill:${fill}` }, name));
-      if (here.length) names.push(svg("text", { x, y: y + 28, class: halo.trim(), style: `fill:${fill}` }, here.length > 1 ? `${level} · ${here.length}` : level));
+      if (here.length) names.push(svg("text", { x, y: y + 28, class: `count${halo}`, style: `fill:${fill}` }, here.length > 1 ? `${level} · ${here.length}` : level));
     }
     image.append(...small, ...(region ? names.filter((node) => node.classList.contains("halo") && node.style.fontSize) : names));
     box.append(image);
@@ -502,6 +522,10 @@ class AlarmGovPlMapa extends HTMLElement {
   }
 
   _lists({ active, past }) {
+    // Nowe ostrzeżenie jest ważniejsze niż oglądana historia
+    const now = new Set(collect(this._hass).active.map((alert) => alert.identifier));
+    if (this._now && [...now].some((id) => !this._now.has(id))) this._chosen = null;
+    this._now = now;
     this._items = new Map([...active, ...past].map((alert) => [alert.identifier, alert]));
     if (!this._items.has(this._hover)) this._hover = null;
     const box = el("section", {});
@@ -520,8 +544,13 @@ class AlarmGovPlMapa extends HTMLElement {
     return box;
   }
 
+  // Obszar z kodów, gdy opis od nadawcy się z nimi nie zgadza. Używa tego też zakładka Historia
+  places(alert) { return placesOf(alert, this._counties || {}, this._shapes?.SHAPES || {}); }
+
   // Długą listę powiatów zastępują województwa, pełna jest po rozwinięciu
   _area(alert) {
+    const found = this.places(alert);
+    if (found) return found.short;
     const names = (alert.voivodeship_codes || []).map((code) => this._shapes?.SHAPES[code]?.[0]).filter(Boolean);
     if (names.length === 16) return "cała Polska";
     if (!names.length || String(alert.area || "").length <= 70) {
@@ -548,8 +577,7 @@ class AlarmGovPlMapa extends HTMLElement {
         !over && alert.instruction && el("div", { className: "do" }, alert.instruction)), more);
     node.dataset.alert = id;
     node.append(el("button", { className: "show", type: "button", onclick: () => {
-      this._open.delete(id);
-      this._open.add(id);
+      this._chosen = id;
       this._mark();
       this.shadowRoot.querySelector(".map").scrollIntoView({ behavior: "smooth", block: "start" });
     } }, "Pokaż na mapie"));
@@ -557,20 +585,26 @@ class AlarmGovPlMapa extends HTMLElement {
     node.style.borderColor = this._colors[levelOf(alert)];
     node.addEventListener("toggle", () => {
       if (node.open) { this._open.add(id); this._fill(alert, more); } else this._open.delete(id);
+    });
+    // Myszą wystarczy najechać. Palcem wpis pokazuje się na mapie po rozwinięciu
+    node.querySelector("summary").addEventListener("click", (ev) => {
+      if (ev.pointerType === "mouse") return;
+      if (!node.open) this._chosen = id; else if (this._chosen === id) this._chosen = null;
       this._mark();
     });
     if (node.open) this._fill(alert, more);
     return node;
   }
 
-  async _fill({ identifier: id, status }, box) {
+  async _fill(alert, box) {
+    const { identifier: id, status } = alert;
     if (box.childNodes.length) return;
     box.append("Pobieram treść…");
     try {
       const data = this._texts[id] ??= await this._hass.callWS({ type: "alarm_gov_pl/details", identifier: id });
       const same = data.description === data.instruction; // instrukcja trwającego jest już widoczna wyżej
       box.replaceChildren(...[!(same && status === "active") && data.description, status !== "active" && !same && data.instruction && `Co robić: ${data.instruction}`,
-        data.areaDesc && `Obszar: ${data.areaDesc}`, data.senderName && `Nadawca: ${data.senderName}`].filter(Boolean).map((text) => el("div", {}, text)));
+        this.places(alert)?.full || data.areaDesc && `Obszar: ${data.areaDesc}`, data.senderName && `Nadawca: ${data.senderName}`].filter(Boolean).map((text) => el("div", {}, text)));
     } catch (err) {
       box.replaceChildren("Nie udało się pobrać treści. Sprawdź na alarm.gov.pl.");
     }

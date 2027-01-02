@@ -521,6 +521,10 @@ def coverage(codes: list[str]) -> dict[str, Any]:
     return {
         "scope": scope,
         "county_codes": sorted(code for code in counties if code[:2] in VOIVODESHIPS),
+        # Powiaty, z których są tylko niektóre gminy
+        "partial_codes": sorted(
+            {code[:4] for code in codes if len(code) > 4 and code[:4] not in codes}
+        ),
         # Ostrzeżenie dla całego województwa, a nie tylko dla niektórych powiatów
         "whole_codes": regions
         if "PL" in codes
@@ -659,7 +663,7 @@ def find_events(
     return events, seen
 
 
-_PLACES = ("voivodeship_codes", "county_codes", "whole_codes")
+_PLACES = ("voivodeship_codes", "county_codes", "whole_codes", "partial_codes")
 
 
 def merge_history(

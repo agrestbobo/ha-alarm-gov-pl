@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 DOMAIN = "alarm_gov_pl"
-VERSION = "0.25.0b2"
+VERSION = "0.26.0b1"
 
 API_URL = "https://alarm.gov.pl/api/public"
 PORTAL_URL = "https://alarm.gov.pl/"

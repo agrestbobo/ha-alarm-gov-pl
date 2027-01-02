@@ -101,3 +101,17 @@ const shapesOf = JSON.parse(readFileSync(new URL("../custom_components/alarm_gov
 assert.deepStrictEqual(extent({ priority: "P2", voivodeship_codes: ["18", "12"], county_codes: ["1817", "1821"], whole_codes: ["12"] }, shapesOf), { whole: ["12"], parts: ["1817", "1821"] });
 assert.deepStrictEqual(extent({ priority: "P3", voivodeship_codes: ["30"] }, shapesOf), { whole: ["30"], parts: [] });
 assert.deepStrictEqual(extent({ priority: "P3" }, shapesOf), { whole: [], parts: [] });
+
+// Obszar z kodów tylko wtedy, gdy opis nadawcy się z nimi nie zgadza
+const { placesOf } = await load("mapa");
+const wind = { priority: "P3", area: "powiat (miasto) Jelenia Góra, powiat kamiennogórski", voivodeship_codes: ["02", "18"], county_codes: ["0261", "0207", "1801", "1821"], whole_codes: [] };
+assert.strictEqual(placesOf(wind, shapesOf, SHAPES).short, "4 powiaty w 2 województwach");
+assert.match(placesOf(wind, shapesOf, SHAPES).full, /podkarpackie: bieszczadzki, leski\nNadawca wpisał: powiat \(miasto\)/);
+assert.strictEqual(placesOf({ ...wind, area: "obszar", voivodeship_codes: ["18"], county_codes: ["1801"] }, shapesOf, SHAPES).short, "powiat bieszczadzki");
+for (const same of [
+  { ...wind, voivodeship_codes: ["02"], county_codes: ["0261", "0207"] },
+  { area: "Dla powiatu żywieckiego", voivodeship_codes: ["24"], county_codes: ["2417"] },
+  { area: "gmina Mosina", voivodeship_codes: ["30"], county_codes: ["3021"], partial_codes: ["3021"] },
+  { area: "województwo podkarpackie", voivodeship_codes: ["18"], whole_codes: ["18"], county_codes: [] },
+  { area: "", voivodeship_codes: ["18"], whole_codes: ["18"], county_codes: [] },
+]) assert.strictEqual(placesOf({ priority: "P3", ...same }, shapesOf, SHAPES), null, same.area);
