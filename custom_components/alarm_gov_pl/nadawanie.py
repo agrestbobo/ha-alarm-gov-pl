@@ -172,11 +172,14 @@ class Sender:
         return self._known
 
     async def async_state(self) -> dict[str, Any]:
-        """Do panelu: ok, silent (czat jest, ale nie odpowiada) albo none (nie ma go, więc nadajemy sami)."""
+        """Do panelu: ok, silent (czat nie odpowiada), old (nie ma jeszcze kolejki) albo none (nie ma czatu)."""
         entries = self._hass.config_entries.async_entries(CHAT)
         # Akcje zostają po usunięciu czatu aż do ponownego uruchomienia, więc liczy się wpis
         if not any(not entry.disabled_by for entry in entries):
             return {"state": "none", "since": None}
+        # Czat sprzed 0.29 działa, tylko nie przyjmuje cudzych wiadomości, więc to nie awaria
+        if CHAT in self._hass.config.components and not self._hass.services.has_service(CHAT, "register_messages"):
+            return {"state": "old", "since": None}
         if await self.async_register():
             return {"state": "ok", "since": None}
         self._deaf = self._deaf or time.time()

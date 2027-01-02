@@ -373,7 +373,7 @@ class PanelTest(unittest.TestCase):
             self.assertIn("Kolejka czatu połączona", link.text_content())
             link.get_by_role("button", name="Otwórz kolejkę").click()
             self.assertEqual(page.evaluate("location.pathname + location.hash"), "/mesh-radio-chat#settings.queue")
-            for state, text in (("silent", "Czat nie odpowiada"), ("none", "Bez czatu")):
+            for state, text in (("silent", "Czat nie odpowiada"), ("old", "Czat bez kolejki"), ("none", "Bez czatu")):
                 page.evaluate(
                     "(state) => { answers['alarm_gov_pl/radio_rows'].queue = { state, since: state === 'silent' ? 1 : null }; return panel._loadRadio(); }",
                     state,

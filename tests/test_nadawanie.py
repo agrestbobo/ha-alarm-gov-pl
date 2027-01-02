@@ -48,6 +48,7 @@ class Hass:
         self.states = types.SimpleNamespace(get=lambda name: self.found.get(name))
         self.config_entries = types.SimpleNamespace(async_entries=lambda domain: self.entries.get(domain, []))
         self.found, self.entries = {}, {}
+        self.config = types.SimpleNamespace(components=set())
 
     def listen(self, name, action):
         self.heard.setdefault(name, []).append(action)
@@ -233,6 +234,9 @@ class SenderTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((first["state"], first["since"] > 0), ("silent", True))
         self.sender._deaf = 5.0
         self.assertEqual(await self.sender.async_state(), {"state": "silent", "since": 5})
+        # Wczytany, ale bez akcji kolejki: starsza wersja, a nie awaria
+        self.hass.config.components.add("mesh_radio_chat")
+        self.assertEqual(await self.sender.async_state(), {"state": "old", "since": None})
         self.chat()
         self.assertEqual(await self.sender.async_state(), {"state": "ok", "since": None})
         self.assertIsNone(self.sender._deaf)

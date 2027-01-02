@@ -1019,7 +1019,7 @@ class AlarmGovPlPanel extends HTMLElement {
     const how = { pytaj: "po pytaniu", samo: "po pytaniu, P1 także bez odpowiedzi", "od razu": "od razu" };
     this._queue = queue;
     // Brak czatu to nie błąd, więc kropka jest wtedy szara
-    const [dot, name, about] = { ok: ["#43a047", "Kolejka czatu połączona", "Ostrzeżenia czekają na swoją kolej w czacie."], silent: ["#fb8c00", "Czat nie odpowiada", `Zauważone ${queue?.since ? when(new Date(queue.since * 1000).toISOString()) : "teraz"}. Na razie ostrzeżenia nadają się same.`], none: ["#8a8f98", "Bez czatu", "Ostrzeżenia nadają się same, po kolei."] }[queue?.state] || [];
+    const [dot, name, about] = { ok: ["#43a047", "Kolejka czatu połączona", "Ostrzeżenia czekają na swoją kolej w czacie."], silent: ["#fb8c00", "Czat nie odpowiada", `Zauważone ${queue?.since ? when(new Date(queue.since * 1000).toISOString()) : "teraz"}. Na razie ostrzeżenia nadają się same.`], old: ["#8a8f98", "Czat bez kolejki", "Ta wersja czatu nie ma jeszcze kolejki nadawania. Ostrzeżenia nadają się same, po kolei."], none: ["#8a8f98", "Bez czatu", "Ostrzeżenia nadają się same, po kolei."] }[queue?.state] || [];
     this._link.replaceChildren(...(name ? [el("span", { className: "dot", style: `background:${dot}` }), el("span", {}, el("b", {}, name), el("span", { className: "muted" }, about)),
       ...(queue.state === "ok" ? [el("button", { className: "b", type: "button", ariaLabel: "Otwórz kolejkę", onclick: () => this._go("/mesh-radio-chat#settings.queue") }, "Otwórz")] : [])] : []));
     this._link.hidden = !name;
