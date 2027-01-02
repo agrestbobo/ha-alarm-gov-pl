@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -583,6 +584,75 @@ class LogicTest(unittest.TestCase):
         _, _, seen = run([ALARM])
         self.assertEqual(run([], seen, now=NOW + timedelta(days=8))[2], {})
 
+
+
+class LevelsTest(unittest.TestCase):
+    """Na jakim poziomie ostrzeżenie dotyczy obszaru. Przykłady ustalone 2.01.2027."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bundled = json.loads((_PATH.parent / "powiaty.json").read_text("utf-8"))
+        logic.set_counties(cls.bundled)
+        every = {*cls.bundled, *logic.CITY_COUNTIES}
+        cls.greater_poland = sorted(code for code in every if code[:2] == "30")
+
+    @classmethod
+    def tearDownClass(cls):
+        logic.set_counties()
+
+    def levels(self, codes):
+        places = ("3021103", "3064", "3021", "30", "PL")
+        return [logic.relation(codes, place) for place in places]
+
+    def test_own_level_only(self):
+        self.assertEqual(self.levels(["3064"]), ["", "own", "", "", ""])
+        self.assertEqual(self.levels(["3021"]), ["powiat", "", "own", "", ""])
+        # Gmina nie uruchamia powiatu
+        self.assertEqual(self.levels(["3021103"]), ["own", "", "", "", ""])
+        self.assertEqual(self.levels(["1863"]), [""] * 5)
+
+    def test_whole_voivodeship_both_ways(self):
+        expected = ["wojewodztwo", "wojewodztwo", "wojewodztwo", "own", ""]
+        self.assertEqual(len(self.greater_poland), 35)
+        self.assertEqual(self.levels(["30"]), expected)
+        self.assertEqual(self.levels(self.greater_poland), expected)
+        # Powódź z 21.12.2026: dwa województwa i dwa powiaty
+        flood = ["14", "18", "2201", "2203"]
+        self.assertEqual(
+            [logic.relation(flood, place) for place in ("1863", "18", "2201", "22")],
+            ["wojewodztwo", "own", "own", ""],
+        )
+
+    def test_almost_whole_is_not_whole(self):
+        part = [code for code in self.greater_poland if code != "3064"]
+        self.assertEqual(self.levels(part), ["powiat", "", "own", "", ""])
+
+    def test_country(self):
+        expected = ["kraj"] * 4 + ["own"]
+        self.assertEqual(self.levels(["PL"]), expected)
+        self.assertEqual(self.levels(list(logic.VOIVODESHIPS)), expected)
+
+    def test_single_counties_everywhere_are_not_the_country(self):
+        codes = [f"{code}01" for code in logic.VOIVODESHIPS if code != "30"] + ["3064"]
+        self.assertEqual(self.levels(codes), ["", "own", "", "", ""])
+        self.assertEqual(logic.coverage(codes)["scope"], "wojewodztwo")
+
+    def test_unknown_place_concerns_everyone(self):
+        for codes in ([], ["None"], ["??"]):
+            self.assertEqual(self.levels(codes), ["own"] * 5)
+
+    def test_changed_kind_of_commune(self):
+        # Ostatnia cyfra to rodzaj gminy, wieś mogła zostać miastem
+        self.assertEqual(logic.relation(["3021102"], "3021103"), "own")
+        self.assertEqual(logic.relation(["3064011"], "3064"), "own")
+
+    def test_older_or_newer_list_is_enough(self):
+        fresh = {code for code in self.bundled if code != "3001"}
+        logic.set_counties(fresh, self.bundled)
+        self.addCleanup(logic.set_counties, self.bundled)
+        without = [code for code in self.greater_poland if code != "3001"]
+        for codes in (without, self.greater_poland):
+            self.assertEqual(logic.relation(codes, "3064"), "wojewodztwo")
 
 if __name__ == "__main__":
     unittest.main()
