@@ -1087,13 +1087,13 @@ class AlarmGovPlPanel extends HTMLElement {
 
   // Wiersze MeshCore z obszarem, którego nie ma już w wykazie
   async _loadRows() {
-    try { this._rows = await this._hass.callWS({ type: "alarm_gov_pl/missing_rows" }); } catch (err) { this._rows = []; }
+    try { this._missing = await this._hass.callWS({ type: "alarm_gov_pl/missing_rows" }); } catch (err) { this._missing = []; }
     this._renderRegister();
   }
 
   // Obszar, którego nie ma już w wykazie, widzi każdy. Zmienia go administrator
   _renderRegister() {
-    const found = this._ids().map((id) => this._hass.states[id]?.attributes.wykaz).filter(Boolean), rows = this._rows || [], admin = this._hass.user?.is_admin;
+    const found = this._ids().map((id) => this._hass.states[id]?.attributes.wykaz).filter(Boolean), rows = this._missing || [], admin = this._hass.user?.is_admin;
     const key = JSON.stringify([found, rows]);
     if (key === this._registerKey) return;
     this._registerKey = key;

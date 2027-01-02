@@ -467,6 +467,9 @@ class PanelTest(unittest.TestCase):
                 )
                 self.assertIn(text, link.text_content())
                 self.assertEqual(link.locator("button").count(), 0)
+            # Podgląd wierszy to nie lista obszarów, których nie ma już w wykazie
+            page.evaluate("panel._registerKey = ''; panel._renderRegister()")
+            self.assertEqual(page.locator("text=nie ma już w wykazie").count(), 0)
             lines = page.locator(".line:visible")
             self.assertEqual(lines.locator(".net").all_text_contents(), ["MeshCore", "Meshtastic"])
             self.assertIn("Poznań", lines.nth(1).text_content())
