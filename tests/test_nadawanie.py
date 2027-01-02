@@ -284,7 +284,7 @@ class SenderTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([(p.number, p.name, p.open) for p in found], [(0, "LongFast", True), (1, "Dom", False), (2, "Gosc", True)])
         item = types.SimpleNamespace(platform="meshcore", entity_id="select.k", unique_id="x_channel_select", config_entry_id="w")
         registry.entities = {"a": item}
-        self.hass.found["select.k"] = types.SimpleNamespace(attributes={"options": ["Public (0)", "Dom (2) (5)", "No channels"]})
+        self.hass.found["select.k"] = types.SimpleNamespace(attributes={"options": ["Public (0)", "Dom (2) (5)", "(unused) (7)", "No channels"]})
         found = nadawanie.meshcore_channels(self.hass)
         self.assertEqual([(p.number, p.name, p.open, p.entry) for p in found], [(0, "Public", True, "w"), (5, "Dom (2)", False, "w")])
 

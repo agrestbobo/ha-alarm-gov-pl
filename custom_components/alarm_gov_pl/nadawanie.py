@@ -411,6 +411,8 @@ def meshcore_channels(hass: HomeAssistant) -> list[Place]:
         for option in (state.attributes.get("options") or []) if state else []:
             if match := _MC_OPTION.match(str(option)):
                 name = match[1].strip()
+                if name == "(unused)":  # tak integracja MeshCore opisuje puste miejsce w węźle
+                    continue
                 found.append(
                     Place(
                         "meshcore",
