@@ -2,7 +2,7 @@ name: Sprawdzanie
 
 on:
   push:
-    branches: [dalej, main] # na main nie czekamy, to ten sam kod
+    branches: [dalej, przebudowa, main] # na main nie czekamy, to ten sam kod
   pull_request:
   schedule:
     - cron: "17 4 * * 1"
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: pip install pyyaml pillow playwright
+      - run: pip install pyyaml pillow playwright jinja2
       - run: python tests/test_logic.py
       - run: python tests/test_source.py
       - run: python tests/test_wykaz.py
@@ -27,6 +27,7 @@ jobs:
       - run: python tests/test_czytanie.py
       - run: python tests/test_board.py
       - run: python tests/test_yaml.py
+      - run: python tests/test_zasady.py
       - run: python tests/test_meshcore.py
       - run: python tests/test_nadawanie.py
       - run: node --check custom_components/alarm_gov_pl/frontend/panel.js

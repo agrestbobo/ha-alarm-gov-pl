@@ -23,7 +23,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 14
+    Wersja schematu: 15
   domain: automation
   author: agrestbobo
   homeassistant:
@@ -101,6 +101,18 @@ blueprint:
                   step: 1
                   unit_of_measurement: min
                   mode: slider
+            powiat:
+              label: Także dla powiatu, gdy obszar to gmina
+              selector:
+                boolean:
+            wojewodztwo:
+              label: Także dla całego województwa
+              selector:
+                boolean:
+            kraj:
+              label: Także dla całego kraju
+              selector:
+                boolean:
     regiony:
       name: Regiony kanałów MeshCore (nieobowiązkowe)
       description: >-
@@ -170,8 +182,9 @@ blueprint:
     zrodlo:
       name: Skąd brać ostrzeżenia
       description: >-
-        Najlepiej obszar „cała Polska”, wtedy zadziała każdy wiersz. Mniejszy obszar
-        daje tylko swoje ostrzeżenia.
+        Tylko w automatyzacjach sprzed wersji 0.26. Puste znaczy nowe zasady: ostrzeżenia
+        biorą się z obszarów w wierszach, a te muszą być dodane w integracji.
+      default: ""
       selector:
         entity:
           filter:
@@ -303,7 +316,11 @@ conditions:
       {% if trigger.platform != 'event' %}{{ lista != '' and state_attr(lista, 'options') | default([], true) | count > 0 }}
       {% elif trigger.id == 'samo' %}{{ d.automatyzacja == this.entity_id }}
       {% elif d.test %}{{ proby and d.type == 'new' }}
-      {% else %}{{ d.entry_id == config_entry_id(zrodlo) and not d.exercise
+      {% elif zrodlo %}{{ d.entry_id == config_entry_id(zrodlo) and not d.exercise
+        and (d.type == 'cancelled' or d.type in ['new', 'updated']) }}
+      {% else %}{# To samo zgłasza po kolei każdy obszar. Pierwszy z naszych załatwia wszystkie wiersze #}
+        {% set ns = namespace(k=[]) %}{% for p in pary %}{% set ns.k = ns.k + (p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$')) %}{% endfor %}
+        {{ d.monitored_teryt in ns.k and not (d.reported_teryt | default([]) | select('in', ns.k) | list) and not d.exercise
         and (d.type == 'cancelled' or d.type in ['new', 'updated']) }}{% endif %}
 
 actions:
@@ -327,9 +344,9 @@ actions:
       # Kanały, które dostały którąkolwiek z nich
       nadane: >-
         {% set ns = namespace(n=[]) %}{% for w in wpisy if w.split(':')[0] in klucze %}{% set ns.n = ns.n + (w.split(':')[1].split(',') | reject('eq', '') | map('int') | list) %}{% endfor %}{{ ns.n | unique | list }}
-      # Wiersze jako [kod, kanał, poziomy, tryb, minuty]; kod to ostatni w nawiasie albo wpisany sam
+      # Wiersze jako [kod, kanał, poziomy, tryb, minuty]; kod to ostatni w nawiasie albo wpisany sam, na końcu poziomy z przełączników
       reguly: >-
-        {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set mt = p.siec | default('', true) == 'meshtastic' %}{% set n = p.kanal | string | trim ~ (' · Meshtastic' if mt else '') %}{% set ns.l = ns.l + [[k[0], n, p.poziomy | default([], true), 'pytaj' if p.wysylanie | default('') == 'od razu' and (n | lower | regex_search('^(#|public$)') or (mt and n | lower not in prywatne)) else p.wysylanie | default('pytaj', true), p.minuty | default(2, true) | int(2)]] %}{% endif %}{% endfor %}{{ ns.l }}
+        {% set ns = namespace(l=[]) %}{% for p in pary %}{% set k = p.obszar | default('', true) | string | regex_findall('(PL|[0-9]{2,7})\\)?\\s*$') %}{% if k and p.kanal | default('', true) | string | trim %}{% set mt = p.siec | default('', true) == 'meshtastic' %}{% set n = p.kanal | string | trim ~ (' · Meshtastic' if mt else '') %}{% set ns.l = ns.l + [[k[0], n, p.poziomy | default([], true), 'pytaj' if p.wysylanie | default('') == 'od razu' and (n | lower | regex_search('^(#|public$)') or (mt and n | lower not in prywatne)) else p.wysylanie | default('pytaj', true), p.minuty | default(2, true) | int(2), ['own'] + (['powiat'] if p.powiat | default(true) else []) + (['wojewodztwo'] if p.wojewodztwo | default(true) else []) + (['kraj'] if p.kraj | default(true) else [])]] %}{% endif %}{% endfor %}{{ ns.l }}
       zle: "{{ pary | count - reguly | count }}"
       # Kanał małymi literami -> region bez #; nazwa z niedozwolonym znakiem jest pomijana
       region_kanalu: >-
@@ -337,7 +354,7 @@ actions:
       # Reguły dla tego ostrzeżenia; po zmianie kanałów w węźle sprawdzamy wszystkie
       pasuje: >-
         {% if trigger.platform != 'event' %}{{ reguly }}{% elif odwolanie %}{{ [] }}{% else %}
-        {% set ns = namespace(l=[]) %}{% for r in reguly if alert.priority in r[2] %}{% if alert.scope == 'kraj' %}{% set j = r[0] == 'PL' %}{% else %}{% set j = namespace(t=false) %}{% for k in alert.teryt | default([], true) if r[0] != 'PL' and (k[:6].startswith(r[0][:6]) or r[0][:6].startswith(k[:6])) %}{% set j.t = true %}{% endfor %}{% set j = j.t %}{% endif %}{% if j %}{% set ns.l = ns.l + [r] %}{% endif %}{% endfor %}{{ ns.l }}{% endif %}
+        {% set ns = namespace(l=[]) %}{% for r in reguly if alert.priority in r[2] %}{% if not zrodlo %}{% set j = (alert.relations | default({})).get(r[0], '') in r[5] %}{% elif alert.scope == 'kraj' %}{% set j = r[0] == 'PL' %}{% else %}{% set j = namespace(t=false) %}{% for k in alert.teryt | default([], true) if r[0] != 'PL' and (k[:6].startswith(r[0][:6]) or r[0][:6].startswith(k[:6])) %}{% set j.t = true %}{% endfor %}{% set j = j.t %}{% endif %}{% if j %}{% set ns.l = ns.l + [r] %}{% endif %}{% endfor %}{{ ns.l }}{% endif %}
       nazwy: "{{ pasuje | map(attribute=1) | unique | list }}"
       nazwy_od_razu: "{{ pasuje | selectattr(3, 'eq', 'od razu') | map(attribute=1) | unique | list }}"
       brak: >-

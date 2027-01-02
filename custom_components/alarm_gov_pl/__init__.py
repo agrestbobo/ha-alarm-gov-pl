@@ -41,7 +41,7 @@ from .coordinator import AlarmGovPlConfigEntry, AlarmGovPlCoordinator
 from .czytanie import async_get_reading, async_own_phones
 from .domownicy import async_setup_household
 from .kopie import Copies
-from .logic import EVENT_TYPES, LEVELS, TYPE_NEW
+from .logic import EVENT_TYPES, LEVELS, TYPE_NEW, accepts
 from .osoby import async_setup_people
 from .panel import (
     COPIES,
@@ -116,6 +116,7 @@ ALARM_SCHEMA = vol.Schema(
         vol.Required("identyfikator"): cv.string,
         vol.Required("od"): vol.Coerce(float),
         vol.Required("obszary"): cv.entity_ids,
+        vol.Optional("zasady", default=list): [dict],
         vol.Required("poziomy"): vol.All(cv.ensure_list, [vol.In(LEVELS)]),
         vol.Optional("proby", default=False): cv.boolean,
         vol.Optional("cwiczenia", default=False): cv.boolean,
@@ -203,14 +204,28 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             for entity_id in call.data["obszary"]
             if (entity := registry.async_get(entity_id))
         }
+        rules = [
+            (entity.config_entry_id, rule)
+            for rule in call.data["zasady"]
+            if (entity := registry.async_get(str(rule.get("obszar"))))
+        ]
         levels = call.data["poziomy"]
+
+        def concerns(alert: dict[str, Any]) -> bool:
+            if not call.data["zasady"]:
+                return bool(entries & set(alert["entries"]))
+            found = alert.get("relations", {})
+            return any(
+                entry in alert["entries"] and accepts(rule, found.get(entry, ""))
+                for entry, rule in rules
+            )
 
         def wanted(alert: dict[str, Any]) -> bool:
             # Te same warunki, od których zaczyna się alarm w schemacie
             if alert.get("test"):
                 return call.data["proby"] and alert["priority"] in levels
             return (
-                bool(entries & set(alert["entries"]))
+                concerns(alert)
                 and (alert["priority"] in levels or alert["priority"] not in LEVELS)
                 and (call.data["cwiczenia"] or not alert.get("exercise"))
             )

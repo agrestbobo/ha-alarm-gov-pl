@@ -93,7 +93,7 @@ async def house(hass, tmp_path, request):
     target.mkdir(parents=True)
     text = (ROOT / "blueprints/automation/alarm_gov_pl/dom.yaml").read_text("utf-8")
     more = getattr(request, "param", {})
-    if more:  # z głosem: wszystko kilka razy szybciej, żeby nie czekać
+    if more and "zasady" not in more:  # z głosem: wszystko kilka razy szybciej, żeby nie czekać
         for old, new in (
             ("{{ 12 if plik", "{{ 2 if plik"),
             ("(alert.voice_pause | default(3))", "1"),
@@ -138,6 +138,10 @@ async def house(hass, tmp_path, request):
         "po_alarmie": "przywroc",
         "proby": True,
     } | more
+    if more.get("zasady"):
+        # Nowe zasady: obszar z przełącznikami, pole „Obszary” puste
+        switches = {"powiat": True, "wojewodztwo": False, "kraj": True}
+        inputs |= {"obszary": [], "zasady": [{"obszar": event, **switches}]}
     rule = {
         "id": "alarm",
         "alias": "Alarm",
@@ -198,6 +202,26 @@ async def test_alarm_until_acknowledged(hass, house):
     assert len(calls["media_player.media_stop"]) == 1
     assert calls["media_player.volume_set"][-1].data["volume_level"] == 0.3
     assert len(calls["scene.create"]) == len(calls["scene.turn_on"]) == 1
+
+
+@pytest.mark.parametrize("house", [{"zasady": True}], indirect=True)
+async def test_new_rules(hass, house):
+    """Poznań bez województwa: cała Wielkopolska milczy, samo miasto i cały kraj wyją."""
+    report, calls = house
+    await report(warning("WLKP", geocodes=[{"value": "30"}]))
+    assert not running(hass)
+    assert sirens(calls) == 0
+    await report(warning("MIASTO"))
+    assert running(hass)
+    assert sirens(calls) == 1
+    # Ważniejsze, ale nie dla nas, nie przejmuje trwającego alarmu
+    await report(warning("WLKP2", geocodes=[{"value": "30"}]))
+    assert sirens(calls) == 1
+    await ack(hass, "MIASTO")
+    assert not running(hass)
+    await report(warning("KRAJ", geocodes=[{"value": "PL"}]))
+    assert running(hass)
+    await ack(hass, "KRAJ")
 
 
 async def test_siren_after_sample_board(hass, house):

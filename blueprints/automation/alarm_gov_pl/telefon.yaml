@@ -14,7 +14,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 11
+    Wersja schematu: 12
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/telefon.yaml
@@ -42,12 +42,45 @@ blueprint:
       description: >-
         Wybierz „Zmiana ostrzeżenia” dla każdego obszaru. Ostrzeżenie obejmujące
         kilka wybranych obszarów przyjdzie tylko raz.
+      default: []
       selector:
         entity:
           multiple: true
           filter:
             - integration: alarm_gov_pl
               domain: event
+    zasady:
+      name: Obszary według nowych zasad
+      description: >-
+        Ustawia je widok Alerty: Ustawienia → Telefony. Każdy obszar dostaje tylko swoje
+        ostrzeżenia i te z przełączników. Gdy jest tu choć jeden wiersz, pole „Obszary”
+        nie ma znaczenia.
+      default: []
+      selector:
+        object:
+          multiple: true
+          label_field: obszar
+          fields:
+            obszar:
+              label: Obszar („Zmiana ostrzeżenia”)
+              required: true
+              selector:
+                entity:
+                  filter:
+                    - integration: alarm_gov_pl
+                      domain: event
+            powiat:
+              label: Także dla powiatu, gdy obszar to gmina
+              selector:
+                boolean:
+            wojewodztwo:
+              label: Także dla całego województwa
+              selector:
+                boolean:
+            kraj:
+              label: Także dla całego kraju
+              selector:
+                boolean:
     poziomy:
       name: Poziomy
       description: P1 alarm, P2 ostrzeżenie, P3 uwaga, P4 informacja.
@@ -178,6 +211,7 @@ variables:
   kto: !input kto
   telefony: !input telefony
   obszary: !input obszary
+  zasady: !input zasady
   poziomy: !input poziomy
   glosne: !input glosne
   glosnosc: !input glosnosc
@@ -202,7 +236,12 @@ conditions:
   - condition: template
     value_template: >-
       {% set d = trigger.event.data %}
-      {% set moje = obszary | map('config_entry_id') | list %}
+      {% set ns = namespace(moje=[]) %}{% for z in zasady %}{% set e = config_entry_id(z.obszar) %}
+      {% set ok = ['own'] + (['powiat'] if z.powiat | default(true) else []) + (['wojewodztwo'] if z.wojewodztwo | default(true) else []) + (['kraj'] if z.kraj | default(true) else []) %}
+      {% set poziom = [d.relations.get(e, '')] if d.relations is defined else ['own'] %}
+      {% set poziom = poziom + (d.earlier_relations | default([]) | map(attribute=e, default='') | list if d.type != 'new' else []) %}
+      {% if poziom | select('in', ok) | list %}{% set ns.moje = ns.moje + [e] %}{% endif %}{% endfor %}
+      {% set moje = ns.moje if zasady else obszary | map('config_entry_id') | list %}
       {% if trigger.id == 'klik' %}{{ (d.get('action') or '').startswith(przycisk) }}
       {% elif trigger.id == 'moje' %}{{ d.get('telefon') == przycisk }}
       {% elif d.test %}{{ proby }}{% else %}
@@ -274,7 +313,10 @@ actions:
                     message: command_stop_tts
       - stop: Potwierdzone
   - variables:
-      glosny: "{{ trigger.id == 'alert' and not koniec and (alert.priority in glosne or alert.priority not in ['P1', 'P2', 'P3', 'P4']) }}"
+      # Zmiana, po której ostrzeżenie już nie dotyczy tej osoby, przychodzi cicho
+      dotyczy: >-
+        {% set ns = namespace(t=not zasady or alert.test | default(false) or alert.relations is not defined) %}{% for z in zasady %}{% set p = (alert.relations | default({})).get(config_entry_id(z.obszar), '') %}{% if p == 'own' or (p in ['powiat', 'wojewodztwo', 'kraj'] and z[p] | default(true)) %}{% set ns.t = true %}{% endif %}{% endfor %}{{ ns.t }}
+      glosny: "{{ trigger.id == 'alert' and not koniec and dotyczy and (alert.priority in glosne or alert.priority not in ['P1', 'P2', 'P3', 'P4']) }}"
       potwierdz: "{{ przycisk ~ alert.identifier }}"
       tytul: >-
         {{ '⚠️ Nadal trwa ' ~ alert.still_priority ~ '. ' if koniec and alert.get('still_priority') else '✅ ' if koniec else {'P1': '🔴', 'P2': '🟠', 'P3': '🟡', 'P4': '🔵'}.get(alert.priority, '🔴') ~ ' ' }}{{ 'ĆWICZENIE ' if alert.exercise and not alert.test }}{{ (('Odwołano wcześniejsze: ' if alert.get('still_priority') else 'Odwołane: ') ~ (alert.original_headline or alert.headline)) if alert.type == 'cancelled' else alert.headline if koniec else alert.priority ~ (' (było ' ~ bylo ~ '): ' if zmiana and bylo else ', zmiana: ' if zmiana else ': ') ~ alert.headline }}

@@ -16,7 +16,7 @@ blueprint:
     Nie zastępuje syren, Alertu RCB ani aplikacji ALARM.SOIA.
 
 
-    Wersja schematu: 12
+    Wersja schematu: 13
   domain: automation
   author: agrestbobo
   source_url: https://github.com/agrestbobo/ha-alarm-gov-pl/blob/main/blueprints/automation/alarm_gov_pl/dom.yaml
@@ -26,12 +26,45 @@ blueprint:
     obszary:
       name: Obszary
       description: Wybierz „Zmiana ostrzeżenia” dla każdego obszaru.
+      default: []
       selector:
         entity:
           multiple: true
           filter:
             - integration: alarm_gov_pl
               domain: event
+    zasady:
+      name: Obszary według nowych zasad
+      description: >-
+        Ustawia je widok Alerty: Ustawienia → Dom. Każdy obszar dostaje tylko swoje
+        ostrzeżenia i te z przełączników. Gdy jest tu choć jeden wiersz, pole „Obszary”
+        nie ma znaczenia.
+      default: []
+      selector:
+        object:
+          multiple: true
+          label_field: obszar
+          fields:
+            obszar:
+              label: Obszar („Zmiana ostrzeżenia”)
+              required: true
+              selector:
+                entity:
+                  filter:
+                    - integration: alarm_gov_pl
+                      domain: event
+            powiat:
+              label: Także dla powiatu, gdy obszar to gmina
+              selector:
+                boolean:
+            wojewodztwo:
+              label: Także dla całego województwa
+              selector:
+                boolean:
+            kraj:
+              label: Także dla całego kraju
+              selector:
+                boolean:
     poziomy:
       name: Poziomy
       description: P1 alarm, P2 ostrzeżenie, P3 uwaga, P4 informacja.
@@ -304,6 +337,7 @@ triggers:
 variables:
   alert: "{{ dict(trigger.event.data) }}"
   obszary: !input obszary
+  zasady: !input zasady
   poziomy: !input poziomy
   czas: !input czas
   powtorzenia: !input powtorzenia
@@ -334,7 +368,11 @@ conditions:
   - condition: template
     value_template: >-
       {% set d = trigger.event.data %}
-      {% set moje = obszary | map('config_entry_id') | list %}
+      {% set ns = namespace(moje=[]) %}{% for z in zasady %}{% set e = config_entry_id(z.obszar) %}
+      {% set ok = ['own'] + (['powiat'] if z.powiat | default(true) else []) + (['wojewodztwo'] if z.wojewodztwo | default(true) else []) + (['kraj'] if z.kraj | default(true) else []) %}
+      {% set poziom = [d.relations.get(e, '')] if d.relations is defined else ['own'] %}
+      {% if poziom | select('in', ok) | list %}{% set ns.moje = ns.moje + [e] %}{% endif %}{% endfor %}
+      {% set moje = ns.moje if zasady else obszary | map('config_entry_id') | list %}
       {% if d.type not in ['new', 'updated'] %}false
       {% elif d.test %}{{ proby and d.priority in poziomy }}{% else %}
       {{ d.entry_id in moje
@@ -413,6 +451,7 @@ actions:
           # Z czytaniem tak samo pilne czeka, aż to wybrzmi raz w całości. Starsza integracja nie zna kolejki
           data: >-
             {% set d = {'identyfikator': alert.identifier, 'od': od, 'obszary': obszary, 'poziomy': poziomy, 'proby': proby, 'cwiczenia': cwiczenia} %}
+            {% set d = dict(d, zasady=zasady) if zasady else d %}
             {{ dict(d, kolejka='czekaj' if (repeat.index - 1 - poczatek) * tempo < cykl else 'dalej') if czyta and alert.voice is defined else d }}
           response_variable: teraz
         - variables:

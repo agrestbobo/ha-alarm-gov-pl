@@ -326,7 +326,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         return {**self._details.get(alert["identifier"], {}), **alert}
 
     def _relations(self, codes: list[str]) -> dict[str, str]:
-        """Kod dodanego obszaru: poziom, na którym ostrzeżenie go dotyczy. Bez pustych."""
+        """Kod i wpis dodanego obszaru: poziom, na którym ostrzeżenie go dotyczy. Bez pustych."""
         found = {}
         for entry in self.hass.config_entries.async_entries(DOMAIN):
             teryt = entry.data[CONF_TERYT]
@@ -336,7 +336,7 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
                 # Obszaru nie ma już w wykazie, więc lepiej ostrzec o całej okolicy
                 level = OWN
             if level:
-                found[teryt] = level
+                found[teryt] = found[entry.entry_id] = level
         return found
 
     @callback
@@ -400,7 +400,18 @@ class AlarmGovPlCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         }
         self.boards.async_remember(payload)
         self.new_events.append(data)
-        self.hass.bus.async_fire(EVENT_ALERT, {**payload, "reported_by": list(earlier)})
+        places = {
+            entry.entry_id: entry.data[CONF_TERYT]
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+        }
+        self.hass.bus.async_fire(
+            EVENT_ALERT,
+            {
+                **payload,
+                "reported_by": list(earlier),
+                "reported_teryt": [places[item] for item in earlier if item in places],
+            },
+        )
         earlier.append(entry_id)
         while len(reported) > 500:
             reported.pop(next(iter(reported)))

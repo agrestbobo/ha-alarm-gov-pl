@@ -490,6 +490,11 @@ def relation(codes: list[str], teryt: str) -> str:
     return OWN if len(teryt) > 4 and any(code[:6] == teryt[:6] for code in known) else ""
 
 
+def accepts(rule: dict[str, Any], level: str) -> bool:
+    """Czy wiersz z przełącznikami bierze ostrzeżenie z tego poziomu."""
+    return level == OWN or (level in (SCOPE_COUNTY, SCOPE_VOIVODESHIP, SCOPE_COUNTRY) and rule.get(level) is not False)
+
+
 def earlier_codes(alert: dict[str, Any], history: list[dict[str, Any]]) -> list[list[str]]:
     """Kody obszaru z wcześniejszych wersji tego samego ostrzeżenia."""
     before = set(what_changed(alert, history)["previous_identifiers"])
