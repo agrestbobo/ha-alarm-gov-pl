@@ -50,41 +50,28 @@ const CSS = `.kedit{display:grid;gap:14px;padding:14px;margin:8px 0;border:2px s
 .kedit .how{display:flex;align-items:flex-start;gap:10px;min-height:32px}.kedit .how input[type=radio]{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--primary-color)}.kedit .how>span{flex:1;min-width:0}.kedit .how.off{opacity:.6}
 .kedit .end{display:flex;flex-wrap:wrap;gap:8px}.kedit .end .drop{margin-left:auto}.kedit .b{min-height:44px;padding:8px 14px}@media(max-width:599px){.kedit .end .b{flex:1}.kedit .end .drop{order:3;flex-basis:100%;margin:0}}.kedit .save{background:var(--primary-color);color:var(--st-on-primary,var(--text-primary-color,#fff));font-weight:600}.kedit .why:empty{display:none}.kedit .why{color:var(--error-color,#e53935)}`;
 
-// Obszary w grupach, bo samych powiatów jest 314
-const grouped = (areas) => {
-  const codeOf = (name) => /\((PL|\d+)\)$/.exec(name)?.[1] || "", groups = new Map();
-  const land = Object.fromEntries(areas.filter((name) => codeOf(name).length === 2 && codeOf(name) !== "PL").map((name) => [codeOf(name), name.replace(/^województwo | \(\d+\)$/g, "")]));
-  for (const name of areas) {
-    const code = codeOf(name), title = code === "PL" ? "Kraj" : code.length === 2 ? "Województwa" : land[code.slice(0, 2)] || "Inne";
-    if (!groups.has(title)) groups.set(title, []);
-    groups.get(title).push(name);
-  }
-  return groups;
-};
-
-// places i switches tylko przy nowych zasadach: [{ teryt, name }] z integracji i przełączniki jednostek nadrzędnych
-// { el, config, at, channels: [{ net, name, open }], areas: [nazwa], regions: [{ value, label }], save(config), close() }
-export function editor({ el, config, at, channels, areas, regions, save, close, others = null, places = null, switches = null, start = null, addArea = null }) {
+// places: [{ teryt, name }] z integracji, switches: przełączniki obszaru (przy starych zasadach żadne), start: ich wartości na początek
+// { el, config, at, channels: [{ net, name, open }], regions: [{ value, label }], save(config), close() }
+export function editor({ el, config, at, channels, places, switches, start, addArea, regions, save, close, others = null }) {
   const rows = inputsOf(config)?.pary || [], old = at === null ? {} : rows[at];
   const row = { obszar: old.obszar || "", siec: netOf(old), kanal: old.kanal || "", poziomy: LEVELS.filter((level) => (old.poziomy || ["P1"]).includes(level)), wysylanie: old.wysylanie || "pytaj", minuty: Number(old.minuty) || 2 };
   const codeOf = (name) => /(PL|\d{2,7})\)?\s*$/.exec(name || "")?.[1] || "";
-  if (places) for (const name of ["powiat", "wojewodztwo", "kraj", "czesc"]) if (name in old) row[name] = old[name];
+  for (const name of ["powiat", "wojewodztwo", "kraj", "czesc"]) if (name in old) row[name] = old[name];
   const key = ({ siec, kanal }) => `${siec}|${low(kanal)}`, known = channels.map((item) => ({ ...item, key: key({ siec: item.net, kanal: item.name }) }));
   let region = regionOf(config, row.kanal), sure = false;
   const why = el("div", { className: "why", role: "alert" });
   // Każda zmiana kasuje powód odmowy, bo mógł przestać być prawdziwy
   const fresh = () => { why.textContent = ""; };
 
-  const own = el("input", { type: "text", ariaLabel: "Kod obszaru", placeholder: "kod TERYT, np. 3010032", hidden: true, oninput: () => { row.obszar = own.value.trim(); fresh(); } });
-  // Przy nowych zasadach tylko obszary dodane w integracji
-  const mine = (places || []).map((place) => ({ ...place, value: `${place.name} (${place.teryt})` }));
+  // Tylko obszary dodane w integracji
+  const mine = places.map((place) => ({ ...place, value: `${place.name} (${place.teryt})` }));
   const now = mine.find((item) => item.teryt === codeOf(row.obszar)), above = el("div", { className: "f" });
   const drawAbove = () => {
-    const place = places && mine.find((item) => item.value === area.value);
+    const place = mine.find((item) => item.value === area.value);
     above.replaceChildren(...(place ? switches(row, place, (name, value) => { row[name] = value; fresh(); }) : []));
     above.hidden = !above.childNodes.length;
   };
-  const area = places ? el("select", { ariaLabel: "Obszar", onchange: () => {
+  const area = el("select", { ariaLabel: "Obszar", onchange: () => {
     if (area.value === "+") { area.value = now && row.obszar ? now.value : row.obszar; addArea(); return; }
     const place = mine.find((item) => item.value === area.value);
     for (const name of ["powiat", "wojewodztwo", "kraj", "czesc"]) delete row[name];
@@ -93,11 +80,7 @@ export function editor({ el, config, at, channels, areas, regions, save, close, 
   } },
     el("option", { value: "" }, "wybierz"), ...mine.map((item) => el("option", { value: item.value }, item.name)),
     row.obszar && !now ? el("option", { value: row.obszar }, `${row.obszar}, nie ma go w integracji`) : null,
-    el("option", { value: "+" }, "inny, dodam go w integracji…")) : el("select", { ariaLabel: "Obszar", onchange: () => { own.hidden = area.value !== "?"; row.obszar = own.hidden ? area.value : own.value.trim(); fresh(); } },
-    el("option", { value: "" }, "wybierz"),
-    ...[...grouped(areas)].map(([label, names]) => el("optgroup", { label }, ...names.map((name) => el("option", { value: name }, name.replace(/ \((PL|\d+)\)$/, ""))))),
-    row.obszar && !areas.includes(row.obszar) ? el("option", { value: row.obszar }, row.obszar) : null,
-    el("option", { value: "?" }, "gmina, wpiszę kod…"));
+    el("option", { value: "+" }, "inny, dodam go w integracji…"));
   area.value = now ? now.value : row.obszar;
   drawAbove();
 
@@ -147,7 +130,7 @@ export function editor({ el, config, at, channels, areas, regions, save, close, 
   };
   draw();
   return el("div", { className: "kedit" }, el("style", {}, CSS),
-    others, el("div", { className: "f" }, el("span", {}, "Obszar"), area, places ? null : own), above, el("div", { className: "f" }, el("span", {}, "Kanał"), channel),
+    others, el("div", { className: "f" }, el("span", {}, "Obszar"), area), above, el("div", { className: "f" }, el("span", {}, "Kanał"), channel),
     el("div", { className: "f" }, el("span", {}, "Poziomy"), levels), how, place, why,
     el("div", { className: "end" },
       el("button", { className: "b save", type: "button", onclick: (ev) => {

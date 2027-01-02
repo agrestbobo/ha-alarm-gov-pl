@@ -59,5 +59,18 @@ console.log(JSON.stringify([FIELDS, Object.fromEntries(Object.entries(FOLDS).map
                         self.assertEqual(name, "boolean")
 
 
+class NamesTest(unittest.TestCase):
+    def test_every_name_in_genitive(self):
+        names = [*json.loads((FRONTEND.parent / "powiaty.json").read_text("utf-8")).values(), "województwo wielkopolskie", "województwo kujawsko-pomorskie"]
+        code = f"""import {{ ofName }} from "{(FRONTEND / 'formularz.js').as_uri()}";
+console.log(JSON.stringify({json.dumps(names)}.map(ofName)));"""
+        found = json.loads(subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, check=True).stdout)
+        for name, other in zip(names, found, strict=True):
+            self.assertRegex(other, r"^(powiatu|województwa) ([\wąćęłńóśźż-]+ego ?)+$", name)
+        shown = dict(zip(names, found, strict=True))
+        self.assertEqual(shown["powiat słupecki"], "powiatu słupeckiego")
+        self.assertEqual(shown["powiat łódzki wschodni"], "powiatu łódzkiego wschodniego")
+
+
 if __name__ == "__main__":
     unittest.main()

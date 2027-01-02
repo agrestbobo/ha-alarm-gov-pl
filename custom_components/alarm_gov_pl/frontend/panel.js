@@ -1173,8 +1173,8 @@ class AlarmGovPlPanel extends HTMLElement {
         await this._checkSetup();
       } catch (err) { why.textContent = `Nie udało się: ${err.body?.message || err.message}`; }
     }) }, "Przejdź na nowe zasady");
-    return box("Działa po staremu", el("div", { className: "muted" }, "Kanał dostaje też ostrzeżenia dla mniejszych miejsc, które leżą w jego obszarze. Według nowych zasad dostaje tylko ostrzeżenia dla swojego obszaru i dla większych, które włączysz."),
-      gone.length ? el("div", {}, `Najpierw dodaj w integracji: ${gone.join(", ")}.`) : null, why,
+    return box("Działa po staremu", el("div", { className: "muted" }, "Kanał dostaje też ostrzeżenia dla mniejszych miejsc, które leżą w jego obszarze. Według nowych zasad dostaje tylko ostrzeżenia dla swojego obszaru i te, które włączysz przy wierszu. Dla mniejszych miejsc służy tam „części województwa”."),
+      gone.length ? el("div", {}, `Nie ma w integracji: ${gone.join(", ")}. Dodaj albo zmień w wierszu na inny obszar.`) : null, why,
       el("div", { className: "btns" }, button, gone.length ? el("button", { className: "b", type: "button", onclick: () => window.open("/config/integrations/integration/alarm_gov_pl", "_blank") }, "+ Dodaj obszar w integracji") : null));
   }
 
@@ -1202,7 +1202,11 @@ class AlarmGovPlPanel extends HTMLElement {
         if (markOf(now) !== mark) throw new Error("Ktoś w tym czasie zmienił tę automatyzację. Kliknij „Anuluj” i otwórz wiersz jeszcze raz.");
         // Wszystko poza wierszami i regionami bierzemy z tego, co jest teraz
         const input = { ...inputsOf(now), pary: inputsOf(next).pary, ...("zrodlo" in inputsOf(now) ? { zrodlo: inputsOf(next).zrodlo } : {}), ...(inputsOf(next).regiony ? { regiony: inputsOf(next).regiony } : {}) };
-        await this._hass.callApi("POST", path, { ...now, use_blueprint: { ...now.use_blueprint, input } }).catch((err) => { throw new Error(`Nie udało się zapisać: ${err.body?.message || err.message || "brak połączenia"}`); });
+        const ready = { ...now, use_blueprint: { ...now.use_blueprint, input } };
+        await this._hass.callApi("POST", path, ready).catch((err) => { throw new Error(`Nie udało się zapisać: ${err.body?.message || err.message || "brak połączenia"}`); });
+        // Przejście na nowe zasady patrzy na wiersze w tej kopii
+        const entity = (this._used?.meshcore || []).find((item) => this._hass.states[item]?.attributes.id === id);
+        if (entity) this._configs = { ...this._configs, [entity]: ready };
         const wanted = JSON.stringify(input.pary.map((item) => [item.obszar, item.kanal, item.poziomy, item.wysylanie || "pytaj", item.powiat, item.wojewodztwo, item.kraj, !!item.czesc]));
         await this._reloadRows((rows) => JSON.stringify(rows.filter((item) => item.id === id).map((item) => [item.area, item.channel, item.levels, item.how, item.switches?.powiat, item.switches?.wojewodztwo, item.switches?.kraj, !!item.switches?.czesc])) === wanted);
         this._toast("Zapisane w automatyzacji");
@@ -1214,9 +1218,10 @@ class AlarmGovPlPanel extends HTMLElement {
       const autos = (this._used?.meshcore || []).map((entity) => this._hass.states[entity]).filter((state) => state?.attributes.id);
       const others = at === null && autos.length > 1 ? el("label", {}, "Automatyzacja", el("select", { onchange: (ev) => this._openRow(ev.target.value, null) }, ...autos.map((state) => el("option", { value: state.attributes.id, selected: state.attributes.id === id }, state.attributes.friendly_name)))) : null;
       const channels = [...nodeChannels(this._hass.states).map((name) => ({ net: "meshcore", name, open: /^(#|public$)/i.test(name) })), ...(this._mesh || []).map((item) => ({ net: "meshtastic", ...item }))];
+      const old = tools.isOld("meshcore", inputsOf(config));
       this._form = null;
-      this._edit = { id, at, node: editor({ el, config, at, channels, areas: this._lists?.[0] || [], regions: this._regions || [], save: saving, close, others, ...(tools.isOld("meshcore", inputsOf(config)) ? {} : {
-        places: this._places(), start: (place) => tools.withSwitches({}, place.teryt), switches: (item, place, change) => tools.switchRows(el, item, place, change), addArea: () => window.open("/config/integrations/integration/alarm_gov_pl", "_blank") }) }) };
+      this._edit = { id, at, node: editor({ el, config, at, channels, regions: this._regions || [], save: saving, close, others, places: this._places(), addArea: () => window.open("/config/integrations/integration/alarm_gov_pl", "_blank"),
+        start: (place) => (old ? {} : tools.withSwitches({}, place.teryt)), switches: (item, place, change) => (old ? [] : tools.switchRows(el, item, place, change)) }) };
       this._drawRows();
       this._edit.node.scrollIntoView({ block: "nearest" });
     } catch (err) {

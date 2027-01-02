@@ -109,14 +109,14 @@ Na mapie, w historii, na kartach i w encjach:
 
 Przy samej gminie nie zobaczysz ostrzeżeń wydanych tylko dla sąsiedniej gminy.
 
-**Telefon, alarm w domu i radio** są dokładniejsze, żeby nie budzić bez potrzeby. Obszar dostaje ostrzeżenia wydane dla niego, a te dla większych jednostek włączasz przełącznikami: cały powiat, całe województwo, cały kraj. Na początku są włączone. Ostatni przełącznik, „część powiatu”, „część województwa” albo „część kraju”, dokłada ostrzeżenia dla mniejszych miejsc w środku i na początku jest wyłączony. Bez niego „cała Polska” to tylko te wydane dla całego kraju.
+**Telefon, alarm w domu i radio** są dokładniejsze, żeby nie budzić bez potrzeby. Obszar dostaje ostrzeżenia wydane dla niego, a te dla większych jednostek włączasz przełącznikami „Także ostrzeżenia dla”: powiatu, województwa, całej Polski. Na początku są włączone. Ostatni przełącznik, „części powiatu”, „części województwa” albo „części kraju”, dokłada ostrzeżenia dla mniejszych miejsc w środku i na początku jest wyłączony. Bez niego „cała Polska” to tylko te wydane dla całego kraju.
 
 | Ostrzeżenie dla | Poznań | gmina Pcim | cała Polska |
 | --- | --- | --- | --- |
-| Poznania | tak | nie | z przełącznikiem „część kraju” |
-| powiatu myślenickiego | nie | z przełącznikiem „cały powiat” | z przełącznikiem „część kraju” |
-| całej Wielkopolski | z przełącznikiem „całe województwo” | nie | z przełącznikiem „część kraju” |
-| całego kraju | z przełącznikiem „cały kraj” | z przełącznikiem „cały kraj” | tak |
+| Poznania | tak | nie | z przełącznikiem „części kraju” |
+| powiatu myślenickiego | nie | z przełącznikiem „powiatu…” | z przełącznikiem „części kraju” |
+| całej Wielkopolski | z przełącznikiem „województwa…” | nie | z przełącznikiem „części kraju” |
+| całego kraju | z przełącznikiem „całej Polski” | z przełącznikiem „całej Polski” | tak |
 
 Całe województwo to jego kod albo wszystkie jego powiaty. Kto dostał ostrzeżenie, dostanie też jego zmianę i odwołanie. Automatyzacje sprzed wersji 0.26 działają po staremu, dopóki nie klikniesz w nich **Przejdź na nowe zasady**.
 
@@ -374,7 +374,7 @@ Istniejący wiersz otwiera **Zmień**, a telefony, limity i odstępy są pod naz
 
 - „Zapytaj, a bez odpowiedzi wyślij samo” przydaje się w nocy. Działa tylko dla P1, po czasie ustawionym w wierszu (1–30 min). Nie wyśle, gdy ktoś inny nadał już to samo albo ostrzeżenie w tym czasie odwołano lub zmieniono.
 - „Od razu” działa tylko na kanałach prywatnych. Kanały z # i Public słyszą obcy, więc schemat zawsze najpierw zapyta.
-- Ostrzeżenie dla całego kraju idzie na kanały z wierszy „cała Polska” i z tych, które mają włączony przełącznik „cały kraj”.
+- Ostrzeżenie dla całego kraju idzie na kanały z wierszy „cała Polska” i z tych, które mają włączony przełącznik „całej Polski”.
 - Odwołanie idzie samo na te same kanały, ale tylko gdy ostrzeżenie zostało wysłane, także w jednej z wcześniejszych wersji.
 - W eter idzie krótki tekst urzędowy, słowo w słowo, np. „🔴P1 lubelskie (5 powiatow). Zagrozenie z powietrza. Natychmiast schron sie w budynku, z dala od okien. alarm.gov.pl”. Gdy nadawca go nie podał (zwykle przy P3), idzie urzędowy tytuł i obszar.
 - Gdy poziom spadnie, kanał, który dostał ostrzeżenie, dostaje wiadomość z nowym poziomem bez pytania.

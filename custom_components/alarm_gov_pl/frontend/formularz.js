@@ -112,21 +112,23 @@ export const withSwitches = (area, teryt) => ({ ...area, ...Object.fromEntries(a
 // Miasto na prawach powiatu to jedna gmina, więc nie ma w nim mniejszych miejsc
 const isCity = (teryt) => teryt.length === 4 && Number(teryt.slice(2)) > 60;
 // Mniejsze miejsca w środku: nazwa przełącznika i co obejmuje. Na początku wyłączony
-export const partOf = (teryt) => (teryt === "PL" ? ["część kraju", "dowolne województwo, powiat lub gmina, czyli bardzo dużo ostrzeżeń"]
-  : teryt.length === 2 ? ["część województwa", "dowolny powiat lub gmina"] : teryt.length === 4 && !isCity(teryt) ? ["część powiatu", "dowolna gmina"] : null);
-// „także powiat, województwo i kraj”
+export const partOf = (teryt) => (teryt === "PL" ? ["części kraju", "dowolne województwo, powiat lub gmina, czyli bardzo dużo ostrzeżeń"]
+  : teryt.length === 2 ? ["części województwa", "dowolny powiat lub gmina"] : teryt.length === 4 && !isCity(teryt) ? ["części powiatu", "dowolna gmina"] : null);
+// „powiat słupecki” → „powiatu słupeckiego”. Nazwy powiatów i województw to przymiotniki
+export const ofName = (name) => name.split(" ").map((word) => (word === "powiat" ? "powiatu" : word === "województwo" ? "województwa" : word.replace(/i$/, "iego").replace(/[ye]$/, "ego"))).join(" ");
+// „także dla powiatu, województwa i całej Polski”
 export const switchText = (row, teryt) => {
-  const words = { powiat: "powiat", wojewodztwo: "województwo", kraj: "kraj" }, on = above(teryt).filter((name) => row[name] !== false).map((name) => words[name]);
+  const words = { powiat: "powiatu", wojewodztwo: "województwa", kraj: "całej Polski" }, on = above(teryt).filter((name) => row[name] !== false).map((name) => words[name]);
   const part = partOf(teryt);
   if (part && row.czesc) on.push(part[0]);
-  if (teryt === "PL" && !on.length) return "tylko ostrzeżenia dla całego kraju";
-  return on.length ? `także ${on.length > 1 ? `${on.slice(0, -1).join(", ")} i ` : ""}${on.at(-1)}` : "tylko ten obszar";
+  if (teryt === "PL" && !on.length) return "tylko ostrzeżenia dla całej Polski";
+  return on.length ? `także dla ${on.length > 1 ? `${on.slice(0, -1).join(", ")} i ` : ""}${on.at(-1)}` : "tylko ten obszar";
 };
 export const tipOf = (teryt) => (teryt !== "PL" && partOf(teryt) ? "Chodzi o Twoją okolicę? Najprościej wybierz swoją gminę i zostaw włączone przełączniki." : "");
 export const switchRows = (el, row, place, onchange) => {
-  const names = { powiat: place.powiat ? (/^[A-ZĄĆĘŁŃÓŚŹŻ]/.test(place.powiat) ? place.powiat : `cały powiat ${place.powiat.replace(/^powiat /, "")}`) : "cały powiat", wojewodztwo: `całe województwo ${place.wojewodztwo || ""}`.trim(), kraj: "cały kraj" };
+  const names = { powiat: place.powiat ? (/^[A-ZĄĆĘŁŃÓŚŹŻ]/.test(place.powiat) ? `miasta ${place.powiat}` : ofName(place.powiat)) : "powiatu", wojewodztwo: ofName(`województwo ${place.wojewodztwo || ""}`.trim()), kraj: "całej Polski" };
   const part = partOf(place.teryt), list = [...above(place.teryt).map((name) => [name, names[name], "", row[name] !== false]), ...(part ? [["czesc", ...part, !!row.czesc]] : [])];
-  return [list.length ? el("div", { className: "f" }, el("b", {}, "Także, gdy ostrzeżenie obejmuje:"), ...list.map(([name, text, more, checked]) => {
+  return [list.length ? el("div", { className: "f" }, el("b", {}, "Także ostrzeżenia dla:"), ...list.map(([name, text, more, checked]) => {
     const box = el("input", { type: "checkbox", className: "sw", checked, onchange: () => onchange(name, box.checked) });
     box.setAttribute("role", "switch"); box.setAttribute("aria-label", text);
     return el("label", { className: "yes" }, el("span", {}, text, more ? el("div", { className: "muted" }, more) : null), box);

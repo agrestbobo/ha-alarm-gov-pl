@@ -378,7 +378,7 @@ class PanelTest(unittest.TestCase):
               panel._hass.states["automation.radio"] = { state: "on", attributes: { id: "7", friendly_name: "Radio" } };
               panel._hass.states["select.meshcore_channel"] = { state: "x", attributes: { options: ["Public (0)", "#poznan (1)", "Rodzina (2)", "(unused) (3)"] } };
               panel._mesh = [{ name: "Dom", open: false }];
-              panel._lists = [["cała Polska (PL)", "województwo wielkopolskie (30)", "Poznań (3064)", "powiat poznański (3021)"], []];
+              panel._places = () => [["Poznań", "3064"], ["powiat poznański", "3021"], ["cała Polska", "PL"]].map(([name, teryt]) => ({ entity: `event.a${teryt}`, name, teryt }));
               panel._regions = [{ value: "wlkp", label: "wlkp (wielkopolskie)" }, { value: "pl", label: "pl (cała Polska)" }];
               panel._old = [];
               panel._tools = await import("/custom_components/alarm_gov_pl/frontend/formularz.js?v=1.2.3");
@@ -559,12 +559,12 @@ class PanelTest(unittest.TestCase):
             self.assertTrue(save.is_disabled())  # brakuje obszaru
             form.get_by_label("Dodaj obszar").select_option(label="Pcim")
             text = form.text_content()
-            for part in ("także powiat, województwo i kraj", "cały powiat myślenicki", "całe województwo małopolskie", "cały kraj"):
+            for part in ("także dla powiatu, województwa i całej Polski", "Także ostrzeżenia dla:", "powiatu myślenickiego", "województwa małopolskiego", "całej Polski"):
                 self.assertIn(part, text)
-            self.assertNotIn("część", text)
+            self.assertNotIn("części", text)
             self.assertNotIn("Chodzi o Twoją okolicę", text)
-            form.get_by_role("switch", name="całe województwo małopolskie").uncheck()
-            self.assertIn("także powiat i kraj", form.text_content())
+            form.get_by_role("switch", name="województwa małopolskiego").uncheck()
+            self.assertIn("także dla powiatu i całej Polski", form.text_content())
             self.shot(page, f"telefon_nowy_{width}")
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
             page.evaluate("window.slow = 400")
@@ -598,15 +598,15 @@ class PanelTest(unittest.TestCase):
 
         page.locator(".status", has_text="telefon Robert").click()
         form.get_by_role("button", name="Przejdź na nowe zasady").click()
-        self.assertIn("tylko ostrzeżenia dla całego kraju", form.text_content())
+        self.assertIn("tylko ostrzeżenia dla całej Polski", form.text_content())
         # Miasto nie ma mniejszych miejsc, kraj ma. Na początku wyłączone, a po włączeniu trafia do automatyzacji
         form.get_by_role("button", name="Poznań").click()
-        self.assertEqual(form.get_by_role("switch", name="część").count(), 0)
+        self.assertEqual(form.get_by_role("switch", name="części").count(), 0)
         form.get_by_role("button", name="cała Polska").click()
-        part = form.get_by_role("switch", name="część kraju")
+        part = form.get_by_role("switch", name="części kraju")
         self.assertFalse(part.is_checked())
         part.check()
-        self.assertIn("także część kraju", form.text_content())
+        self.assertIn("także dla części kraju", form.text_content())
         self.assertIn("bardzo dużo ostrzeżeń", form.text_content())
         self.shot(page, "telefon_czesc")
         # Ktoś zmienił ją w edytorze: nic nie nadpisujemy
@@ -617,7 +617,7 @@ class PanelTest(unittest.TestCase):
         page.locator(".status", has_text="telefon Robert").click()
         form.get_by_role("button", name="Przejdź na nowe zasady").click()
         form.get_by_role("button", name="cała Polska").click()
-        form.get_by_role("switch", name="część kraju").check()
+        form.get_by_role("switch", name="części kraju").check()
         self.shot(page, "telefon_zmiana")
         form.get_by_role("button", name="Zapisz").click()
         form.wait_for(state="detached")
@@ -676,11 +676,11 @@ class PanelTest(unittest.TestCase):
             self.assertEqual(page.evaluate("window.helpers.length"), 1)
             self.assertEqual(row.get_by_label("Obszar", exact=True).locator("option").all_text_contents(), ["wybierz", "Pcim", "Poznań", "cała Polska", "inny, dodam go w integracji…"])
             row.get_by_label("Obszar", exact=True).select_option(label="cała Polska")
-            row.get_by_role("switch", name="część kraju").check()
+            row.get_by_role("switch", name="części kraju").check()
             self.shot(page, f"radio_czesc_{width}")
             # Przełącznik nie zostaje po zmianie obszaru
             row.get_by_label("Obszar", exact=True).select_option(label="Poznań")
-            row.get_by_role("switch", name="cały kraj").uncheck()
+            row.get_by_role("switch", name="całej Polski").uncheck()
             row.get_by_label("Kanał").select_option(label="Rodzina")
             self.shot(page, f"radio_wiersz_{width}")
             page.evaluate("window.slow = 400")
@@ -690,7 +690,7 @@ class PanelTest(unittest.TestCase):
             entry = page.locator(".entry .b")
             entry.wait_for()
             self.assertEqual(page.evaluate("Object.values(window.autos)[0].use_blueprint.input.pary"), [{"obszar": "Poznań (3064)", "siec": "meshcore", "kanal": "Rodzina", "poziomy": ["P1"], "wysylanie": "pytaj", "minuty": 2, "wojewodztwo": True, "kraj": False}])
-            self.assertIn("także województwo", page.locator(".entry").text_content())
+            self.assertIn("także dla województwa", page.locator(".entry").text_content())
             self.shot(page, f"radio_{width}")
 
     def test_radio_new_rules(self):
@@ -699,7 +699,7 @@ class PanelTest(unittest.TestCase):
             {"obszar": "województwo wielkopolskie (30)", "kanal": "#wlkp", "poziomy": ["P1"], "wysylanie": "pytaj"},
             {"obszar": "Poznań (3064)", "kanal": "#poznan", "poziomy": ["P1"], "wysylanie": "pytaj"}]}}}}, "Radio")
         box = page.locator(".st-box", has_text="Działa po staremu")
-        self.assertIn("Najpierw dodaj w integracji: województwo wielkopolskie.", box.text_content())
+        self.assertIn("Nie ma w integracji: województwo wielkopolskie.", box.text_content())
         button = box.get_by_role("button", name="Przejdź na nowe zasady")
         self.assertTrue(button.is_disabled())
         self.shot(page, "radio_stare")
@@ -713,6 +713,29 @@ class PanelTest(unittest.TestCase):
         # Obszar usunięty z integracji
         page.evaluate("for (const id of ['event.wlkp', 'sensor.wlkp']) { delete panel._hass.entities[id]; } panel._renderSetup()")
         self.assertIn("nie ma w integracji", page.locator(".entry").first.text_content())
+
+    def test_radio_swaps_missing_area(self):
+        """Przy starych zasadach też widać tylko obszary z integracji, a zamiana w wierszu odblokowuje przejście."""
+        page = self.home({"7": {"alias": "Radio", "use_blueprint": {"path": "agrestbobo/meshcore.yaml", "input": {"telefony": ["tel1"], "zrodlo": "event.polska", "pamiec": "input_text.x", "pary": [
+            {"obszar": "województwo wielkopolskie (30)", "kanal": "#wlkp", "poziomy": ["P1"], "wysylanie": "pytaj"}]}}}}, "Radio")
+        box = page.locator(".st-box", has_text="Działa po staremu")
+        button = box.get_by_role("button", name="Przejdź na nowe zasady")
+        # Zamiana na obszar z integracji, bez wpisywania kodu i jeszcze bez przełączników
+        page.locator(".entry .b").first.click()
+        row = page.locator(".kedit")
+        row.wait_for()
+        area = row.get_by_label("Obszar", exact=True)
+        self.assertEqual(area.locator("option").all_text_contents(), ["wybierz", "Pcim", "Poznań", "cała Polska", "województwo wielkopolskie (30), nie ma go w integracji", "inny, dodam go w integracji…"])
+        area.select_option(label="Pcim")
+        self.assertEqual(row.get_by_role("switch").count(), 0)
+        row.get_by_role("button", name="Zapisz").click()
+        page.locator(".entry", has_text="Pcim").wait_for()
+        data = page.evaluate("window.autos['7'].use_blueprint.input")
+        self.assertEqual((data["zrodlo"], data["pary"][0]["obszar"], "powiat" in data["pary"][0]), ("event.polska", "Pcim (1209042)", False))
+        button.click()
+        box.wait_for(state="detached")
+        data = page.evaluate("window.autos['7'].use_blueprint.input")
+        self.assertEqual((data["zrodlo"], data["pary"][0]["powiat"], data["pary"][0]["kraj"]), ("", True, True))
 
     def test_map_shows_one_warning(self):
         """Pod myszą albo po rozwinięciu palcem na mapie jest tylko jeden wpis. Nowe ostrzeżenie przywraca trwające."""

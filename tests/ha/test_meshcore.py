@@ -338,6 +338,8 @@ async def test_through_the_chat_and_meshtastic(hass, tmp_path):
         "meshtastic",
         "meshtastic",
     ]
+    # Z ustawionym źródłem to stare zasady, więc bez przełączników, także po rozwinięciu schematu
+    assert [item["switches"] for item in radio_rows(hass)] == [None, None, None]
     # Po tym numerze strona znajduje wiersz w automatyzacji
     assert [item["at"] for item in radio_rows(hass)] == [0, 1, 2]
     hass.bus.async_fire(

@@ -172,7 +172,9 @@ def radio_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
             continue
         config = getattr(entity, "raw_config", None) or {}
         inputs = config.get("use_blueprint", {}).get("input", {})
-        rows = inputs.get("pary") or config.get("variables", {}).get("pary")
+        # Home Assistant rozwija schemat, więc pola bywają tylko w zmiennych
+        filled = {**config.get("variables", {}), **inputs}
+        rows = filled.get("pary")
         for at, row in enumerate(rows if isinstance(rows, list) else ()):
             if not isinstance(row, dict) or not row.get("obszar") or not row.get("kanal"):
                 continue
@@ -188,7 +190,7 @@ def radio_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
                     "how": str(row.get("wysylanie") or "pytaj"),
                     # Przy starych zasadach przełączników nie ma
                     "switches": None
-                    if inputs.get("zrodlo")
+                    if filled.get("zrodlo")
                     else {
                         name: bool(row[name])
                         for name in ("powiat", "wojewodztwo", "kraj", "czesc")
